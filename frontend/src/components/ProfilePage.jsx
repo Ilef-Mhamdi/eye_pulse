@@ -5,7 +5,6 @@ import styled, { keyframes, createGlobalStyle } from 'styled-components';
 import { motion, AnimatePresence } from 'framer-motion';
 import withAuth from "../utils/withauth";
 import logoImage from "./logo_eyepulse (1).png";
-const profileBgImage = "/pexellllls.jpg";
 import useAuthAxios from "../utils/axiostoken";
 import { jwtDecode } from "jwt-decode";
 import {
@@ -17,6 +16,8 @@ import {
   FiCheckCircle, FiDownload, FiGlobe, FiSmartphone, FiMonitor as FiDesktop,
   FiInfo, FiCopy, FiChevronLeft, FiChevronRight
 } from 'react-icons/fi';
+
+const profileBgImage = "/pexellllls.jpg";
 
 // ======================
 // GLOBAL FONTS
