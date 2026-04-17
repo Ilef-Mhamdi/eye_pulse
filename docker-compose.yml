@@ -1,0 +1,56 @@
+services:
+  mongodb:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    command: mongod --noauth
+    volumes:
+      - mongodb_data:/data/db
+
+  backend_python:
+    image: anomalens/backend-python:latest
+    build:
+      context: ./backend_python
+    ports:
+      - "5000:5000"
+    environment:
+      OPENROUTER_API_KEY: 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
+
+      NODE_BACKEND_URL: http://admin-backend:5001/api/historique
+      PUBLIC_BACKEND_BASE_URL: ${PUBLIC_BACKEND_BASE_URL:-http://localhost:5000}
+    volumes:
+      - ./backend_python/uploads:/app/backend_python/uploads
+      - ./backend_python/output_clips:/app/backend_python/output_clips
+    depends_on:
+      - mongodb
+
+  admin-backend:
+    image: anomalens/admin-backend:latest
+    build:
+    
+      context: ./admin-backend
+    ports:
+      - "5001:5001"
+    environment:
+      PORT: 5001
+      MONGO_URI: mongodb://mongodb:27017/anomalens
+      ADMIN_SECRET_KEY: my_admin_key_123
+      JWT_SECRET: my_jwt_secret_456
+    depends_on:
+      - mongodb
+
+  frontend:
+    image: anomalens/frontend:latest
+    build:
+      context: ./frontend
+      args:
+        REACT_APP_API_BASE_URL: ${REACT_APP_API_BASE_URL:-http://localhost:5001}
+        REACT_APP_BACKEND_URL: ${REACT_APP_BACKEND_URL:-http://localhost:5000}
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend_python
+      - admin-backend
+
+volumes:
+  mongodb_data:
