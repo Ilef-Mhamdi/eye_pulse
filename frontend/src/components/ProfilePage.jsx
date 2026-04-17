@@ -1089,6 +1089,34 @@ const LoadingSpinner = styled.div`
 `;
 
 // ======================
+// SAFE STORAGE UTILS
+// ======================
+const safeLocalStorage = {
+  getItem: (key) => {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      console.error('localStorage.getItem error:', e);
+      return null;
+    }
+  },
+  setItem: (key, value) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch (e) {
+      console.error('localStorage.setItem error:', e);
+    }
+  },
+  removeItem: (key) => {
+    try {
+      localStorage.removeItem(key);
+    } catch (e) {
+      console.error('localStorage.removeItem error:', e);
+    }
+  },
+};
+
+// ======================
 // MAIN COMPONENT
 // ======================
 const ProfilePage = () => {
@@ -1096,10 +1124,33 @@ const ProfilePage = () => {
   const axiosInstance = useAuthAxios();
   const fileInputRef = useRef(null);
   const scrollContainerRef = useRef(null);
+  const [renderError, setRenderError] = useState(null);
+  const abortControllerRef = useRef(new AbortController());
 
   const [scrolled, setScrolled] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    const token = safeLocalStorage.getItem('authToken');
+    if (token) {
+      try {
+        const decoded = jwtDecode(token);
+        return {
+          _id: decoded.userId || decoded.id,
+          name: decoded.name || decoded.email?.split('@')[0] || 'User',
+          email: decoded.email,
+          role: decoded.role || 'user',
+          avatar: null,
+          memberSince: new Date(decoded.iat * 1000).getFullYear().toString(),
+          plan: 'free',
+          lastLogin: new Date().toLocaleString(),
+          twoFactorEnabled: false
+        };
+      } catch (e) {
+        return { name: 'User', email: 'user@example.com', role: 'user', avatar: null, memberSince: '2024', plan: 'free', lastLogin: new Date().toLocaleString() };
+      }
+    }
+    return { name: 'User', email: 'user@example.com', role: 'user', avatar: null, memberSince: '2024', plan: 'free', lastLogin: new Date().toLocaleString() };
+  });
   const [editingField, setEditingField] = useState(null);
   const [editValue, setEditValue] = useState('');
   const [showAddCameraModal, setShowAddCameraModal] = useState(false);
@@ -1141,16 +1192,43 @@ const ProfilePage = () => {
   }, []);
 
   useEffect(() => {
-    const saved = localStorage.getItem('profileTheme');
+    const saved = safeLocalStorage.getItem('profileTheme');
     if (saved === 'dark') setIsDarkMode(true);
   }, []);
 
   useEffect(() => {
-    fetchAllData();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    const loadData = async () => {
+      try {
+        // Start loading data
+        await fetchAllData();
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          console.error('Error loading profile data:', err);
+          // Don't set renderError, just let component render with existing data
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    // Always stop loading after max 3 seconds regardless
+    const timeout = setTimeout(() => {
+      setLoading(false);
+    }, 3000);
+
+    loadData();
+
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('profileTheme', isDarkMode ? 'dark' : 'light');
+    safeLocalStorage.setItem('profileTheme', isDarkMode ? 'dark' : 'light');
   }, [isDarkMode]);
 
   const checkScrollButtons = () => {
@@ -1180,14 +1258,39 @@ const ProfilePage = () => {
   const fetchAllData = async () => {
     setLoading(true);
     try {
-      await Promise.all([
-        fetchUserData(), fetchCameras(), fetchStatsAndActivity(),
-        fetchSessionHistory(), fetchApiKey(), fetchSubscription(),
-        fetchBillingHistory(), fetchSecurityLogs(), fetchNotificationSettings()
+      if (!axiosInstance) {
+        console.error('axios instance not available');
+        // Still set basic data so component renders
+        fetchUserData();
+        setCameras([]);
+        setRecentActivity([]);
+        setSessionHistory([]);
+        setApiKey(null);
+        setSubscription({ plan: 'free', features: [], nextBillingDate: null });
+        setBillingHistory([]);
+        setSecurityLogs([]);
+        setLoading(false);
+        return;
+      }
+      
+      // Make individual calls with timeout instead of Promise.all for better error handling
+      await fetchUserData();
+      await Promise.race([
+        Promise.all([
+          fetchCameras().catch(e => { console.error('fetchCameras failed:', e); }),
+          fetchStatsAndActivity().catch(e => { console.error('fetchStatsAndActivity failed:', e); }),
+          fetchSessionHistory().catch(e => { console.error('fetchSessionHistory failed:', e); }),
+          fetchApiKey().catch(e => { console.error('fetchApiKey failed:', e); }),
+          fetchSubscription().catch(e => { console.error('fetchSubscription failed:', e); }),
+          fetchBillingHistory().catch(e => { console.error('fetchBillingHistory failed:', e); }),
+          fetchSecurityLogs().catch(e => { console.error('fetchSecurityLogs failed:', e); }),
+          fetchNotificationSettings().catch(e => { console.error('fetchNotificationSettings failed:', e); })
+        ]),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Data fetch timeout')), 8000))
       ]);
     } catch (err) {
       console.error('Failed to fetch some data:', err);
-      showMessage('error', 'Failed to load some data. Please refresh.');
+      // Don't show error message, just log it - allow component to render with whatever data we have
     } finally {
       setLoading(false);
     }
@@ -1195,35 +1298,48 @@ const ProfilePage = () => {
 
   const fetchUserData = async () => {
     try {
-      const token = localStorage.getItem('authToken');
+      const token = safeLocalStorage.getItem('authToken');
       if (token) {
-        const decoded = jwtDecode(token);
-        setUser({
-          _id: decoded.userId || decoded.id,
-          name: decoded.name || decoded.email?.split('@')[0] || 'User',
-          email: decoded.email,
-          role: decoded.role || 'user',
-          avatar: null,
-          memberSince: new Date(decoded.iat * 1000).getFullYear().toString(),
-          plan: 'free',
-          lastLogin: new Date().toLocaleString(),
-          twoFactorEnabled: false
-        });
+        try {
+          const decoded = jwtDecode(token);
+          setUser({
+            _id: decoded.userId || decoded.id,
+            name: decoded.name || decoded.email?.split('@')[0] || 'User',
+            email: decoded.email,
+            role: decoded.role || 'user',
+            avatar: null,
+            memberSince: new Date(decoded.iat * 1000).getFullYear().toString(),
+            plan: 'free',
+            lastLogin: new Date().toLocaleString(),
+            twoFactorEnabled: false
+          });
+        } catch (decodeErr) {
+          console.error('Failed to decode token:', decodeErr);
+          setUser({ name: 'User', email: 'user@example.com', role: 'user', avatar: null, memberSince: '2024', plan: 'free', lastLogin: new Date().toLocaleString() });
+        }
+      } else {
+        setUser({ name: 'User', email: 'user@example.com', role: 'user', avatar: null, memberSince: '2024', plan: 'free', lastLogin: new Date().toLocaleString() });
       }
     } catch (e) {
+      console.error('fetchUserData error:', e);
       setUser({ name: 'User', email: 'user@example.com', role: 'user', avatar: null, memberSince: '2024', plan: 'free', lastLogin: new Date().toLocaleString() });
     }
   };
 
   const fetchCameras = async () => {
-    try { const r = await axiosInstance.get('/api/cameras'); setCameras(r.data); }
-    catch (e) { setCameras([]); }
+    try {
+      const r = await axiosInstance.get('/api/cameras', { timeout: 5000 });
+      setCameras(r.data || []);
+    } catch (e) {
+      console.warn('Cameras fetch failed, using empty list:', e.message);
+      setCameras([]);
+    }
   };
 
   const fetchStatsAndActivity = async () => {
     try {
-      const response = await axiosInstance.get('/api/historique');
-      const events = response.data;
+      const response = await axiosInstance.get('/api/historique', { timeout: 5000 });
+      const events = response.data || [];
       const totalDetections = events.length;
       const uniqueVideos = new Set(events.map(e => e.videoId || e.videoName)).size;
       const thisWeek = events.filter(e => {
@@ -1255,39 +1371,39 @@ const ProfilePage = () => {
         objectType: e.classification || 'Motion'
       })));
     } catch (e) { 
-      console.error('Failed to fetch stats:', e);
+      console.warn('Stats fetch failed, using empty activity:', e.message);
       setRecentActivity([]);
     }
   };
 
   const fetchSessionHistory = async () => {
-    try { const r = await axiosInstance.get('/api/users/sessions'); setSessionHistory(r.data); }
-    catch (e) { setSessionHistory([]); }
+    try { const r = await axiosInstance.get('/api/users/sessions', { timeout: 5000 }); setSessionHistory(r.data || []); }
+    catch (e) { console.warn('Sessions fetch failed:', e.message); setSessionHistory([]); }
   };
 
   const fetchApiKey = async () => {
-    try { const r = await axiosInstance.get('/api/users/api-key'); setApiKey(r.data.apiKey); }
-    catch (e) { setApiKey(null); }
+    try { const r = await axiosInstance.get('/api/users/api-key', { timeout: 5000 }); setApiKey(r.data?.apiKey || null); }
+    catch (e) { console.warn('API key fetch failed:', e.message); setApiKey(null); }
   };
 
   const fetchSubscription = async () => {
-    try { const r = await axiosInstance.get('/api/users/subscription'); setSubscription(r.data); }
-    catch (e) { setSubscription({ plan: 'free', features: ['Basic Detection', '5 Cameras', '7 Days History'], nextBillingDate: null }); }
+    try { const r = await axiosInstance.get('/api/users/subscription', { timeout: 5000 }); setSubscription(r.data || { plan: 'free', features: [], nextBillingDate: null }); }
+    catch (e) { console.warn('Subscription fetch failed:', e.message); setSubscription({ plan: 'free', features: ['Basic Detection', '5 Cameras', '7 Days History'], nextBillingDate: null }); }
   };
 
   const fetchBillingHistory = async () => {
-    try { const r = await axiosInstance.get('/api/users/billing'); setBillingHistory(r.data); }
-    catch (e) { setBillingHistory([]); }
+    try { const r = await axiosInstance.get('/api/users/billing', { timeout: 5000 }); setBillingHistory(r.data || []); }
+    catch (e) { console.warn('Billing history fetch failed:', e.message); setBillingHistory([]); }
   };
 
   const fetchSecurityLogs = async () => {
-    try { const r = await axiosInstance.get('/api/users/security-logs'); setSecurityLogs(r.data); }
-    catch (e) { setSecurityLogs([]); }
+    try { const r = await axiosInstance.get('/api/users/security-logs', { timeout: 5000 }); setSecurityLogs(r.data || []); }
+    catch (e) { console.warn('Security logs fetch failed:', e.message); setSecurityLogs([]); }
   };
 
   const fetchNotificationSettings = async () => {
-    try { const r = await axiosInstance.get('/api/users/notifications'); setNotificationSettings(r.data); }
-    catch (e) { /* use defaults */ }
+    try { const r = await axiosInstance.get('/api/users/notifications', { timeout: 5000 }); setNotificationSettings(r.data || notificationSettings); }
+    catch (e) { console.warn('Notification settings fetch failed:', e.message); /* use defaults */ }
   };
 
   const handleUpdateField = async (field, value) => {
@@ -1342,8 +1458,9 @@ const ProfilePage = () => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('authToken'); localStorage.removeItem('refreshToken');
-    navigate('/signin');
+    safeLocalStorage.removeItem('authToken');
+    safeLocalStorage.removeItem('refreshToken');
+    navigate('/login');
   };
 
   const handleNotificationChange = async (setting) => {
@@ -1413,6 +1530,43 @@ const ProfilePage = () => {
     return <FiDesktop size={13} />;
   };
 
+  if (renderError) {
+    return (
+      <PageContainer theme={theme} isDark={isDarkMode}>
+        <GlobalStyle />
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: '100vh',
+          padding: '2rem',
+          textAlign: 'center'
+        }}>
+          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>⚠️</div>
+          <h2 style={{ color: theme.text, marginBottom: '0.5rem' }}>Something went wrong</h2>
+          <p style={{ color: theme.textSecondary, marginBottom: '2rem' }}>
+            We encountered an error loading your profile.
+          </p>
+          <button onClick={() => {
+            setRenderError(null);
+            window.location.reload();
+          }} style={{
+            padding: '0.75rem 2rem',
+            background: theme.accent,
+            border: 'none',
+            borderRadius: '2rem',
+            color: theme.text,
+            cursor: 'pointer',
+            fontWeight: 600,
+          }}>
+            Refresh Page
+          </button>
+        </div>
+      </PageContainer>
+    );
+  }
+
   if (loading) {
     return (
       <PageContainer theme={theme} isDark={isDarkMode}>
@@ -1427,19 +1581,20 @@ const ProfilePage = () => {
 
   const firstName = user?.name?.split(' ')[0] || user?.email?.split('@')[0] || 'there';
 
-  return (
+  try {
+    return (
     <PageContainer theme={theme} isDark={isDarkMode}>
       <GlobalStyle />
 
       {/* NAV */}
       <NavBar $scrolled={scrolled} theme={theme}>
         <NavContent>
-          <Logo onClick={() => navigate('/processing')}>
+          <Logo onClick={() => navigate('/dashboard')}>
             <img src={logoImage} alt="EyePulse" />
             <span>EyePulse</span>
           </Logo>
           <NavLinks>
-            <NavLink onClick={() => navigate('/processing')}>Home</NavLink>
+            <NavLink onClick={() => navigate('/dashboard')}>Home</NavLink>
             <NavLink onClick={() => navigate('/dashboard')}>Dashboard</NavLink>
             <NavLink onClick={() => navigate('/chatpage')}>AI Chat</NavLink>
             <ThemeToggle onClick={() => setIsDarkMode(!isDarkMode)}>
@@ -2056,7 +2211,12 @@ const ProfilePage = () => {
         )}
       </AnimatePresence>
     </PageContainer>
-  );
+    );
+  } catch (error) {
+    console.error('ProfilePage render error:', error);
+    setRenderError(error.message);
+    return null;
+  }
 };
 
 export default withAuth(ProfilePage, ['admin', 'user']);

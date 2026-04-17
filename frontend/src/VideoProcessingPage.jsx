@@ -1128,6 +1128,33 @@ const features = [
 // ======================
 // HELPER FUNCTIONS
 // ======================
+
+// Safe localStorage operations
+const safeLocalStorage = {
+  getItem: (key) => {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      console.error('localStorage.getItem error:', e);
+      return null;
+    }
+  },
+  setItem: (key, value) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch (e) {
+      console.error('localStorage.setItem error:', e);
+    }
+  },
+  removeItem: (key) => {
+    try {
+      localStorage.removeItem(key);
+    } catch (e) {
+      console.error('localStorage.removeItem error:', e);
+    }
+  },
+};
+
 const normalizePublicAssetUrl = (pathOrUrl) => {
   if (!pathOrUrl || typeof pathOrUrl !== "string") return null;
   const value = pathOrUrl.trim();
@@ -1197,7 +1224,11 @@ const VideoProcessingPage = () => {
   const [isDragActive, setIsDragActive] = useState(false);
   const [pendingVideo, setPendingVideo] = useState(null);
   const [currentVideoId, setCurrentVideoId] = useState(null);
- 
+  const [renderError, setRenderError] = useState(null);
+
+  // Use SSE hook for real-time updates
+  const { clips: sseClips, logs: sseLogs } = useVideoSSE(BACKEND_URL);
+
   const [analysisResults, setAnalysisResults] = useState(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const videoParam = urlParams.get('video');
@@ -1205,15 +1236,15 @@ const VideoProcessingPage = () => {
    
     if (videoParam || timestampParam) {
       console.log('New video upload detected, clearing cached results');
-      localStorage.removeItem(ANALYSIS_RESULTS_KEY);
+      safeLocalStorage.removeItem(ANALYSIS_RESULTS_KEY);
       return null;
     }
    
-    const stored = localStorage.getItem(ANALYSIS_RESULTS_KEY);
+    const stored = safeLocalStorage.getItem(ANALYSIS_RESULTS_KEY);
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
-        const storedVideoId = localStorage.getItem(VIDEO_UPLOAD_KEY);
+        const storedVideoId = safeLocalStorage.getItem(VIDEO_UPLOAD_KEY);
         const currentVideoIdSession = sessionStorage.getItem('current_video_id');
        
         if (parsed.videoId === currentVideoIdSession && parsed.timestamp) {
@@ -1230,10 +1261,10 @@ const VideoProcessingPage = () => {
           }
         }
         console.log('Cached results expired or from different video, ignoring');
-        localStorage.removeItem(ANALYSIS_RESULTS_KEY);
+        safeLocalStorage.removeItem(ANALYSIS_RESULTS_KEY);
       } catch (e) {
         console.error('Failed to parse cached results:', e);
-        localStorage.removeItem(ANALYSIS_RESULTS_KEY);
+        safeLocalStorage.removeItem(ANALYSIS_RESULTS_KEY);
       }
     }
     return null;
@@ -1253,7 +1284,7 @@ const VideoProcessingPage = () => {
   const [userRole, setUserRole] = useState(null);
   const [reviewStatusMap, setReviewStatusMap] = useState(() => {
     try {
-      const raw = localStorage.getItem('anomalens_clip_review_v1');
+      const raw = safeLocalStorage.getItem('anomalens_clip_review_v1');
       return raw ? JSON.parse(raw) : {};
     } catch { return {}; }
   });
@@ -1282,8 +1313,8 @@ const VideoProcessingPage = () => {
         videoId: videoId,
         timestamp: new Date().toISOString()
       };
-      localStorage.setItem(ANALYSIS_RESULTS_KEY, JSON.stringify(resultsWithMeta));
-      localStorage.setItem(VIDEO_UPLOAD_KEY, videoId);
+      safeLocalStorage.setItem(ANALYSIS_RESULTS_KEY, JSON.stringify(resultsWithMeta));
+      safeLocalStorage.setItem(VIDEO_UPLOAD_KEY, videoId);
       setAnalysisResults(resultsWithMeta);
     }
   }, []);
@@ -1353,7 +1384,7 @@ const VideoProcessingPage = () => {
       });
     } else if (results === null) {
       setAnalysisResults(null);
-      localStorage.removeItem(ANALYSIS_RESULTS_KEY);
+      safeLocalStorage.removeItem(ANALYSIS_RESULTS_KEY);
     }
   }, [saveResults]);
 
@@ -1367,7 +1398,7 @@ const VideoProcessingPage = () => {
           preview_base64: clip.preview_base64
         }))
       };
-      localStorage.setItem(ANALYSIS_RESULTS_KEY, JSON.stringify(resultsToStore));
+      safeLocalStorage.setItem(ANALYSIS_RESULTS_KEY, JSON.stringify(resultsToStore));
     }
   }, [analysisResults]);
 
@@ -1393,7 +1424,7 @@ const VideoProcessingPage = () => {
       const sorted = res.data.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
       setHistoryEvents(sorted);
       try {
-        const token = localStorage.getItem("authToken");
+        const token = safeLocalStorage.getItem("authToken");
         const decoded = jwtDecode(token);
         setUserRole(decoded.role);
       } catch { setUserRole(null); }
@@ -1428,8 +1459,8 @@ const VideoProcessingPage = () => {
 
   const clearResults = () => {
     setAnalysisResults(null);
-    localStorage.removeItem(ANALYSIS_RESULTS_KEY);
-    localStorage.removeItem(VIDEO_UPLOAD_KEY);
+    safeLocalStorage.removeItem(ANALYSIS_RESULTS_KEY);
+    safeLocalStorage.removeItem(VIDEO_UPLOAD_KEY);
     sessionStorage.removeItem('current_video_id');
   };
 
@@ -1528,7 +1559,7 @@ const VideoProcessingPage = () => {
     const key = String(event?.videoClipId || event?.clipId || event?._id || 'event');
     const newMap = { ...reviewStatusMap, [key]: status };
     setReviewStatusMap(newMap);
-    localStorage.setItem('anomalens_clip_review_v1', JSON.stringify(newMap));
+    safeLocalStorage.setItem('anomalens_clip_review_v1', JSON.stringify(newMap));
   };
 
   const getStatusLabel = (status) => {
@@ -1757,7 +1788,53 @@ const VideoProcessingPage = () => {
     ? Math.round((historyEvents.reduce((s, e) => s + Number(e.score || 0), 0) / historyEvents.length) * 100)
     : 0;
 
-  return (
+  // Error fallback UI
+  if (renderError) {
+    return (
+      <div style={{
+        width: '100%',
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'linear-gradient(135deg, #FEFCF9 0%, #F9F5EF 100%)',
+        padding: '2rem',
+      }}>
+        <div style={{
+          background: '#FFFFFF',
+          borderRadius: '2rem',
+          padding: '2rem',
+          maxWidth: '500px',
+          textAlign: 'center',
+          border: '1px solid rgba(217, 198, 176, 0.3)',
+        }}>
+          <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>⚠️</div>
+          <h2 style={{ color: '#2E241F', marginBottom: '1rem' }}>Page Error</h2>
+          <p style={{ color: '#9B8A74', marginBottom: '1.5rem' }}>
+            The page encountered an error. Please try refreshing.
+          </p>
+          <button onClick={() => {
+            setRenderError(null);
+            window.location.reload();
+          }} style={{
+            padding: '0.75rem 2rem',
+            background: 'linear-gradient(135deg, #E8DBC8, #D9C6B0)',
+            border: 'none',
+            borderRadius: '2rem',
+            cursor: 'pointer',
+            fontWeight: 600,
+            color: '#2E241F',
+          }}>
+            Refresh Page
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  try {
+    return (
     <PageContainer>
       <NavBar $scrolled={scrolled}>
         <NavContent>
@@ -2428,7 +2505,12 @@ const VideoProcessingPage = () => {
         )}
       </AnimatePresence>
     </PageContainer>
-  );
+    );
+  } catch (error) {
+    console.error('VideoProcessingPage render error:', error);
+    setRenderError(error.message);
+    return null;
+  }
 };
 
 export default withAuth(VideoProcessingPage, ["admin", "user"]);
