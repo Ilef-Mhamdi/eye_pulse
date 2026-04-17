@@ -221,7 +221,6 @@ const HeroContainer = styled.div`
   overflow: hidden;
 `;
 
-/* The actual <img> — reliable cross-env image loading */
 const HeroBgImage = styled.img`
   position: absolute;
   inset: 0;
@@ -232,14 +231,12 @@ const HeroBgImage = styled.img`
   display: block;
 `;
 
-/* Fallback gradient shown when image fails */
 const HeroBgFallback = styled.div`
   position: absolute;
   inset: 0;
   background: linear-gradient(135deg, #2A1F14 0%, #4A3728 40%, #1C1208 100%);
 `;
 
-/* Layered overlays for depth & readability */
 const HeroOverlay = styled.div`
   position: absolute;
   inset: 0;
@@ -248,7 +245,6 @@ const HeroOverlay = styled.div`
     linear-gradient(135deg, rgba(0,0,0,0.3) 0%, transparent 50%);
 `;
 
-/* Decorative gold line */
 const HeroAccentLine = styled.div`
   position: absolute;
   bottom: 80px;
@@ -312,7 +308,6 @@ const HeroSubtitle = styled.p`
   }
 `;
 
-/* Bottom fade into page bg */
 const HeroFade = styled.div`
   position: absolute;
   bottom: 0;
@@ -880,7 +875,7 @@ const MessageBanner = styled(motion.div)`
   border-left: 3px solid ${p => p.$type === 'success' ? p.theme.success : p.theme.error};
 `;
 
-// ── ACTIVITY ──────────────────────────────────────────────
+// ── ACTIVITY (IMPROVED) ──────────────────────────────────────────────
 const ScrollableWrap = styled.div`
   position: relative;
 `;
@@ -904,27 +899,27 @@ const ActivityRow = styled.div`
 
 const ActivityItem = styled(motion.div)`
   flex: 0 0 auto;
-  width: 280px;
+  width: 360px;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 0.875rem;
-  padding: 0.875rem 1rem;
+  padding: 1rem;
   border-radius: 1rem;
   background: ${p => p.theme.surfaceHover};
   border: 1px solid ${p => p.theme.border};
-  transition: all 0.25s ease;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: pointer;
 
   &:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0,0,0,0.12);
     border-color: ${p => p.theme.borderHover};
   }
 `;
 
 const ActivityIconBox = styled.div`
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   background: ${p => p.theme.accentLight};
   border-radius: 0.75rem;
   display: flex;
@@ -1245,16 +1240,24 @@ const ProfilePage = () => {
         apiCalls: totalDetections * 2, detectionTrend: 12, videoTrend: 8, accuracyTrend: 5
       });
 
+      // Enhanced activity data with more fields
       setRecentActivity(events.slice(0, 20).map(e => ({
         _id: e._id,
-        action: e.eventName || 'Detection Event',
-        description: e.description || `${e.classification || 'Anomaly'} detected`,
+        action: e.eventName || (e.score > 0.7 ? 'High Risk Detection' : e.score > 0.5 ? 'Medium Risk Alert' : 'Standard Detection'),
+        description: e.description || `${e.classification || 'Activity'} detected in monitored area`,
         timestamp: e.timestamp,
         type: 'detection',
         score: e.score,
-        severity: Number(e.score) > 0.7 ? 'high' : Number(e.score) > 0.5 ? 'medium' : 'low'
+        severity: Number(e.score) > 0.7 ? 'high' : Number(e.score) > 0.5 ? 'medium' : 'low',
+        cameraName: e.cameraName || e.cameraId || 'Unknown Camera',
+        location: e.location || 'Main Entrance',
+        duration: e.duration || '5s',
+        objectType: e.classification || 'Motion'
       })));
-    } catch (e) { console.error('Failed to fetch stats:', e); }
+    } catch (e) { 
+      console.error('Failed to fetch stats:', e);
+      setRecentActivity([]);
+    }
   };
 
   const fetchSessionHistory = async () => {
@@ -1450,10 +1453,8 @@ const ProfilePage = () => {
 
       {/* ── HERO with REAL <img> tag ── */}
       <HeroContainer>
-        {/* Fallback always rendered underneath */}
         <HeroBgFallback />
 
-        {/* Actual image — fires onError reliably unlike background-image */}
         <HeroBgImage
           src={profileBgImage}
           alt=""
@@ -1614,11 +1615,18 @@ const ProfilePage = () => {
               </InfoRow>
             </SectionCard>
 
-            {/* ACTIVITY */}
+            {/* RECENT ACTIVITY - IMPROVED VERSION */}
             <SectionCard theme={theme}>
               <SectionHeader theme={theme}>
                 <h2><FiClock /> Recent Activity</h2>
-                <GhostButton onClick={fetchStatsAndActivity} theme={theme}><FiRefreshCw size={11} /> Refresh</GhostButton>
+                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                  <GhostButton onClick={fetchStatsAndActivity} theme={theme}>
+                    <FiRefreshCw size={11} /> Refresh
+                  </GhostButton>
+                  <GhostButton theme={theme}>
+                    <FiCalendar size={11} /> Filter
+                  </GhostButton>
+                </div>
               </SectionHeader>
 
               <ScrollableWrap>
@@ -1629,20 +1637,135 @@ const ProfilePage = () => {
                 <ScrollableActivityContainer ref={scrollContainerRef} onScroll={checkScrollButtons} theme={theme}>
                   <ActivityRow>
                     {recentActivity.length > 0 ? recentActivity.map((a, i) => (
-                      <ActivityItem key={a._id || i} theme={theme}
-                        initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
+                      <ActivityItem 
+                        key={a._id || i} 
+                        theme={theme}
+                        initial={{ opacity: 0, scale: 0.95 }} 
+                        animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: Math.min(i * 0.04, 0.4) }}
-                        style={{ borderLeft: `3px solid ${getSeverityColor(a.score)}` }}>
-                        <ActivityIconBox theme={theme}>
-                          <FiAlertCircle size={16} color={getSeverityColor(a.score)} />
-                        </ActivityIconBox>
-                        <ActivityContent theme={theme}>
-                          <p>{a.action}</p>
-                          <span>{new Date(a.timestamp).toLocaleString()}</span>
-                        </ActivityContent>
+                        style={{ 
+                          borderLeft: `4px solid ${getSeverityColor(a.score)}`
+                        }}>
+                        
+                        {/* Header with icon and time */}
+                        <div style={{ 
+                          display: 'flex', 
+                          justifyContent: 'space-between', 
+                          alignItems: 'center',
+                          width: '100%'
+                        }}>
+                          <ActivityIconBox theme={theme} style={{ width: '36px', height: '36px' }}>
+                            {a.type === 'detection' ? (
+                              <FiAlertCircle size={18} color={getSeverityColor(a.score)} />
+                            ) : (
+                              <FiVideo size={18} color={theme.accent} />
+                            )}
+                          </ActivityIconBox>
+                          
+                          <span style={{ 
+                            fontSize: '0.7rem', 
+                            color: theme.textMuted,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.3rem'
+                          }}>
+                            <FiClock size={10} />
+                            {new Date(a.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+
+                        {/* Activity title/action */}
+                        <div style={{ width: '100%' }}>
+                          <h4 style={{ 
+                            margin: 0, 
+                            fontSize: '0.95rem', 
+                            fontWeight: 600, 
+                            color: theme.text,
+                            fontFamily: 'DM Sans, sans-serif'
+                          }}>
+                            {a.action}
+                          </h4>
+                          
+                          {/* Description */}
+                          <p style={{ 
+                            margin: '0.5rem 0 0', 
+                            fontSize: '0.8rem', 
+                            color: theme.textSecondary,
+                            lineHeight: 1.4,
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden'
+                          }}>
+                            {a.description}
+                          </p>
+                        </div>
+
+                        {/* Metadata grid */}
+                        <div style={{ 
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(2, 1fr)',
+                          gap: '0.5rem',
+                          width: '100%',
+                          marginTop: '0.25rem',
+                          padding: '0.5rem 0',
+                          borderTop: `1px solid ${theme.divider}`,
+                          borderBottom: `1px solid ${theme.divider}`
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.7rem', color: theme.textMuted }}>
+                            <FiCamera size={10} />
+                            <span>{a.cameraName || 'Unknown Camera'}</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.7rem', color: theme.textMuted }}>
+                            <FiMapPin size={10} />
+                            <span>{a.location || 'Unknown Location'}</span>
+                          </div>
+                          {a.objectType && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.7rem', color: theme.textMuted }}>
+                              <FiEye size={10} />
+                              <span>{a.objectType}</span>
+                            </div>
+                          )}
+                          {a.duration && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.7rem', color: theme.textMuted }}>
+                              <FiClock size={10} />
+                              <span>{a.duration}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Footer with confidence and date */}
+                        <div style={{ 
+                          display: 'flex', 
+                          justifyContent: 'space-between', 
+                          alignItems: 'center',
+                          width: '100%',
+                          fontSize: '0.7rem'
+                        }}>
+                          {a.score && (
+                            <div style={{ 
+                              display: 'flex', 
+                              alignItems: 'center', 
+                              gap: '0.4rem',
+                              background: `${getSeverityColor(a.score)}10`,
+                              padding: '0.2rem 0.5rem',
+                              borderRadius: '1rem'
+                            }}>
+                              <FiTrendingUp size={10} color={getSeverityColor(a.score)} />
+                              <span style={{ color: getSeverityColor(a.score), fontWeight: 500 }}>
+                                {Math.round(a.score * 100)}% confidence
+                              </span>
+                            </div>
+                          )}
+                          
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: theme.textMuted }}>
+                            <FiCalendar size={10} />
+                            {new Date(a.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
+                          </div>
+                        </div>
                       </ActivityItem>
                     )) : (
-                      <ActivityItem theme={theme}>
+                      <ActivityItem theme={theme} style={{ width: '100%', justifyContent: 'center', minWidth: '300px' }}>
                         <ActivityIconBox theme={theme}><FiInfo size={16} /></ActivityIconBox>
                         <ActivityContent theme={theme}>
                           <p>No recent activity</p>
