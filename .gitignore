@@ -24,6 +24,7 @@ venv/
 backend_python/output_clips/
 backend_python/uploads/
 backend_python/video_clips.db
+backend_python/training_data/
 admin-backend;C/
 *.log
 
