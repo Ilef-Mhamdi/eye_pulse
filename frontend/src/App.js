@@ -1,7 +1,7 @@
 import './App.css';
 import ChatPage from './ChatPage';
 import VideoProcessingPage from './VideoProcessingPage';
-//import ProfilePage from './components/ProfilePage';
+import ProfilePage from './components/ProfilePage';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import SignIn from './components/SignIn';
 import AdminDashboard from './components/AdminDashboard';
@@ -35,7 +35,7 @@ function App() {
         <Route path="/processing" element={<Navigate to="/analysis" replace />} />
         <Route path="/video-processing" element={<Navigate to="/processing" replace />} />
         <Route path="/chatpage" element={<ChatPage />} />
-        {/* <Route path="/profile" element={<ProfilePage />} /> */}
+        <Route path="/profile" element={<ProfilePage />} />
 
       </Routes>
     </Router>
