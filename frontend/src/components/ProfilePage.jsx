@@ -4,10 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import styled, { keyframes, createGlobalStyle } from 'styled-components';
 import { motion, AnimatePresence } from 'framer-motion';
 import withAuth from "../utils/withauth";
-import logoImage from "./logo_eyepulse (1).png";
-const profileBgImage = "/pexellllls.jpg";
 import useAuthAxios from "../utils/axiostoken";
 import { jwtDecode } from "jwt-decode";
+import logoImage from "./logo_eyepulse (1).png";
 import {
   FiUser, FiMail, FiShield, FiCamera, FiPlus, FiTrash2, FiEdit2, FiSave,
   FiX, FiLock, FiKey, FiCheck, FiAlertCircle, FiActivity, FiClock, FiVideo,
@@ -17,6 +16,8 @@ import {
   FiCheckCircle, FiDownload, FiGlobe, FiSmartphone, FiMonitor as FiDesktop,
   FiInfo, FiCopy, FiChevronLeft, FiChevronRight
 } from 'react-icons/fi';
+
+const profileBgImage = "/pexellllls.jpg";
 
 // ======================
 // GLOBAL FONTS
@@ -1202,19 +1203,16 @@ const ProfilePage = () => {
 
     const loadData = async () => {
       try {
-        // Start loading data
         await fetchAllData();
       } catch (err) {
         if (err.name !== 'AbortError') {
           console.error('Error loading profile data:', err);
-          // Don't set renderError, just let component render with existing data
         }
       } finally {
         setLoading(false);
       }
     };
 
-    // Always stop loading after max 3 seconds regardless
     const timeout = setTimeout(() => {
       setLoading(false);
     }, 3000);
@@ -1260,7 +1258,6 @@ const ProfilePage = () => {
     try {
       if (!axiosInstance) {
         console.error('axios instance not available');
-        // Still set basic data so component renders
         fetchUserData();
         setCameras([]);
         setRecentActivity([]);
@@ -1273,7 +1270,6 @@ const ProfilePage = () => {
         return;
       }
       
-      // Make individual calls with timeout instead of Promise.all for better error handling
       await fetchUserData();
       await Promise.race([
         Promise.all([
@@ -1290,7 +1286,6 @@ const ProfilePage = () => {
       ]);
     } catch (err) {
       console.error('Failed to fetch some data:', err);
-      // Don't show error message, just log it - allow component to render with whatever data we have
     } finally {
       setLoading(false);
     }
@@ -1356,7 +1351,6 @@ const ProfilePage = () => {
         apiCalls: totalDetections * 2, detectionTrend: 12, videoTrend: 8, accuracyTrend: 5
       });
 
-      // Enhanced activity data with more fields
       setRecentActivity(events.slice(0, 20).map(e => ({
         _id: e._id,
         action: e.eventName || (e.score > 0.7 ? 'High Risk Detection' : e.score > 0.5 ? 'Medium Risk Alert' : 'Standard Detection'),
@@ -1403,7 +1397,7 @@ const ProfilePage = () => {
 
   const fetchNotificationSettings = async () => {
     try { const r = await axiosInstance.get('/api/users/notifications', { timeout: 5000 }); setNotificationSettings(r.data || notificationSettings); }
-    catch (e) { console.warn('Notification settings fetch failed:', e.message); /* use defaults */ }
+    catch (e) { console.warn('Notification settings fetch failed:', e.message); }
   };
 
   const handleUpdateField = async (field, value) => {

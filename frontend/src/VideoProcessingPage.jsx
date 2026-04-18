@@ -90,7 +90,7 @@ const ANALYSIS_RESULTS_KEY = "eyepulse_analysis_results_v1";
 const VIDEO_UPLOAD_KEY = "eyepulse_current_video";
 
 // ======================
-// ANIMATIONS
+// ELEGANT ANIMATIONS
 // ======================
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(20px); }
@@ -102,9 +102,9 @@ const shimmer = keyframes`
   100% { background-position: 200% center; }
 `;
 
-const pulse = keyframes`
-  0% { box-shadow: 0 0 0 0 rgba(199, 168, 123, 0.3); }
-  70% { box-shadow: 0 0 0 8px rgba(199, 168, 123, 0); }
+const glow = keyframes`
+  0% { box-shadow: 0 0 0 0 rgba(199, 168, 123, 0.2); }
+  70% { box-shadow: 0 0 0 6px rgba(199, 168, 123, 0); }
   100% { box-shadow: 0 0 0 0 rgba(199, 168, 123, 0); }
 `;
 
@@ -113,7 +113,7 @@ const spin = keyframes`
 `;
 
 // ======================
-// STYLED COMPONENTS
+// STYLED COMPONENTS - CLASSY EDITION
 // ======================
 const PageContainer = styled.div`
   min-height: 100vh;
@@ -130,8 +130,8 @@ const NavBar = styled.nav`
   right: 0;
   z-index: 1000;
   padding: 0.8rem 3rem;
-  background: ${props => props.$scrolled ? 'rgba(65, 60, 55, 0.85)' : 'rgba(65, 60, 55, 0.75)'};
-  backdrop-filter: blur(${props => props.$scrolled ? '12px' : '8px'});
+  background: ${props => props.$scrolled ? 'rgba(46, 36, 31, 0.92)' : 'rgba(46, 36, 31, 0.8)'};
+  backdrop-filter: blur(${props => props.$scrolled ? '16px' : '10px'});
   transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
   border-bottom: 1px solid rgba(199, 168, 123, 0.2);
  
@@ -148,10 +148,6 @@ const NavContent = styled.div`
   align-items: center;
   gap: 2rem;
   flex-wrap: wrap;
- 
-  @media (max-width: 1024px) {
-    gap: 1rem;
-  }
 `;
 
 const Logo = styled.div`
@@ -432,16 +428,6 @@ const CTASection = styled.section`
   text-align: center;
   position: relative;
   overflow: hidden;
- 
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, #E8DBC8, #D9C6B0, #E8DBC8, transparent);
-  }
 `;
 
 const CTAContent = styled.div`
@@ -496,16 +482,6 @@ const TrustSection = styled.section`
   padding: 5rem 2rem;
   background: #FFFFFF;
   position: relative;
- 
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 10%;
-    width: 80%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, #E8DBC8, #D9C6B0, #E8DBC8, transparent);
-  }
 `;
 
 const TrustContainer = styled.div`
@@ -515,16 +491,9 @@ const TrustContainer = styled.div`
   gap: 3rem;
   align-items: flex-start;
   flex-wrap: wrap;
- 
-  @media (max-width: 968px) {
-    flex-direction: column;
-    gap: 2rem;
-    text-align: center;
-    align-items: center;
-  }
 `;
 
-const TrustVideoWrapper = styled(motion.div)`
+const TrustVideoWrapper = styled.div`
   flex: 0.9;
   min-width: 0;
   display: flex;
@@ -539,20 +508,9 @@ const TrustVideoWrapper = styled(motion.div)`
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
     object-fit: cover;
   }
- 
-  @media (max-width: 968px) {
-    flex: auto;
-    width: 100%;
-   
-    video {
-      width: 100%;
-      height: auto;
-      object-fit: contain;
-    }
-  }
 `;
 
-const TrustContent = styled(motion.div)`
+const TrustContent = styled.div`
   flex: 1.1;
 `;
 
@@ -578,10 +536,6 @@ const TrustTitle = styled.h2`
   span {
     color: #C7A87B;
   }
- 
-  @media (max-width: 768px) {
-    font-size: 1.6rem;
-  }
 `;
 
 const TrustDescription = styled.p`
@@ -596,10 +550,6 @@ const TrustFeatures = styled.div`
   flex-wrap: wrap;
   gap: 0.8rem;
   margin-top: 1.5rem;
- 
-  @media (max-width: 968px) {
-    justify-content: center;
-  }
 `;
 
 const TrustFeatureItem = styled.div`
@@ -842,7 +792,7 @@ const ChatBubble = styled.button`
   align-items: center;
   justify-content: center;
   transition: all 0.3s ease;
-  animation: ${pulse} 2s infinite;
+  animation: ${glow} 2s infinite;
  
   &:hover {
     transform: scale(1.05);
@@ -858,7 +808,7 @@ const ChatBubble = styled.button`
 `;
 
 // ======================
-// IMPROVED RESULTS SECTION STYLES
+// CLASSY RESULTS SECTION STYLES - WITH FULL DESCRIPTIONS
 // ======================
 const ResultsSection = styled.section`
   padding: 4rem 2rem;
@@ -935,7 +885,7 @@ const EmptyResults = styled.div`
 const SummaryCard = styled.div`
   background: linear-gradient(135deg, #FFFFFF 0%, #FEFCF9 100%);
   border-radius: 1.5rem;
-  padding: 1.5rem 2rem;
+  padding: 1.8rem 2rem;
   margin-bottom: 2rem;
   border: 1px solid rgba(199, 168, 123, 0.2);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
@@ -991,6 +941,7 @@ const SummaryDescription = styled.p`
   border-top: 1px solid rgba(199, 168, 123, 0.15);
 `;
 
+// CLASSY CLIP CARD - WITH FULL DESCRIPTION (NO TRUNCATION)
 const ClipCardContainer = styled.div`
   background: #FFFFFF;
   border-radius: 1rem;
@@ -1016,11 +967,17 @@ const ClipHeader = styled.div`
 
 const ThumbnailWrapper = styled.div`
   flex: 0 0 120px;
-  background: #F0EAE2;
+  background: linear-gradient(135deg, #F0EAE2, #FAF7F2);
   border-radius: 0.75rem;
   overflow: hidden;
   height: 90px;
   position: relative;
+  
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 `;
 
 const ClipInfo = styled.div`
@@ -1092,11 +1049,20 @@ const CaptionText = styled.div`
   line-height: 1.4;
 `;
 
+// FULL DESCRIPTION - NO TRUNCATION, ELEGANT STYLING
 const DescriptionText = styled.div`
   font-size: 0.8rem;
   color: #4A3B2E;
   margin-top: 0.75rem;
-  line-height: 1.5;
+  line-height: 1.6;
+  padding: 0.75rem;
+  background: rgba(199, 168, 123, 0.04);
+  border-radius: 0.75rem;
+  border-left: 3px solid ${props => {
+    if (props.$score > 0.7) return '#D92D20';
+    if (props.$score > 0.5) return '#E67E22';
+    return '#C7A87B';
+  }};
 `;
 
 const Divider = styled.div`
@@ -1128,33 +1094,6 @@ const features = [
 // ======================
 // HELPER FUNCTIONS
 // ======================
-
-// Safe localStorage operations
-const safeLocalStorage = {
-  getItem: (key) => {
-    try {
-      return localStorage.getItem(key);
-    } catch (e) {
-      console.error('localStorage.getItem error:', e);
-      return null;
-    }
-  },
-  setItem: (key, value) => {
-    try {
-      localStorage.setItem(key, value);
-    } catch (e) {
-      console.error('localStorage.setItem error:', e);
-    }
-  },
-  removeItem: (key) => {
-    try {
-      localStorage.removeItem(key);
-    } catch (e) {
-      console.error('localStorage.removeItem error:', e);
-    }
-  },
-};
-
 const normalizePublicAssetUrl = (pathOrUrl) => {
   if (!pathOrUrl || typeof pathOrUrl !== "string") return null;
   const value = pathOrUrl.trim();
@@ -1180,7 +1119,6 @@ const normalizePublicAssetUrl = (pathOrUrl) => {
   return `${BACKEND_URL}/${rel}`;
 };
 
-/** img src must be a data URL, http(s) URL, or absolute path — not raw base64 */
 const resolveClipThumbnailSrc = (clip) => {
   if (!clip || typeof clip !== "object") return null;
   const resolved = clip.imageUrlResolved;
@@ -1224,11 +1162,7 @@ const VideoProcessingPage = () => {
   const [isDragActive, setIsDragActive] = useState(false);
   const [pendingVideo, setPendingVideo] = useState(null);
   const [currentVideoId, setCurrentVideoId] = useState(null);
-  const [renderError, setRenderError] = useState(null);
-
-  // Use SSE hook for real-time updates
-  const { clips: sseClips, logs: sseLogs } = useVideoSSE(BACKEND_URL);
-
+ 
   const [analysisResults, setAnalysisResults] = useState(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const videoParam = urlParams.get('video');
@@ -1236,15 +1170,15 @@ const VideoProcessingPage = () => {
    
     if (videoParam || timestampParam) {
       console.log('New video upload detected, clearing cached results');
-      safeLocalStorage.removeItem(ANALYSIS_RESULTS_KEY);
+      localStorage.removeItem(ANALYSIS_RESULTS_KEY);
       return null;
     }
    
-    const stored = safeLocalStorage.getItem(ANALYSIS_RESULTS_KEY);
+    const stored = localStorage.getItem(ANALYSIS_RESULTS_KEY);
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
-        const storedVideoId = safeLocalStorage.getItem(VIDEO_UPLOAD_KEY);
+        const storedVideoId = localStorage.getItem(VIDEO_UPLOAD_KEY);
         const currentVideoIdSession = sessionStorage.getItem('current_video_id');
        
         if (parsed.videoId === currentVideoIdSession && parsed.timestamp) {
@@ -1261,10 +1195,10 @@ const VideoProcessingPage = () => {
           }
         }
         console.log('Cached results expired or from different video, ignoring');
-        safeLocalStorage.removeItem(ANALYSIS_RESULTS_KEY);
+        localStorage.removeItem(ANALYSIS_RESULTS_KEY);
       } catch (e) {
         console.error('Failed to parse cached results:', e);
-        safeLocalStorage.removeItem(ANALYSIS_RESULTS_KEY);
+        localStorage.removeItem(ANALYSIS_RESULTS_KEY);
       }
     }
     return null;
@@ -1284,7 +1218,7 @@ const VideoProcessingPage = () => {
   const [userRole, setUserRole] = useState(null);
   const [reviewStatusMap, setReviewStatusMap] = useState(() => {
     try {
-      const raw = safeLocalStorage.getItem('anomalens_clip_review_v1');
+      const raw = localStorage.getItem('anomalens_clip_review_v1');
       return raw ? JSON.parse(raw) : {};
     } catch { return {}; }
   });
@@ -1313,8 +1247,8 @@ const VideoProcessingPage = () => {
         videoId: videoId,
         timestamp: new Date().toISOString()
       };
-      safeLocalStorage.setItem(ANALYSIS_RESULTS_KEY, JSON.stringify(resultsWithMeta));
-      safeLocalStorage.setItem(VIDEO_UPLOAD_KEY, videoId);
+      localStorage.setItem(ANALYSIS_RESULTS_KEY, JSON.stringify(resultsWithMeta));
+      localStorage.setItem(VIDEO_UPLOAD_KEY, videoId);
       setAnalysisResults(resultsWithMeta);
     }
   }, []);
@@ -1384,7 +1318,7 @@ const VideoProcessingPage = () => {
       });
     } else if (results === null) {
       setAnalysisResults(null);
-      safeLocalStorage.removeItem(ANALYSIS_RESULTS_KEY);
+      localStorage.removeItem(ANALYSIS_RESULTS_KEY);
     }
   }, [saveResults]);
 
@@ -1398,7 +1332,7 @@ const VideoProcessingPage = () => {
           preview_base64: clip.preview_base64
         }))
       };
-      safeLocalStorage.setItem(ANALYSIS_RESULTS_KEY, JSON.stringify(resultsToStore));
+      localStorage.setItem(ANALYSIS_RESULTS_KEY, JSON.stringify(resultsToStore));
     }
   }, [analysisResults]);
 
@@ -1424,7 +1358,7 @@ const VideoProcessingPage = () => {
       const sorted = res.data.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
       setHistoryEvents(sorted);
       try {
-        const token = safeLocalStorage.getItem("authToken");
+        const token = localStorage.getItem("authToken");
         const decoded = jwtDecode(token);
         setUserRole(decoded.role);
       } catch { setUserRole(null); }
@@ -1459,8 +1393,8 @@ const VideoProcessingPage = () => {
 
   const clearResults = () => {
     setAnalysisResults(null);
-    safeLocalStorage.removeItem(ANALYSIS_RESULTS_KEY);
-    safeLocalStorage.removeItem(VIDEO_UPLOAD_KEY);
+    localStorage.removeItem(ANALYSIS_RESULTS_KEY);
+    localStorage.removeItem(VIDEO_UPLOAD_KEY);
     sessionStorage.removeItem('current_video_id');
   };
 
@@ -1559,7 +1493,7 @@ const VideoProcessingPage = () => {
     const key = String(event?.videoClipId || event?.clipId || event?._id || 'event');
     const newMap = { ...reviewStatusMap, [key]: status };
     setReviewStatusMap(newMap);
-    safeLocalStorage.setItem('anomalens_clip_review_v1', JSON.stringify(newMap));
+    localStorage.setItem('anomalens_clip_review_v1', JSON.stringify(newMap));
   };
 
   const getStatusLabel = (status) => {
@@ -1619,7 +1553,7 @@ const VideoProcessingPage = () => {
   };
 
   // ======================
-  // ENHANCED RENDERCLIPCARD - SHOWS FULL DESCRIPTION
+  // RENDER CLIP CARD - WITH FULL DESCRIPTION (NO TRUNCATION)
   // ======================
   const renderClipCard = (clip, idx) => {
     let clipId = clip.id || clip.clip_id || `segment_0_clip_${idx}`;
@@ -1676,7 +1610,7 @@ const VideoProcessingPage = () => {
           <ClipInfo>
             <ClipTitle>Clip {clipId}</ClipTitle>
             <MetadataRow>
-              <MetadataItem>Time: {clip.timestamp?.toFixed(2) || clip.clipTimestampSec?.toFixed(2) || '0.00'}s</MetadataItem>
+              <MetadataItem><FiClock size={10} /> Time: {clip.timestamp?.toFixed(2) || clip.clipTimestampSec?.toFixed(2) || '0.00'}s</MetadataItem>
               <MetadataItem>Frames: {clip.start_frame || clip.startFrame || 0}-{clip.end_frame || clip.endFrame || 0}</MetadataItem>
             </MetadataRow>
           </ClipInfo>
@@ -1710,7 +1644,7 @@ const VideoProcessingPage = () => {
           </ObjectTags>
         )}
 
-        {/* CLASSIFICATION - Prominent and clear */}
+        {/* CLASSIFICATION - Prominent */}
         <CaptionText style={{ marginTop: '0.75rem' }}>
           <strong style={{ color: score > 0.6 ? '#C7A87B' : '#2E241F', fontSize: '0.85rem' }}>
             {clip.classification || clip.eventName || clip.segmentPredictedClass || 'Unclassified'}
@@ -1722,18 +1656,9 @@ const VideoProcessingPage = () => {
           )}
         </CaptionText>
 
-        {/* FULL DESCRIPTION - NO TRUNCATION */}
+        {/* FULL DESCRIPTION - NO TRUNCATION, ELEGANT STYLING */}
         {clip.description && (
-          <DescriptionText style={{ 
-            marginTop: '0.75rem', 
-            padding: '0.75rem', 
-            background: 'rgba(199, 168, 123, 0.05)', 
-            borderRadius: '0.75rem',
-            borderLeft: `3px solid ${score > 0.7 ? '#D92D20' : score > 0.5 ? '#E67E22' : '#C7A87B'}`,
-            fontSize: '0.8rem',
-            lineHeight: '1.5',
-            color: '#4A3B2E'
-          }}>
+          <DescriptionText $score={score}>
             <strong style={{ display: 'block', marginBottom: '6px', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#C7A87B' }}>
               📋 Detailed Analysis
             </strong>
@@ -1788,53 +1713,7 @@ const VideoProcessingPage = () => {
     ? Math.round((historyEvents.reduce((s, e) => s + Number(e.score || 0), 0) / historyEvents.length) * 100)
     : 0;
 
-  // Error fallback UI
-  if (renderError) {
-    return (
-      <div style={{
-        width: '100%',
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'linear-gradient(135deg, #FEFCF9 0%, #F9F5EF 100%)',
-        padding: '2rem',
-      }}>
-        <div style={{
-          background: '#FFFFFF',
-          borderRadius: '2rem',
-          padding: '2rem',
-          maxWidth: '500px',
-          textAlign: 'center',
-          border: '1px solid rgba(217, 198, 176, 0.3)',
-        }}>
-          <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>⚠️</div>
-          <h2 style={{ color: '#2E241F', marginBottom: '1rem' }}>Page Error</h2>
-          <p style={{ color: '#9B8A74', marginBottom: '1.5rem' }}>
-            The page encountered an error. Please try refreshing.
-          </p>
-          <button onClick={() => {
-            setRenderError(null);
-            window.location.reload();
-          }} style={{
-            padding: '0.75rem 2rem',
-            background: 'linear-gradient(135deg, #E8DBC8, #D9C6B0)',
-            border: 'none',
-            borderRadius: '2rem',
-            cursor: 'pointer',
-            fontWeight: 600,
-            color: '#2E241F',
-          }}>
-            Refresh Page
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  try {
-    return (
+  return (
     <PageContainer>
       <NavBar $scrolled={scrolled}>
         <NavContent>
@@ -1906,12 +1785,7 @@ const VideoProcessingPage = () => {
 
       <TrustSection>
         <TrustContainer>
-          <TrustVideoWrapper
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
+          <TrustVideoWrapper>
             <video
               ref={trustVideoRef}
               src={surveillanceVideo}
@@ -1919,12 +1793,7 @@ const VideoProcessingPage = () => {
               style={{ width: 'auto', maxWidth: '100%', height: 'auto', maxHeight: '500px', display: 'block', margin: '0 auto' }}
             />
           </TrustVideoWrapper>
-          <TrustContent
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-          >
+          <TrustContent>
             <TrustBadge>Trusted Security Solution</TrustBadge>
             <TrustTitle>Your cameras, <span>intelligently monitored</span></TrustTitle>
             <TrustDescription>
@@ -2505,12 +2374,7 @@ const VideoProcessingPage = () => {
         )}
       </AnimatePresence>
     </PageContainer>
-    );
-  } catch (error) {
-    console.error('VideoProcessingPage render error:', error);
-    setRenderError(error.message);
-    return null;
-  }
+  );
 };
 
 export default withAuth(VideoProcessingPage, ["admin", "user"]);
