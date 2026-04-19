@@ -1145,61 +1145,108 @@ const ChatPage = () => {
   const navigate = useNavigate();
   const scrollableRef = useRef(null);
   
-  // State for chat sessions
-  const [sessions, setSessions] = useState(() => {
-    const saved = localStorage.getItem('chat_sessions');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return [];
-      }
-    }
-    return [];
-  });
-  
-  const [currentSessionId, setCurrentSessionId] = useState(() => {
-    const saved = localStorage.getItem('current_session_id');
-    return saved || null;
-  });
-  
+  // State for chat sessions - now loaded from backend
+  const [sessions, setSessions] = useState([]);
+  const [currentSessionId, setCurrentSessionId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [runtime, setRuntime] = useState(null);
   const [contextEvent] = useState(null);
+  const [loadingSessions, setLoadingSessions] = useState(true);
 
-  // Save sessions to localStorage
+  // Load sessions from backend on mount
   useEffect(() => {
-    localStorage.setItem('chat_sessions', JSON.stringify(sessions));
-  }, [sessions]);
-  
-  useEffect(() => {
-    if (currentSessionId) {
-      localStorage.setItem('current_session_id', currentSessionId);
-    } else {
-      localStorage.removeItem('current_session_id');
+    loadSessionsFromBackend();
+  }, []);
+
+  const loadSessionsFromBackend = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/chat_sessions`);
+      const data = await response.json();
+      if (data.sessions && data.sessions.length > 0) {
+        setSessions(data.sessions);
+        // Load most recent session
+        const mostRecent = data.sessions[0];
+        setCurrentSessionId(mostRecent.id);
+        await loadSessionHistory(mostRecent.id);
+      } else {
+        // Create first chat
+        createNewChat();
+      }
+    } catch (err) {
+      console.error("Failed to load sessions:", err);
+      createNewChat();
+    } finally {
+      setLoadingSessions(false);
     }
-  }, [currentSessionId]);
+  };
+
+  const loadSessionHistory = async (sessionId) => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/chat_history/${sessionId}`);
+      const data = await response.json();
+      if (data.history && data.history.length > 0) {
+        setMessages(data.history);
+      } else {
+        setMessages([{
+          role: "assistant",
+          content: "Bonjour. Je suis l'assistant analytique EyePulse. Posez-moi une question sur vos analyses vidéo ou sur un événement détecté.",
+          time: fmtTime(),
+        }]);
+      }
+    } catch (err) {
+      console.error("Failed to load history:", err);
+      setMessages([{
+        role: "assistant",
+        content: "Bonjour. Je suis l'assistant analytique EyePulse. Posez-moi une question sur vos analyses vidéo ou sur un événement détecté.",
+        time: fmtTime(),
+      }]);
+    }
+  };
+
+  const createNewChat = async () => {
+    const newSessionId = Date.now().toString();
+    setCurrentSessionId(newSessionId);
+    const welcomeMessage = {
+      role: "assistant",
+      content: "Bonjour. Je suis l'assistant analytique EyePulse. Posez-moi une question sur vos analyses vidéo ou sur un événement détecté.",
+      time: fmtTime(),
+    };
+    setMessages([welcomeMessage]);
+    
+    // Add to sessions list
+    setSessions(prev => [{
+      id: newSessionId,
+      title: `New Chat ${new Date().toLocaleDateString()}`,
+      lastMessage: "",
+      updatedAt: new Date().toISOString()
+    }, ...prev]);
+  };
   
-  // Load current session messages
-  useEffect(() => {
-    if (currentSessionId) {
-      const session = sessions.find(s => s.id === currentSessionId);
-      if (session) {
-        setMessages(session.messages);
+  const deleteSession = async (sessionId, e) => {
+    e.stopPropagation();
+    // Note: Delete from backend would need a DELETE endpoint
+    // For now, just remove from UI
+    const updatedSessions = sessions.filter(s => s.id !== sessionId);
+    setSessions(updatedSessions);
+    
+    if (sessionId === currentSessionId) {
+      if (updatedSessions.length > 0) {
+        setCurrentSessionId(updatedSessions[0].id);
+        await loadSessionHistory(updatedSessions[0].id);
       } else {
         createNewChat();
       }
-    } else if (sessions.length === 0) {
-      createNewChat();
-    } else {
-      const mostRecent = sessions.sort((a, b) => b.updatedAt - a.updatedAt)[0];
-      setCurrentSessionId(mostRecent.id);
     }
-  }, [currentSessionId, sessions]);
+  };
   
+  const switchSession = async (sessionId) => {
+    setCurrentSessionId(sessionId);
+    await loadSessionHistory(sessionId);
+  };
+
   const isWelcome = messages.length === 0 || (messages.length === 1 && messages[0].role === "assistant" && messages[0].content.includes("Bonjour"));
 
   const ctx = useMemo(() => ({
@@ -1230,71 +1277,37 @@ const ChatPage = () => {
       scrollableRef.current.scrollTop = scrollableRef.current.scrollHeight;
     }
   }, [messages, loading]);
-  
-  const createNewChat = () => {
-    const newSession = {
-      id: Date.now().toString(),
-      title: `Conversation ${new Date().toLocaleDateString()}`,
-      messages: [{
-        role: "assistant",
-        content: "Bonjour. Je suis l'assistant analytique EyePulse. Posez-moi une question sur vos analyses vidéo ou sur un événement détecté.",
-        time: fmtTime(),
-      }],
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    setSessions(prev => [newSession, ...prev]);
-    setCurrentSessionId(newSession.id);
-    setMessages(newSession.messages);
-  };
-  
-  const updateCurrentSession = useCallback((newMessages) => {
-    setMessages(newMessages);
-    if (currentSessionId) {
-      setSessions(prev => prev.map(session => 
-        session.id === currentSessionId 
-          ? { ...session, messages: newMessages, updatedAt: Date.now() }
-          : session
-      ));
-    }
-  }, [currentSessionId]);
-  
-  const deleteSession = (sessionId, e) => {
-    e.stopPropagation();
-    const updatedSessions = sessions.filter(s => s.id !== sessionId);
-    setSessions(updatedSessions);
-    
-    if (sessionId === currentSessionId) {
-      if (updatedSessions.length > 0) {
-        setCurrentSessionId(updatedSessions[0].id);
-      } else {
-        createNewChat();
-      }
-    }
-  };
-  
-  const switchSession = (sessionId) => {
-    setCurrentSessionId(sessionId);
-  };
 
   const send = useCallback(async e => {
     e.preventDefault();
     const prompt = input.trim();
     if (!prompt || loading) return;
+    
+    // Convert messages to history format
     const history = messages.map(m => ({ role: m.role, content: m.content }));
-    setError(""); setInput("");
+    setError(""); 
+    setInput("");
+    
     const userMessage = { role: "user", content: prompt, time: fmtTime() };
     const newMessages = [...messages, userMessage];
-    updateCurrentSession(newMessages);
+    setMessages(newMessages);
     setLoading(true);
+    
     try {
       const res = await fetch(`${BACKEND_URL}/chat_llm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: prompt, history, context: ctx, videoName: contextEvent?.videoName || undefined }),
+        body: JSON.stringify({ 
+          message: prompt, 
+          history, 
+          context: ctx, 
+          videoName: contextEvent?.videoName || undefined,
+          session_id: currentSessionId  // Send session_id to backend
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "Erreur LLM");
+      
       const assistantMessage = {
         role: "assistant",
         content: data.response || "Réponse vide.",
@@ -1304,14 +1317,16 @@ const ChatPage = () => {
         model: data.model || null,
         time: fmtTime(),
       };
-      const finalMessages = [...newMessages, assistantMessage];
-      updateCurrentSession(finalMessages);
       
+      const finalMessages = [...newMessages, assistantMessage];
+      setMessages(finalMessages);
+      
+      // Update session title if first user message
       if (messages.length === 1 && messages[0].role === "assistant") {
         const newTitle = prompt.length > 35 ? prompt.substring(0, 35) + "..." : prompt;
         setSessions(prev => prev.map(session => 
           session.id === currentSessionId 
-            ? { ...session, title: newTitle }
+            ? { ...session, title: newTitle, lastMessage: prompt, updatedAt: new Date().toISOString() }
             : session
         ));
       }
@@ -1319,12 +1334,27 @@ const ChatPage = () => {
       const msg = err?.message || "Impossible de contacter le backend.";
       setError(msg);
       const errorMessage = { role: "assistant", content: `Erreur : ${msg}`, time: fmtTime() };
-      updateCurrentSession([...newMessages, errorMessage]);
-    } finally { setLoading(false); }
-  }, [input, loading, messages, ctx, contextEvent, updateCurrentSession, currentSessionId]);
+      setMessages([...newMessages, errorMessage]);
+    } finally { 
+      setLoading(false);
+    }
+  }, [input, loading, messages, ctx, contextEvent, currentSessionId]);
 
   const apiOk = runtime?.openrouterApiKeyConfigured;
   const suggestions = contextEvent ? SUGGESTED : SUGGESTED_GENERAL;
+
+  if (loadingSessions) {
+    return (
+      <>
+        <GlobalStyle />
+        <Page>
+          <MainContent style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+            <div>Loading chat sessions...</div>
+          </MainContent>
+        </Page>
+      </>
+    );
+  }
 
   return (
     <>
@@ -1352,7 +1382,7 @@ const ChatPage = () => {
               >
                 <HistoryTitle>{session.title}</HistoryTitle>
                 <HistoryPreview>
-                  {session.messages.find(m => m.role === "user")?.content.substring(0, 50) || "No messages"}
+                  {session.lastMessage || "No messages"}
                 </HistoryPreview>
                 <HistoryTime>
                   <HistoryIcon />
