@@ -1,11 +1,31 @@
 import os
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Generator, List, Optional
-
+from PIL import Image
 import torch
+import json
+from kafka import KafkaProducer
 
 from blip import generate_structured_description
 from blip import get_caption as blip_get_caption
+
+from neo4j_graph_writer import get_neo4j_writer
+
+def _to_public_url(path_or_url, base_url=None):
+    """Convert local path to public URL - copied from main.py to avoid circular import"""
+    if not isinstance(path_or_url, str):
+        return path_or_url
+    value = path_or_url.strip()
+    if not value:
+        return value
+    if value.startswith("data:image/"):
+        return value
+    if value.startswith(("http://", "https://")):
+        return value
+    rel = value.lstrip("/").replace("\\", "/")
+    if base_url:
+        return f"{base_url.rstrip('/')}/{rel}"
+    return f"http://localhost:5000/{rel}"
 
 JsonDict = Dict[str, Any]
 
@@ -95,6 +115,7 @@ class PipelineRuntimeState:
     # GNN additions
     video_id: str = ""
     temporal_graph: Dict = None
+    kafka_producer: Any = None
 
 
 @dataclass
@@ -169,6 +190,21 @@ class PipelineBootstrapAgent(BaseAgent):
         video_output_dir = os.path.join(output_dir, video_stem)
         public_base_url = self.deps.get_public_backend_base_url()
         os.makedirs(video_output_dir, exist_ok=True)
+
+
+
+        # ===== KAFKA PRODUCER INITIALIZATION =====
+        kafka_producer = None
+        try:
+            from kafka import KafkaProducer
+            kafka_producer = KafkaProducer(
+                bootstrap_servers=os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092"),
+                value_serializer=lambda v: json.dumps(v).encode('utf-8')
+            )
+            print("✅ Kafka producer initialized")
+        except Exception as e:
+            print(f"⚠️ Kafka producer failed: {e}")
+        # ===========================================
 
         video_info = frame_extractor.get_video_info(video_path)
         fps = video_info["fps"]
@@ -249,6 +285,7 @@ class PipelineBootstrapAgent(BaseAgent):
             attention_pool=attention_pool,
             video_id=video_id,
             temporal_graph={"nodes": [], "edges": []},
+            kafka_producer=kafka_producer,
         )
 
 
@@ -643,8 +680,19 @@ class SegmentScoringAgent(BaseAgent):
         vision_score = sum([c["score"] for c in top_clips]) / max(1, len(top_clips)) if top_clips else 0.5
         temporal_score = adaptive_threshold
 
-        confidence_str = state.classification_results.get("confidence", "0%")
-        confidence = float(confidence_str.strip('%')) / 100.0
+        # SAFE CONFIDENCE PARSING
+        confidence_val = state.classification_results.get("confidence_value", 0.0)
+        if isinstance(confidence_val, (int, float)):
+            confidence = confidence_val
+        else:
+            confidence_str = state.classification_results.get("confidence", "0%")
+            try:
+                if isinstance(confidence_str, str):
+                    confidence = float(confidence_str.strip('%')) / 100.0
+                else:
+                    confidence = float(confidence_str)
+            except:
+                confidence = 0.5
 
         if segment_predicted_class != "Normal":
             semantic_score = 0.9
@@ -950,6 +998,118 @@ class ClipPostprocessAgent(BaseAgent):
             
             # Save thumbnails
             track_entries = []
+            for tid, bb in first_bbox_per_track.items():
+                try:
+                    frame_idx = bb["frameIndex"]
+                    if frame_idx < len(clip_meta["frames"]):
+                        frame_img = clip_meta["frames"][frame_idx]
+                        
+                        # Get bbox coordinates (x1, y1, x2, y2)
+                        x1, y1, x2, y2 = [int(v) for v in bb["bbox"]]
+                        # Clamp to frame boundaries
+                        x1, y1 = max(0, x1), max(0, y1)
+                        x2, y2 = min(frame_img.width, x2), min(frame_img.height, y2)
+                        
+                        if x2 > x1 and y2 > y1:
+                            crop = frame_img.crop((x1, y1, x2, y2))
+                            thumb_path = os.path.join(tracks_dir, f"track_{tid}.jpg")
+                            crop.save(thumb_path, "JPEG", quality=85)
+                            rel_path = os.path.relpath(thumb_path, start=os.getcwd()).replace("\\", "/")
+                            
+                            dom_color = get_dominant_color_hex(crop)
+
+                            track_entries.append({
+                                "trackId": tid,
+                                "thumbnailPath": rel_path,
+                                "thumbnailUrl": self.deps.to_public_url(rel_path, base_url=state.public_base_url),
+                                "firstDetectedFrame": frame_idx,
+                                "firstDetectedGlobalFrame": bb["globalFrameIndex"],
+                                "firstDetectedTimestamp": bb["timestampSec"],
+                                "dominantColor": dom_color,
+                            })
+                except Exception as e:
+                    print(f"⚠️ Thumbnail save failed for track {tid}: {e}")
+            # ===== END THUMBNAIL CODE =====
+
+            # ===== NEO4J WRITING =====
+            try:
+                neo4j = get_neo4j_writer()
+                
+                # Create/update video node (once per video)
+                if not hasattr(state, '_video_node_created'):
+                    neo4j.create_video_node(state.video_name, state.duration, state.fps)
+                    state._video_node_created = True
+                
+                # Process each track
+                for track in track_entries:
+                    tid = track["trackId"]
+                    neo4j.create_track_node(
+                        tid, state.video_name, 
+                        track["thumbnailUrl"], 
+                        track["firstDetectedTimestamp"]
+                    )
+                    
+                    # Add clothing color if detected
+                    if track.get("dominantColor"):
+                        neo4j.add_track_attribute(
+                            tid, state.video_name, 
+                            "clothing_color", track["dominantColor"]
+                        )
+                    
+                    # Add appearance for each frame where track appears
+                    for bb in bounding_boxes:
+                        if bb.get("trackId") == tid:
+                            # Get frame URL safely
+                            frame_idx = bb.get("frameIndex", 0)
+                            frame_url = ""
+                            if frame_idx < len(frame_paths):
+                                frame_url = self.deps.to_public_url(frame_paths[frame_idx], base_url=state.public_base_url)
+                            
+                            neo4j.add_track_appearance(
+                                tid, state.video_name,
+                                bb["timestampSec"],
+                                frame_url,
+                                clip_meta["id"]
+                            )
+                    
+                    # Add spatial relations between tracks in same frame
+                    frame_tracks = {}
+                    for bb in bounding_boxes:
+                        tid2 = bb.get("trackId")
+                        if tid2 and tid2 != tid and bb["frameIndex"] not in frame_tracks:
+                            frame_tracks[bb["frameIndex"]] = tid2
+                            distance = abs(bb["bbox"][0] - bb["bbox"][2])
+                            neo4j.add_spatial_relation(
+                                tid, tid2, state.video_name,
+                                "near", distance, bb["timestampSec"]
+                            )
+            except Exception as e:
+                print(f"⚠️ Neo4j write failed: {e}")
+            
+
+
+            # ===== KAFKA SENDING =====
+            if state.kafka_producer:
+                try:
+                    kafka_message = {
+                        "type": "track_detection",
+                        "video_name": state.video_name,
+                        "clip_id": clip_meta["id"],
+                        "timestamp": clip_meta["timestamp"],
+                        "tracks": track_entries,
+                        "bounding_boxes": bounding_boxes,
+                        "classification": clip_classification,
+                        "score": clip_meta["score"]
+                    }
+                    state.kafka_producer.send("video-detections", kafka_message)
+                    state.kafka_producer.flush()
+                    print(f"📤 Kafka message sent for clip {clip_meta['id']}")
+                except Exception as e:
+                    print(f"⚠️ Kafka send failed: {e}")
+            # ==========================
+
+
+
             for tid, bb in first_bbox_per_track.items():
                 try:
                     frame_idx = bb["frameIndex"]

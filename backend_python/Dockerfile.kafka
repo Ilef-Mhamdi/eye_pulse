@@ -1,0 +1,14 @@
+FROM python:3.10-slim
+
+WORKDIR /app/backend_python
+
+# Copy requirements
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt && \
+    pip install neo4j kafka-python
+
+# Copy all backend code
+COPY . .
+
+# Run Kafka consumer
+CMD ["python", "kafka_consumer_neo4j.py"]
