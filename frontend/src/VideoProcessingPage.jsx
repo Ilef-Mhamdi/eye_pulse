@@ -90,7 +90,7 @@ const ANALYSIS_RESULTS_KEY = "eyepulse_analysis_results_v1";
 const VIDEO_UPLOAD_KEY = "eyepulse_current_video";
 
 // ======================
-// ANIMATIONS
+// ELEGANT ANIMATIONS
 // ======================
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(20px); }
@@ -102,9 +102,9 @@ const shimmer = keyframes`
   100% { background-position: 200% center; }
 `;
 
-const pulse = keyframes`
-  0% { box-shadow: 0 0 0 0 rgba(199, 168, 123, 0.3); }
-  70% { box-shadow: 0 0 0 8px rgba(199, 168, 123, 0); }
+const glow = keyframes`
+  0% { box-shadow: 0 0 0 0 rgba(199, 168, 123, 0.2); }
+  70% { box-shadow: 0 0 0 6px rgba(199, 168, 123, 0); }
   100% { box-shadow: 0 0 0 0 rgba(199, 168, 123, 0); }
 `;
 
@@ -113,7 +113,7 @@ const spin = keyframes`
 `;
 
 // ======================
-// STYLED COMPONENTS
+// STYLED COMPONENTS - CLASSY EDITION
 // ======================
 const PageContainer = styled.div`
   min-height: 100vh;
@@ -130,8 +130,8 @@ const NavBar = styled.nav`
   right: 0;
   z-index: 1000;
   padding: 0.8rem 3rem;
-  background: ${props => props.$scrolled ? 'rgba(65, 60, 55, 0.85)' : 'rgba(65, 60, 55, 0.75)'};
-  backdrop-filter: blur(${props => props.$scrolled ? '12px' : '8px'});
+  background: ${props => props.$scrolled ? 'rgba(46, 36, 31, 0.92)' : 'rgba(46, 36, 31, 0.8)'};
+  backdrop-filter: blur(${props => props.$scrolled ? '16px' : '10px'});
   transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
   border-bottom: 1px solid rgba(199, 168, 123, 0.2);
  
@@ -148,10 +148,6 @@ const NavContent = styled.div`
   align-items: center;
   gap: 2rem;
   flex-wrap: wrap;
- 
-  @media (max-width: 1024px) {
-    gap: 1rem;
-  }
 `;
 
 const Logo = styled.div`
@@ -432,16 +428,6 @@ const CTASection = styled.section`
   text-align: center;
   position: relative;
   overflow: hidden;
- 
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, #E8DBC8, #D9C6B0, #E8DBC8, transparent);
-  }
 `;
 
 const CTAContent = styled.div`
@@ -496,16 +482,6 @@ const TrustSection = styled.section`
   padding: 5rem 2rem;
   background: #FFFFFF;
   position: relative;
- 
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 10%;
-    width: 80%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, #E8DBC8, #D9C6B0, #E8DBC8, transparent);
-  }
 `;
 
 const TrustContainer = styled.div`
@@ -515,16 +491,9 @@ const TrustContainer = styled.div`
   gap: 3rem;
   align-items: flex-start;
   flex-wrap: wrap;
- 
-  @media (max-width: 968px) {
-    flex-direction: column;
-    gap: 2rem;
-    text-align: center;
-    align-items: center;
-  }
 `;
 
-const TrustVideoWrapper = styled(motion.div)`
+const TrustVideoWrapper = styled.div`
   flex: 0.9;
   min-width: 0;
   display: flex;
@@ -539,20 +508,9 @@ const TrustVideoWrapper = styled(motion.div)`
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
     object-fit: cover;
   }
- 
-  @media (max-width: 968px) {
-    flex: auto;
-    width: 100%;
-   
-    video {
-      width: 100%;
-      height: auto;
-      object-fit: contain;
-    }
-  }
 `;
 
-const TrustContent = styled(motion.div)`
+const TrustContent = styled.div`
   flex: 1.1;
 `;
 
@@ -578,10 +536,6 @@ const TrustTitle = styled.h2`
   span {
     color: #C7A87B;
   }
- 
-  @media (max-width: 768px) {
-    font-size: 1.6rem;
-  }
 `;
 
 const TrustDescription = styled.p`
@@ -596,10 +550,6 @@ const TrustFeatures = styled.div`
   flex-wrap: wrap;
   gap: 0.8rem;
   margin-top: 1.5rem;
- 
-  @media (max-width: 968px) {
-    justify-content: center;
-  }
 `;
 
 const TrustFeatureItem = styled.div`
@@ -842,7 +792,7 @@ const ChatBubble = styled.button`
   align-items: center;
   justify-content: center;
   transition: all 0.3s ease;
-  animation: ${pulse} 2s infinite;
+  animation: ${glow} 2s infinite;
  
   &:hover {
     transform: scale(1.05);
@@ -858,7 +808,7 @@ const ChatBubble = styled.button`
 `;
 
 // ======================
-// IMPROVED RESULTS SECTION STYLES
+// CLASSY RESULTS SECTION STYLES - WITH FULL DESCRIPTIONS
 // ======================
 const ResultsSection = styled.section`
   padding: 4rem 2rem;
@@ -933,18 +883,20 @@ const EmptyResults = styled.div`
 `;
 
 const SummaryCard = styled.div`
-  background: linear-gradient(135deg, #F9F5EF 0%, #FFFFFF 100%);
+  background: linear-gradient(135deg, #FFFFFF 0%, #FEFCF9 100%);
   border-radius: 1.5rem;
-  padding: 1.5rem 2rem;
+  padding: 1.8rem 2rem;
   margin-bottom: 2rem;
   border: 1px solid rgba(199, 168, 123, 0.2);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+  position: relative;
+  overflow: hidden;
 `;
 
 const SummaryTitle = styled.div`
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 2px;
   color: #C7A87B;
   margin-bottom: 1rem;
   font-weight: 600;
@@ -967,27 +919,29 @@ const StatItem = styled.div`
 `;
 
 const StatValue = styled.div`
-  font-size: 2rem;
+  font-size: 2.2rem;
   font-weight: 600;
   color: #2E241F;
   line-height: 1.2;
 `;
 
 const StatLabel = styled.div`
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: #9B8A74;
   margin-top: 0.25rem;
+  letter-spacing: 0.3px;
 `;
 
 const SummaryDescription = styled.p`
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   color: #5E4B38;
-  line-height: 1.5;
+  line-height: 1.6;
   margin: 0;
   padding-top: 1rem;
   border-top: 1px solid rgba(199, 168, 123, 0.15);
 `;
 
+// CLASSY CLIP CARD - WITH FULL DESCRIPTION (NO TRUNCATION)
 const ClipCardContainer = styled.div`
   background: #FFFFFF;
   border-radius: 1rem;
@@ -1013,11 +967,17 @@ const ClipHeader = styled.div`
 
 const ThumbnailWrapper = styled.div`
   flex: 0 0 120px;
-  background: #F0EAE2;
+  background: linear-gradient(135deg, #F0EAE2, #FAF7F2);
   border-radius: 0.75rem;
   overflow: hidden;
   height: 90px;
   position: relative;
+  
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 `;
 
 const ClipInfo = styled.div`
@@ -1083,17 +1043,26 @@ const ObjectTag = styled.span`
 `;
 
 const CaptionText = styled.div`
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: #6F5B47;
   margin-top: 0.5rem;
   line-height: 1.4;
 `;
 
+// FULL DESCRIPTION - NO TRUNCATION, ELEGANT STYLING
 const DescriptionText = styled.div`
-  font-size: 0.7rem;
-  color: #9B8A74;
-  margin-top: 0.5rem;
-  line-height: 1.4;
+  font-size: 0.8rem;
+  color: #4A3B2E;
+  margin-top: 0.75rem;
+  line-height: 1.6;
+  padding: 0.75rem;
+  background: rgba(199, 168, 123, 0.04);
+  border-radius: 0.75rem;
+  border-left: 3px solid ${props => {
+    if (props.$score > 0.7) return '#D92D20';
+    if (props.$score > 0.5) return '#E67E22';
+    return '#C7A87B';
+  }};
 `;
 
 const Divider = styled.div`
@@ -1150,7 +1119,6 @@ const normalizePublicAssetUrl = (pathOrUrl) => {
   return `${BACKEND_URL}/${rel}`;
 };
 
-/** img src must be a data URL, http(s) URL, or absolute path — not raw base64 */
 const resolveClipThumbnailSrc = (clip) => {
   if (!clip || typeof clip !== "object") return null;
   const resolved = clip.imageUrlResolved;
@@ -1584,112 +1552,124 @@ const VideoProcessingPage = () => {
     openChatPopup();
   };
 
+  // ======================
+  // RENDER CLIP CARD - WITH FULL DESCRIPTION (NO TRUNCATION)
+  // ======================
   const renderClipCard = (clip, idx) => {
-  let clipId = clip.id || clip.clip_id || `segment_0_clip_${idx}`;
-  if (clipId && clipId.includes('_segment_')) {
-    const match = clipId.match(/segment_(\d+)_clip_(\d+)/);
-    if (match) {
-      clipId = `segment_${match[1]}_clip_${match[2]}`;
+    let clipId = clip.id || clip.clip_id || `segment_0_clip_${idx}`;
+    if (clipId && clipId.includes('_segment_')) {
+      const match = clipId.match(/segment_(\d+)_clip_(\d+)/);
+      if (match) {
+        clipId = `segment_${match[1]}_clip_${match[2]}`;
+      }
     }
-  }
-  
-  const imageSrc = resolveClipThumbnailSrc(clip);
-  const trackIds = clip.trackIds || [];
-  const objectClasses = clip.objectDetectionSummary?.classes || {};
-  const score = typeof clip.score === 'number' ? clip.score : (clip.score || 0);
-  
-  const getRiskLevel = (score) => {
-    if (score > 0.7) return 'high';
-    if (score > 0.5) return 'medium';
-    return 'low';
-  };
-  
-  const riskLevel = getRiskLevel(score);
-  
-  // Format object classes for display - show the actual detected objects with their counts
-  const objectList = Object.entries(objectClasses);
-  
-  return (
-    <ClipCardContainer
-      key={clip.id || clip.clip_id || idx}
-      onClick={() => {
-        if (chatWindowRef.current && chatWindowRef.current.handleClipClick) {
-          chatWindowRef.current.handleClipClick(clip);
-        }
-      }}
-    >
-      <ClipHeader>
-        <ThumbnailWrapper>
-          {imageSrc ? (
-            <img
-              src={imageSrc}
-              alt={clip.classification || clip.eventName || 'Clip'}
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              onError={(e) => {
-                console.error('Failed to load image:', imageSrc);
-                e.target.style.display = 'none';
-                e.target.parentElement.innerHTML = '<div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #A89B88;"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M4 4L20 20M20 4L4 20" stroke="currentColor" strokeWidth="2"/></svg></div>';
-              }}
-            />
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#A89B88' }}>
-              <FiImage size={28} />
-            </div>
-          )}
-        </ThumbnailWrapper>
-        
-        <ClipInfo>
-          <ClipTitle>Clip {clipId}</ClipTitle>
-          <MetadataRow>
-            <MetadataItem>Time: {clip.timestamp?.toFixed(2) || clip.clipTimestampSec?.toFixed(2) || '0.00'}s</MetadataItem>
-            <MetadataItem>Frames: {clip.start_frame || clip.startFrame || 0}-{clip.end_frame || clip.endFrame || 0}</MetadataItem>
+    
+    const imageSrc = resolveClipThumbnailSrc(clip);
+    const trackIds = clip.trackIds || [];
+    const objectClasses = clip.objectDetectionSummary?.classes || {};
+    const score = typeof clip.score === 'number' ? clip.score : (clip.score || 0);
+    
+    const getRiskLevel = (score) => {
+      if (score > 0.7) return 'high';
+      if (score > 0.5) return 'medium';
+      return 'low';
+    };
+    
+    const riskLevel = getRiskLevel(score);
+    const objectList = Object.entries(objectClasses);
+    
+    return (
+      <ClipCardContainer
+        key={clip.id || clip.clip_id || idx}
+        onClick={() => {
+          if (chatWindowRef.current && chatWindowRef.current.handleClipClick) {
+            chatWindowRef.current.handleClipClick(clip);
+          }
+        }}
+      >
+        <ClipHeader>
+          <ThumbnailWrapper>
+            {imageSrc ? (
+              <img
+                src={imageSrc}
+                alt={clip.classification || clip.eventName || 'Clip'}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                onError={(e) => {
+                  console.error('Failed to load image:', imageSrc);
+                  e.target.style.display = 'none';
+                  e.target.parentElement.innerHTML = '<div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #A89B88;"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M4 4L20 20M20 4L4 20" stroke="currentColor" strokeWidth="2"/></svg></div>';
+                }}
+              />
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#A89B88' }}>
+                <FiImage size={28} />
+              </div>
+            )}
+          </ThumbnailWrapper>
+          
+          <ClipInfo>
+            <ClipTitle>Clip {clipId}</ClipTitle>
+            <MetadataRow>
+              <MetadataItem><FiClock size={10} /> Time: {clip.timestamp?.toFixed(2) || clip.clipTimestampSec?.toFixed(2) || '0.00'}s</MetadataItem>
+              <MetadataItem>Frames: {clip.start_frame || clip.startFrame || 0}-{clip.end_frame || clip.endFrame || 0}</MetadataItem>
+            </MetadataRow>
+          </ClipInfo>
+        </ClipHeader>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+          <RiskBadge $risk={riskLevel}>
+            {Math.round(score * 100)}% Confidence • {riskLevel === 'high' ? 'High Risk' : riskLevel === 'medium' ? 'Medium Risk' : 'Low Risk'}
+          </RiskBadge>
+          <MetadataItem style={{ fontSize: '0.65rem', color: '#A89B88' }}>
+            Source: {clip.score_source || clip.scoreSource || 'AI Model'}
+          </MetadataItem>
+        </div>
+
+        {trackIds.length > 0 && (
+          <MetadataRow style={{ marginBottom: '0.5rem' }}>
+            <MetadataItem>Tracked objects: {trackIds.slice(0, 3).map(id => `#${id}`).join(', ')}{trackIds.length > 3 && ` +${trackIds.length - 3}`}</MetadataItem>
           </MetadataRow>
-        </ClipInfo>
-      </ClipHeader>
+        )}
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-        <RiskBadge $risk={riskLevel}>
-          {Math.round(score * 100)}% Confidence • {riskLevel === 'high' ? 'High Risk' : riskLevel === 'medium' ? 'Medium Risk' : 'Low Risk'}
-        </RiskBadge>
-        <MetadataItem style={{ fontSize: '0.65rem', color: '#A89B88' }}>
-          Source: {clip.score_source || clip.scoreSource || 'AI Model'}
-        </MetadataItem>
-      </div>
+        {objectList.length > 0 && (
+          <ObjectTags>
+            {objectList.slice(0, 6).map(([className, count]) => (
+              <ObjectTag key={className}>
+                {className}: {count}
+              </ObjectTag>
+            ))}
+            {objectList.length > 6 && (
+              <ObjectTag>+{objectList.length - 6} more</ObjectTag>
+            )}
+          </ObjectTags>
+        )}
 
-      {trackIds.length > 0 && (
-        <MetadataRow style={{ marginBottom: '0.5rem' }}>
-          <MetadataItem>Tracked objects: {trackIds.slice(0, 3).map(id => `#${id}`).join(', ')}{trackIds.length > 3 && ` +${trackIds.length - 3}`}</MetadataItem>
-        </MetadataRow>
-      )}
-
-      {objectList.length > 0 && (
-        <ObjectTags>
-          {objectList.slice(0, 4).map(([className, count]) => (
-            <ObjectTag key={className}>
-              {className}: {count}
-            </ObjectTag>
-          ))}
-          {objectList.length > 4 && (
-            <ObjectTag>+{objectList.length - 4} more</ObjectTag>
+        {/* CLASSIFICATION - Prominent */}
+        <CaptionText style={{ marginTop: '0.75rem' }}>
+          <strong style={{ color: score > 0.6 ? '#C7A87B' : '#2E241F', fontSize: '0.85rem' }}>
+            {clip.classification || clip.eventName || clip.segmentPredictedClass || 'Unclassified'}
+          </strong>
+          {clip.caption && (
+            <span style={{ display: 'block', marginTop: '4px', fontSize: '0.8rem' }}>
+              {clip.caption}
+            </span>
           )}
-        </ObjectTags>
-      )}
+        </CaptionText>
 
-      <CaptionText>
-        <strong>{clip.classification || clip.eventName || clip.segmentPredictedClass || 'Unclassified'}</strong>
-        {clip.caption && ` — ${clip.caption}`}
-      </CaptionText>
+        {/* FULL DESCRIPTION - NO TRUNCATION, ELEGANT STYLING */}
+        {clip.description && (
+          <DescriptionText $score={score}>
+            <strong style={{ display: 'block', marginBottom: '6px', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#C7A87B' }}>
+              📋 Detailed Analysis
+            </strong>
+            {clip.description}
+          </DescriptionText>
+        )}
 
-      {clip.description && (
-        <DescriptionText>
-          {clip.description.length > 100 ? `${clip.description.substring(0, 100)}...` : clip.description}
-        </DescriptionText>
-      )}
-
-      <Divider />
-    </ClipCardContainer>
-  );
-};
+        <Divider />
+      </ClipCardContainer>
+    );
+  };
 
   const clips = analysisResults?.clips || [];
   const isResultClip = (c) =>
@@ -1805,12 +1785,7 @@ const VideoProcessingPage = () => {
 
       <TrustSection>
         <TrustContainer>
-          <TrustVideoWrapper
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
+          <TrustVideoWrapper>
             <video
               ref={trustVideoRef}
               src={surveillanceVideo}
@@ -1818,12 +1793,7 @@ const VideoProcessingPage = () => {
               style={{ width: 'auto', maxWidth: '100%', height: 'auto', maxHeight: '500px', display: 'block', margin: '0 auto' }}
             />
           </TrustVideoWrapper>
-          <TrustContent
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-          >
+          <TrustContent>
             <TrustBadge>Trusted Security Solution</TrustBadge>
             <TrustTitle>Your cameras, <span>intelligently monitored</span></TrustTitle>
             <TrustDescription>
@@ -1919,39 +1889,81 @@ const VideoProcessingPage = () => {
           {analysisResults && displayClips.length > 0 ? (
             <>
               <SummaryCard>
-                <SummaryTitle>Analysis Summary</SummaryTitle>
+                <div style={{
+                  position: 'absolute',
+                  top: 0,
+                  right: 0,
+                  width: '150px',
+                  height: '150px',
+                  background: 'radial-gradient(circle, rgba(199, 168, 123, 0.08) 0%, transparent 70%)',
+                  borderRadius: '50%',
+                  transform: 'translate(30%, -30%)'
+                }} />
+                
+                <SummaryTitle>Executive Summary</SummaryTitle>
+                
                 <SummaryStats>
                   <StatItem>
                     <StatValue>{displayClips.length}</StatValue>
-                    <StatLabel>Total Anomalies Detected</StatLabel>
+                    <StatLabel>Total Anomalies</StatLabel>
                   </StatItem>
                   <StatItem>
-                    <StatValue>{displayClips.filter(c => c.score > 0.7).length}</StatValue>
-                    <StatLabel>High Risk Events</StatLabel>
+                    <StatValue style={{ color: '#D92D20' }}>{displayClips.filter(c => c.score > 0.7).length}</StatValue>
+                    <StatLabel>High Risk</StatLabel>
                   </StatItem>
                   <StatItem>
-                    <StatValue>{displayClips.filter(c => c.score > 0.5 && c.score <= 0.7).length}</StatValue>
-                    <StatLabel>Medium Risk Events</StatLabel>
+                    <StatValue style={{ color: '#E67E22' }}>{displayClips.filter(c => c.score > 0.5 && c.score <= 0.7).length}</StatValue>
+                    <StatLabel>Medium Risk</StatLabel>
                   </StatItem>
                   <StatItem>
-                    <StatValue>{analysisResults?.classificationSummary?.processed_segments || analysisResults?.pipelineComplete?.processed_segments || 1}</StatValue>
-                    <StatLabel>Video Segments Analyzed</StatLabel>
+                    <StatValue style={{ color: '#C7A87B' }}>
+                      {displayClips.length > 0 ? Math.round(displayClips.reduce((sum, c) => sum + c.score, 0) / displayClips.length * 100) : 0}%
+                    </StatValue>
+                    <StatLabel>Avg Confidence</StatLabel>
                   </StatItem>
                 </SummaryStats>
+                
                 <SummaryDescription>
                   {analysisResults?.pipelineComplete ? (
-                    `Analysis complete. Processed ${analysisResults.pipelineComplete.processed_clips || displayClips.length} clips across ${analysisResults.pipelineComplete.processed_segments || 1} segments. ${displayClips.filter(c => c.score > 0.7).length} high-risk events identified.`
+                    `✓ Analysis complete. Processed ${analysisResults.pipelineComplete.processed_clips || displayClips.length} clips across ${analysisResults.pipelineComplete.processed_segments || 1} segments. ${displayClips.filter(c => c.score > 0.7).length} high-risk events identified for immediate attention.`
                   ) : analysisResults?.classificationSummary ? (
-                    `Detected ${displayClips.length} events across ${analysisResults.classificationSummary.processed_segments || 1} segments. ${displayClips.filter(c => c.score > 0.7).length} events classified as high priority.`
+                    `✓ Detected ${displayClips.length} events across ${analysisResults.classificationSummary.processed_segments || 1} segments. ${displayClips.filter(c => c.score > 0.7).length} events classified as high priority.`
                   ) : (
-                    `Successfully analyzed video footage. ${displayClips.length} events detected requiring attention.`
+                    `✓ Successfully analyzed video footage. ${displayClips.length} events detected requiring attention. Review details below.`
                   )}
                 </SummaryDescription>
               </SummaryCard>
 
               <div>
-                <div style={{ fontWeight: '500', marginBottom: '1rem', color: '#2E241F', fontSize: '1.1rem' }}>
+                <div style={{ 
+                  fontWeight: '600', 
+                  marginBottom: '1.5rem', 
+                  color: '#2E241F', 
+                  fontSize: '1.2rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  borderBottom: '2px solid rgba(199, 168, 123, 0.3)',
+                  paddingBottom: '10px'
+                }}>
+                  <span style={{ 
+                    display: 'inline-block', 
+                    width: '4px', 
+                    height: '20px', 
+                    background: '#C7A87B', 
+                    borderRadius: '2px' 
+                  }} />
                   Detected Events
+                  <span style={{ 
+                    fontSize: '0.7rem', 
+                    fontWeight: '400', 
+                    background: '#F0EAE2', 
+                    padding: '2px 10px', 
+                    borderRadius: '20px',
+                    color: '#5E4B38'
+                  }}>
+                    {displayClips.length} total
+                  </span>
                 </div>
                 
                 {displayClips.map((clip, idx) => renderClipCard(clip, idx))}

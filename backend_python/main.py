@@ -979,6 +979,93 @@ def save_abnormal_event(video_name, event_name, description, score, extra_data=N
         return False
 
 
+def save_chat_conversation(session_id, user_message, assistant_response, video_name=None):
+    """Save chat conversation to Node backend"""
+    chat_data = {
+        "videoName": video_name or "chat_session",
+        "eventName": "chat_conversation",
+        "description": f"Chat: {user_message[:100]}...",
+        "score": 0.0,  # Not applicable for chat
+        "processedAt": datetime.now(timezone.utc).isoformat(),
+        "chatSessionId": session_id,
+        "userMessage": user_message,
+        "assistantResponse": assistant_response,
+        "conversationType": "chat",
+        "metadata": {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "user_message_length": len(user_message),
+            "assistant_response_length": len(assistant_response)
+        }
+    }
+    
+    try:
+        response = requests.post(NODE_BACKEND_URL, json=chat_data, timeout=5)
+        if 200 <= response.status_code < 300:
+            print(f"✅ Chat saved: session={session_id[:8]}...")
+            return True
+        else:
+            print(f"⚠️ Failed to save chat: {response.status_code}")
+            return False
+    except Exception as e:
+        print(f"⚠️ Error saving chat: {str(e)}")
+        return False
+
+
+def fetch_chat_history(session_id, limit=100):
+    """Fetch chat history for a specific session from Node backend"""
+    try:
+        # Fetch all events
+        params = {"limit": limit}
+        response = requests.get(NODE_BACKEND_URL, params=params, timeout=8)
+        
+        if response.status_code != 200:
+            print(f"⚠️ Failed to fetch history: {response.status_code}")
+            return []
+        
+        data = response.json()
+        if not isinstance(data, list):
+            return []
+        
+        # Filter for chat messages from this session
+        chat_messages = []
+        for ev in data:
+            if isinstance(ev, dict) and ev.get("conversationType") == "chat":
+                if ev.get("chatSessionId") == session_id:
+                    chat_messages.append({
+                        "user": ev.get("userMessage", ""),
+                        "assistant": ev.get("assistantResponse", ""),
+                        "timestamp": ev.get("processedAt"),
+                        "role": "assistant"  # For frontend compatibility
+                    })
+        
+        # Sort by timestamp ascending (oldest first)
+        chat_messages.sort(key=lambda x: x.get("timestamp", ""))
+        
+        # Convert to format expected by frontend
+        formatted_messages = []
+        for msg in chat_messages:
+            if msg.get("user"):
+                formatted_messages.append({
+                    "role": "user",
+                    "content": msg["user"],
+                    "time": msg.get("timestamp", ""),
+                    "timestamp": msg.get("timestamp", "")
+                })
+            if msg.get("assistant"):
+                formatted_messages.append({
+                    "role": "assistant",
+                    "content": msg["assistant"],
+                    "time": msg.get("timestamp", ""),
+                    "timestamp": msg.get("timestamp", "")
+                })
+        
+        return formatted_messages
+    except Exception as e:
+        print(f"⚠️ Error fetching chat history: {str(e)}")
+        return []
+
+
+
 def fetch_recent_historique_events(limit=20, video_name=None):
     try:
         params = {"limit": limit}
@@ -1988,8 +2075,86 @@ CHAT_LLM_ORCHESTRATOR = ChatOrchestrator(
 @cross_origin()
 def chat_llm():
     data = request.get_json(silent=True) or {}
+    
+    # Extract session info from request
+    session_id = data.get("session_id") or data.get("chatSessionId") or str(uuid.uuid4())
+    user_message = data.get("message", "").strip()
+    video_name = data.get("videoName") or None
+    
+    # Process the chat through the orchestrator
     payload, status_code = CHAT_LLM_ORCHESTRATOR.handle_request(data)
+    
+    # Save to Node backend if successful and we have a response
+    if status_code == 200 and isinstance(payload, dict):
+        assistant_response = payload.get("response", "")
+        
+        if user_message and assistant_response:
+            # Save asynchronously (don't block response)
+            import threading
+            save_thread = threading.Thread(
+                target=save_chat_conversation,
+                args=(session_id, user_message, assistant_response, video_name)
+            )
+            save_thread.daemon = True
+            save_thread.start()
+            print(f"📝 Saving chat: {session_id[:8]}...")
+        
+        # Include session_id in response for frontend to store
+        payload["session_id"] = session_id
+    
     return jsonify(payload), status_code
+
+
+@app.route("/chat_history/<session_id>", methods=["GET"])
+@cross_origin()
+def get_chat_history(session_id):
+    """Get chat history for a specific session"""
+    if not session_id:
+        return jsonify({"history": [], "error": "No session_id provided"}), 200
+    
+    history = fetch_chat_history(session_id)
+    return jsonify({"history": history, "session_id": session_id}), 200
+
+
+@app.route("/chat_sessions", methods=["GET"])
+@cross_origin()
+def get_chat_sessions():
+    """Get all chat sessions (unique session IDs with latest message)"""
+    try:
+        params = {"limit": 200}
+        response = requests.get(NODE_BACKEND_URL, params=params, timeout=8)
+        
+        if response.status_code != 200:
+            return jsonify({"sessions": []}), 200
+        
+        data = response.json()
+        if not isinstance(data, list):
+            return jsonify({"sessions": []}), 200
+        
+        # Group by chatSessionId
+        sessions_dict = {}
+        for ev in data:
+            if isinstance(ev, dict) and ev.get("conversationType") == "chat":
+                session_id = ev.get("chatSessionId")
+                if session_id:
+                    if session_id not in sessions_dict:
+                        sessions_dict[session_id] = {
+                            "id": session_id,
+                            "title": f"Chat {session_id[:8]}...",
+                            "lastMessage": ev.get("userMessage", "")[:50],
+                            "updatedAt": ev.get("processedAt"),
+                            "messageCount": 0
+                        }
+                    sessions_dict[session_id]["messageCount"] += 1
+        
+        # Convert to list and sort by latest
+        sessions = list(sessions_dict.values())
+        sessions.sort(key=lambda x: x.get("updatedAt", ""), reverse=True)
+        
+        return jsonify({"sessions": sessions}), 200
+    except Exception as e:
+        print(f"⚠️ Error fetching sessions: {str(e)}")
+        return jsonify({"sessions": []}), 200
 
 
 def _runtime_status_payload():

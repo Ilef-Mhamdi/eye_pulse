@@ -143,6 +143,25 @@ const HistoriqueSchema = new mongoose.Schema({
   timestamp: {
     type: Date,
     default: Date.now
+  },
+  chatSessionId: {
+    type: String,
+    index: true  // For faster queries
+  },
+  userMessage: {
+    type: String
+  },
+  assistantResponse: {
+    type: String
+  },
+  conversationType: {
+    type: String,
+    enum: ['anomaly', 'chat'],
+    default: 'anomaly'
+  },
+  metadata: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {}
   }
 });
 
