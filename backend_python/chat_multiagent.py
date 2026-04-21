@@ -2,6 +2,10 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import requests
+from neo4j import GraphDatabase
+import re
+import os
+
 
 
 JsonDict = Dict[str, Any]
@@ -82,47 +86,56 @@ class ChatPreparationAgent(BaseAgent):
         target_video_name = self.deps.extract_target_video_name(data or {}, context)
         context_summary = self.deps.format_context_for_prompt(context)
 
+        # ========== NEW: Graph RAG Retrieval ==========
+        graph_events = []
+        if self._is_visual_query(user_message):
+            graph_events = self._query_neo4j_graph(user_message, target_video_name)
+        
+        # Traditional DB events (fallback)
         db_events = self.deps.fetch_recent_historique_events(
             limit=max(self.config.llm_db_context_limit, self.config.rag_candidate_limit),
             video_name=target_video_name,
         )
-        rag_events = self.deps.retrieve_relevant_events(
-            user_message,
-            db_events,
-            top_k=self.config.rag_top_k,
-        )
+        
+        # Merge: Graph events get priority for visual queries
+        if graph_events:
+            rag_events = graph_events + [e for e in db_events if e not in graph_events][:self.config.rag_top_k]
+        else:
+            rag_events = self.deps.retrieve_relevant_events(
+                user_message, db_events, top_k=self.config.rag_top_k
+            )
+        
         rag_events = self.deps.rerank_events_by_timestamps(user_message, rag_events)
         db_context_summary = self.deps.format_historique_for_prompt(rag_events)
         evidence_frames = self.deps.collect_evidence_frames(rag_events)
-        user_message_images, image_input_errors = self.deps.collect_user_message_images(user_message)
-
-        # ===== ADD THIS BLOCK: Extract track ID from user query =====
-        import re
-        track_match = re.search(r'(?:show|find|get|display)\s+(?:me\s+)?(?:person|track|object|id|individual)\s+(\d+)', user_message, re.IGNORECASE)
+        
+        # ========== NEW: Extract track-specific video clips ==========
+        track_match = re.search(r'(?:show|find|get|track|person).*?(?:track|id|person)[\s:]*(\d+)', user_message, re.IGNORECASE)
+        clothing_match = re.search(r'(red|blue|green|yellow|black|white|gray|grey|pink|purple|orange|brown)\s*(?:shirt|tshirt|hoodie|jacket|clothing)', user_message, re.IGNORECASE)
+        
         if track_match:
-            requested_tid = int(track_match.group(1))
-            # Search through rag_events for matching track
-            for event in rag_events:
-                tracks = event.get("tracks", [])
-                for track in tracks:
-                    if track.get("trackId") == requested_tid:
-                        thumb_url = track.get("thumbnailUrl")
-                        if thumb_url:
-                            # Add as evidence frame so LLM sees it
-                            evidence_frames.append({
-                                "frameUrl": thumb_url,
-                                "videoName": event.get("videoName"),
-                                "clipId": event.get("clipId"),
-                                "trackId": requested_tid,
-                                "type": "track_thumbnail",
-                                "note": f"Thumbnail of person/track {requested_tid}"
-                            })
-                            # Also add to user_message_images if you want it treated like user-provided image
-                            # Uncomment below if you want track thumbnails to force multimodal mode
-                            # user_message_images.append({"sourceUrl": thumb_url, "imageUrl": thumb_url})
-                        break
-        # ===== END ADDED BLOCK =====
+            track_id = int(track_match.group(1))
+            clip_path = self._extract_track_clip(track_id, target_video_name)
+            if clip_path:
+                evidence_frames.append({
+                    "frameUrl": f"/output_clips/tracks/track_{track_id}_clip.mp4",
+                    "type": "video_clip",
+                    "trackId": track_id,
+                    "isVideo": True
+                })
+        elif clothing_match:
+            clothing_color = clothing_match.group(1)
+            clothing_type = clothing_match.group(2)
+            track_results = self._find_tracks_by_clothing(clothing_color, clothing_type, target_video_name)
+            for track in track_results[:3]:
+                evidence_frames.append({
+                    "frameUrl": track.get("thumbnail"),
+                    "trackId": track.get("trackId"),
+                    "color": clothing_color,
+                    "type": "track_thumbnail"
+                })
 
+        user_message_images, image_input_errors = self.deps.collect_user_message_images(user_message)
         explicit_image_query = bool(user_message_images)
         want_multimodal = self.deps.should_send_multimodal(user_message, rag_events) or explicit_image_query
 
@@ -141,6 +154,121 @@ class ChatPreparationAgent(BaseAgent):
             explicit_image_query=explicit_image_query,
             want_multimodal=want_multimodal,
         )
+
+    def _is_visual_query(self, message):
+        visual_keywords = ['wears', 'wearing', 'tshirt', 'shirt', 'color', 'clothing', 
+                        'person', 'track', 'doing', 'action', 'movement', 'red', 'blue', 'green']
+        return any(kw in message.lower() for kw in visual_keywords)
+
+    def _query_neo4j_graph(self, query, video_name):
+        """Execute Cypher query against Neo4j for visual attribute search"""
+        try:
+            driver = GraphDatabase.driver(
+                os.getenv("NEO4J_URI", "bolt://localhost:7687"),
+                auth=(os.getenv("NEO4J_USER", "neo4j"), os.getenv("NEO4J_PASSWORD", "password"))
+            )
+            
+            with driver.session() as session:
+                # Extract colors from query
+                colors = re.findall(r'(red|blue|green|yellow|black|white|gray|pink|purple)', query.lower())
+                color = colors[0] if colors else None
+                
+                if color:
+                    result = session.run("""
+                        MATCH (t:Track {videoName: $video_name})-[:HAS_ATTRIBUTE]->(a:Attribute {type: 'clothing_color', value: $color})
+                        MATCH (t)-[:APPEARS_IN]->(f:Frame)
+                        MATCH (c:Clip {videoName: $video_name})-[:CONTAINS_FRAME]->(f)
+                        RETURN t.trackId as trackId, 
+                            collect(DISTINCT f.timestamp) as timestamps,
+                            collect(DISTINCT c.clipId) as clipIds,
+                            t.firstThumbnail as thumbnail,
+                            count(f) as frameCount
+                        ORDER BY frameCount DESC
+                        LIMIT 5
+                    """, {"video_name": video_name, "color": color})
+                    
+                    events = []
+                    for record in result:
+                        events.append({
+                            "eventName": f"Person_Track_{record['trackId']}",
+                            "classification": "Tracked_Person",
+                            "caption": f"Person wearing {color} clothing, appears at {len(record['timestamps'])} frames",
+                            "description": f"Tracked person {record['trackId']} wearing {color} colored clothing",
+                            "clipTimestampSec": record['timestamps'][0] if record['timestamps'] else 0,
+                            "score": 0.85,
+                            "frameUrls": [record['thumbnail']] if record['thumbnail'] else [],
+                            "trackId": record['trackId'],
+                            "videoName": video_name,
+                            "clipIds": record['clipIds'],
+                            "_graph_result": True
+                        })
+                    return events
+        except Exception as e:
+            print(f"⚠️ Neo4j query failed: {e}")
+        return []
+
+    def _extract_track_clip(self, track_id, video_name):
+        """Extract video clip for a specific tracked person"""
+        import subprocess
+        import os
+        
+        # Find the original video path
+        video_path = os.path.join(UPLOAD_FOLDER, video_name) if video_name else None
+        if not video_path or not os.path.exists(video_path):
+            return None
+        
+        # Get track timestamps from Neo4j
+        try:
+            driver = GraphDatabase.driver(
+                os.getenv("NEO4J_URI", "bolt://localhost:7687"),
+                auth=(os.getenv("NEO4J_USER", "neo4j"), os.getenv("NEO4J_PASSWORD", "password"))
+            )
+            with driver.session() as session:
+                result = session.run("""
+                    MATCH (t:Track {trackId: $track_id, videoName: $video_name})-[:APPEARS_IN]->(f:Frame)
+                    RETURN min(f.timestamp) as start_ts, max(f.timestamp) as end_ts
+                """, {"track_id": track_id, "video_name": video_name})
+                record = result.single()
+                if record:
+                    start_ts = max(0, record['start_ts'] - 2)  # 2 sec buffer
+                    end_ts = record['end_ts'] + 2
+                    
+                    output_path = os.path.join(OUTPUT_CLIP_FOLDER, "tracks", f"track_{track_id}_clip.mp4")
+                    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+                    
+                    cmd = [
+                        'ffmpeg', '-y', '-i', video_path,
+                        '-ss', str(start_ts), '-to', str(end_ts),
+                        '-c', 'copy', output_path
+                    ]
+                    subprocess.run(cmd, capture_output=True)
+                    return output_path if os.path.exists(output_path) else None
+        except Exception as e:
+            print(f"⚠️ Track clip extraction failed: {e}")
+        return None
+
+    def _find_tracks_by_clothing(self, color, clothing_type, video_name):
+        """Find tracks by clothing color and type"""
+        try:
+            driver = GraphDatabase.driver(
+                os.getenv("NEO4J_URI", "bolt://localhost:7687"),
+                auth=(os.getenv("NEO4J_USER", "neo4j"), os.getenv("NEO4J_PASSWORD", "password"))
+            )
+            with driver.session() as session:
+                result = session.run("""
+                    MATCH (t:Track {videoName: $video_name})-[:HAS_ATTRIBUTE]->(a:Attribute)
+                    WHERE (a.type = 'clothing_color' AND a.value CONTAINS $color)
+                    OR (a.type = 'clothing_type' AND a.value CONTAINS $clothing)
+                    RETURN DISTINCT t.trackId as trackId, 
+                        t.firstThumbnail as thumbnail,
+                        collect(DISTINCT a.value) as attributes
+                    LIMIT 5
+                """, {"video_name": video_name, "color": color, "clothing": clothing_type})
+                
+                return [{"trackId": r['trackId'], "thumbnail": r['thumbnail'], "attributes": r['attributes']} for r in result]
+        except Exception as e:
+            print(f"⚠️ Clothing search failed: {e}")
+        return []
 
 
 class ChatPromptBuilderAgent(BaseAgent):

@@ -53,8 +53,7 @@ except Exception:
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
-CLASSIFICATION_CONFIDENCE_THRESHOLD = float(os.getenv("CLASSIFICATION_CONFIDENCE_THRESHOLD", "0.70"))
-
+CLASSIFICATION_CONFIDENCE_THRESHOLD = float(os.getenv("CLASSIFICATION_CONFIDENCE_THRESHOLD", "0.85"))
 
 def _load_env_file_fallback(path, override=False):
     """
@@ -128,18 +127,21 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 blip_processor = BlipProcessor.from_pretrained("Salesforce/blip-image-captioning-base")
 blip_model = BlipForConditionalGeneration.from_pretrained("Salesforce/blip-image-captioning-base").to(device)
 
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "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").strip()
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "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").strip()
 OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
 ANOMALY_MODEL_REF = os.getenv("ANOMALY_MODEL_REF", "abhi26/video-anomaly-detection")
 _env_models = [m.strip() for m in os.getenv("OPENROUTER_MODELS", "").split(",") if m.strip()]
 OPENROUTER_MODELS = _env_models or [
-    os.getenv("OPENROUTER_MODEL", "mistralai/mistral-small-3.1-24b-instruct:free"),
-    "google/gemma-3-12b-it:free",
+    "meta-llama/llama-3.3-70b-instruct:free",
+    "mistralai/mistral-small-3.1-24b-instruct:free",
+    "google/gemma-3-27b-it:free",
     "nvidia/nemotron-nano-12b-v2-vl:free",
-    "qwen/qwen3-vl-30b-a3b-thinking",
 ]
 _env_vlm_scoring_models = [m.strip() for m in os.getenv("VLM_SCORING_MODELS", "").split(",") if m.strip()]
-VLM_SCORING_MODELS = _env_vlm_scoring_models or OPENROUTER_MODELS
+VLM_SCORING_MODELS = _env_vlm_scoring_models or [
+    "google/gemma-3-27b-it:free",
+    "nvidia/nemotron-nano-12b-v2-vl:free",
+]
 VLM_SCORING_ENABLED = os.getenv("VLM_SCORING_ENABLED", "1") == "1"
 VLM_SCORING_MAX_FRAMES = max(1, int(os.getenv("VLM_SCORING_MAX_FRAMES", "3")))
 VLM_SCORING_TIMEOUT_SEC = max(8, int(os.getenv("VLM_SCORING_TIMEOUT_SEC", "35")))
@@ -155,8 +157,7 @@ VLM_CAPTION_TEMPERATURE = float(os.getenv("VLM_CAPTION_TEMPERATURE", "0.1"))
 VLM_CAPTION_MAX_TOKENS = max(16, int(os.getenv("VLM_CAPTION_MAX_TOKENS", "96")))
 VLM_CAPTION_FALLBACK_BLIP = os.getenv("VLM_CAPTION_FALLBACK_BLIP", "1") == "1"
 
-ANOMALY_THRESHOLD = float(os.getenv("ANOMALY_THRESHOLD", "0.4"))
-
+ANOMALY_THRESHOLD = float(os.getenv("ANOMALY_THRESHOLD", "0.75"))
 
 DEBUG_PIPELINE = os.getenv("DEBUG_PIPELINE", "0") == "1"
 PERSIST_PREVIEW_BASE64 = os.getenv("PERSIST_PREVIEW_BASE64", "0") == "1"

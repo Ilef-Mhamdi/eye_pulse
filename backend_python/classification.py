@@ -145,13 +145,13 @@ class GuaranteedClassifier:
             # 3. Otherwise → predicted anomaly class
             if predicted_class == "Normal" or normal_confidence > 0.5:
                 final_class = "Normal"
-                confidence_pct = f"{normal_confidence * 100:.2f}%"
+                confidence_pct = normal_confidence  # Store as FLOAT, not string
             elif conf_value < self.confidence_threshold:
                 final_class = "Normal"
-                confidence_pct = f"{conf_value * 100:.2f}% (low confidence)"
+                confidence_pct = conf_value  # Store as FLOAT, not string
             else:
                 final_class = predicted_class
-                confidence_pct = f"{conf_value * 100:.2f}%"
+                confidence_pct = conf_value  # Store as FLOAT, not string
 
         return {
             "class": final_class,
