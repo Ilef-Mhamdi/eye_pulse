@@ -62,9 +62,9 @@ services:
     build:
       context: ./backend_python
     ports:
-      - "5000:5000"
+      - "5005:5000"
     environment:
-      OPENROUTER_API_KEY: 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
+      OPENROUTER_API_KEY: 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
       NODE_BACKEND_URL: http://admin-backend:5001/api/historique
       PUBLIC_BACKEND_BASE_URL: ${PUBLIC_BACKEND_BASE_URL:-http://localhost:5000}
       NEO4J_URI: bolt://neo4j:7687
