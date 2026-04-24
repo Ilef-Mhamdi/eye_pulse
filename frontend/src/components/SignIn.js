@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import styled, { keyframes } from 'styled-components';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+
 import logoImage from './logo_eyepulse (1).png';
 // Import your custom images
 import surveillanceCam from './surveillance cam.jpg';
 import aiHuman from './ai human.jpg';
 import aiImage from './ai.jpg';
+
+
 
 // ======================
 // ANIMATIONS
@@ -595,6 +598,28 @@ const MessageBanner = styled.div`
   border-left: 3px solid ${({ type }) => (type === 'success' ? '#8DAA7A' : '#D69E6A')};
 `;
 
+
+const FooterSection = styled.div`
+  text-align: center;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #EAE3D9;
+`;
+
+const SignUpLink = styled(Link)`
+  color: #C7A87B;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+  
+  &:hover {
+    color: #B28B5E;
+    text-decoration: underline;
+  }
+`;
+
+
 const FooterText = styled.p`
   text-align: center;
   font-size: 0.7rem;
@@ -901,7 +926,15 @@ const SignIn = () => {
           </InputGroup>
 
           <SignInButton type="submit">Access Dashboard</SignInButton>
+
+          <FooterSection>
+            <SignUpLink to="/signup">
+              Don't have an account? Create one
+            </SignUpLink>
+          </FooterSection>
         </form>
+
+
         
         <FooterText>
           Secure • Intelligent • Real-time
