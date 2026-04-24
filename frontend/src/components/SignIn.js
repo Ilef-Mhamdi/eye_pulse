@@ -1,423 +1,321 @@
 import React, { useState, useEffect } from 'react';
-import styled, { keyframes } from 'styled-components';
+import styled, { keyframes, createGlobalStyle } from 'styled-components';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 
 import logoImage from './logo_eyepulse (1).png';
-// Import your custom images
 import surveillanceCam from './surveillance cam.jpg';
 import aiHuman from './ai human.jpg';
 import aiImage from './ai.jpg';
 
-
+// ======================
+// GLOBAL FONTS
+// ======================
+const GlobalStyle = createGlobalStyle`
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500;600&display=swap');
+`;
 
 // ======================
 // ANIMATIONS
 // ======================
-const softReveal = keyframes`
-  0% { opacity: 0; transform: translateY(20px); }
-  100% { opacity: 1; transform: translateY(0); }
+const fadeUp = keyframes`
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
 `;
 
-const slideInFromRight = keyframes`
-  0% { opacity: 0; transform: translateX(40px); }
-  100% { opacity: 1; transform: translateX(0); }
+const fadeIn = keyframes`
+  from { opacity: 0; }
+  to   { opacity: 1; }
 `;
 
-const slideInFromLeft = keyframes`
-  0% { opacity: 0; transform: translateX(-40px); }
-  100% { opacity: 1; transform: translateX(0); }
-`;
-
-const elegantShine = keyframes`
-  0% { background-position: 200% center; }
-  100% { background-position: -100% center; }
-`;
-
-const shimmerText = keyframes`
-  0% { background-position: -200% center; }
+const shimmer = keyframes`
+  0%   { background-position: -200% center; }
   100% { background-position: 200% center; }
 `;
 
-const cardGlow = keyframes`
-  0% { box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08); }
-  50% { box-shadow: 0 12px 48px rgba(199, 168, 123, 0.15); }
-  100% { box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08); }
+const lineGrow = keyframes`
+  from { width: 0; }
+  to   { width: 50px; }
 `;
 
-const borderPulse = keyframes`
-  0% { border-color: rgba(199, 168, 123, 0.3); }
-  50% { border-color: rgba(199, 168, 123, 0.8); }
-  100% { border-color: rgba(199, 168, 123, 0.3); }
+const pulseGold = keyframes`
+  0%, 100% { opacity: 0.5; }
+  50%       { opacity: 1; }
+`;
+
+const slideRight = keyframes`
+  from { opacity: 0; transform: translateX(-30px); }
+  to   { opacity: 1; transform: translateX(0); }
+`;
+
+const slideLeft = keyframes`
+  from { opacity: 0; transform: translateX(30px); }
+  to   { opacity: 1; transform: translateX(0); }
 `;
 
 // ======================
-// STYLED COMPONENTS
+// LAYOUT
 // ======================
-const Container = styled.div`
+const Page = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  background: linear-gradient(135deg, #F8F5F0 0%, #EFE8DF 100%);
-  font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  width: 100vw;
+  background: #F4EFE8;
+  font-family: 'DM Sans', sans-serif;
   padding: 2rem;
-  gap: 5rem;
-  flex-wrap: wrap;
+  box-sizing: border-box;
   position: relative;
-  
-  /* Decorative corner accents */
+  overflow: hidden;
+
+  /* Subtle noise texture overlay */
   &::before {
     content: '';
     position: absolute;
-    top: 40px;
-    left: 40px;
-    width: 120px;
-    height: 120px;
-    border-top: 2px solid rgba(199, 168, 123, 0.3);
-    border-left: 2px solid rgba(199, 168, 123, 0.3);
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
     pointer-events: none;
+    z-index: 0;
   }
-  
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: 40px;
-    right: 40px;
-    width: 120px;
-    height: 120px;
-    border-bottom: 2px solid rgba(199, 168, 123, 0.3);
-    border-right: 2px solid rgba(199, 168, 123, 0.3);
-    pointer-events: none;
-  }
-  
-  @media (max-width: 1400px) {
-    gap: 3rem;
-    padding: 2rem;
-    
-    &::before, &::after {
-      width: 80px;
-      height: 80px;
-    }
-  }
-  
-  @media (max-width: 1100px) {
+
+  @media (max-width: 980px) {
     flex-direction: column;
-    gap: 2rem;
-    
-    &::before, &::after {
-      display: none;
-    }
+    padding: 1.5rem;
+    align-items: center;
+    overflow-y: auto;
   }
 `;
 
-// CAROUSEL CARD
-const CarouselCard = styled.div`
-  width: 800px;
-  height: 760px;
-  background: linear-gradient(135deg, #FFFFFF 0%, #FEFCF9 100%);
-  border-radius: 2rem;
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(199, 168, 123, 0.1);
-  overflow: hidden;
-  position: relative;
-  animation: ${slideInFromLeft} 0.7s cubic-bezier(0.2, 0.9, 0.4, 1.1), ${cardGlow} 6s ease-in-out infinite;
-  transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
-  
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 12px;
-    border-radius: 1.5rem;
-    border: 1px solid rgba(199, 168, 123, 0);
-    pointer-events: none;
-    transition: all 0.4s ease;
-  }
-  
-  &:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 40px 70px -25px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(199, 168, 123, 0.2);
-    
-    &::after {
-      border-color: rgba(199, 168, 123, 0.4);
-      inset: 10px;
-    }
-  }
-  
-  @media (max-width: 1400px) {
-    width: 650px;
-    height: 670px;
-  }
-  
-  @media (max-width: 1100px) {
-    width: 100%;
-    max-width: 600px;
-    height: 550px;
-  }
-  
-  @media (max-width: 580px) {
-    height: 480px;
-  }
-`;
-
-const CarouselContainer = styled.div`
-  position: relative;
+/* The two-panel wrapper that enforces equal height */
+const PanelWrapper = styled.div`
+  display: flex;
+  align-items: stretch;      /* ← equal height key */
+  gap: 0;
   width: 100%;
-  height: 100%;
+  max-width: 1100px;
+  border-radius: 2rem;
   overflow: hidden;
+  box-shadow:
+    0 40px 80px -20px rgba(60, 42, 28, 0.22),
+    0 0 0 1px rgba(199, 168, 123, 0.18);
+  animation: ${fadeUp} 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  position: relative;
+  z-index: 1;
+
+  @media (max-width: 980px) {
+    flex-direction: column;
+    max-width: 520px;
+  }
+`;
+
+// ======================
+// CAROUSEL PANEL (left)
+// ======================
+const CarouselPanel = styled.div`
+  position: relative;
+  flex: 1.1;
+  min-height: 680px;
+  overflow: hidden;
+
+  @media (max-width: 980px) {
+    min-height: 340px;
+    flex: none;
+  }
 `;
 
 const Slide = styled.div`
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  opacity: ${props => (props.active ? 1 : 0)};
-  transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
-  
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(
-      135deg,
-      rgba(0, 0, 0, 0.25) 0%,
-      rgba(0, 0, 0, 0.1) 40%,
-      rgba(0, 0, 0, 0.3) 100%
-    );
-    z-index: 2;
-    pointer-events: none;
-  }
-  
+  inset: 0;
+  opacity: ${p => (p.active ? 1 : 0)};
+  transition: opacity 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 8s ease-out, filter 0.8s ease;
-    /* REDUCED BLUR - changed from 12px to 3px for subtle effect */
-    filter: blur(3px) brightness(0.85) contrast(1.05);
-    transform: scale(1.05);
+    transform: ${p => (p.active ? 'scale(1.03)' : 'scale(1.08)')};
+    transition: transform 8s ease-out, opacity 1.4s ease;
+    filter: brightness(0.75) saturate(0.9);
   }
-  
-  ${props => props.active && `
-    img {
-      transform: scale(1.02);
-      /* EVEN LESS BLUR when active - changed from 8px to 2px */
-      filter: blur(2px) brightness(0.9) contrast(1.02);
-    }
-  `}
 `;
 
-// Glassmorphism blur overlay with reduced blur
-const BlurGradientOverlay = styled.div`
+/* Cinematic gradient overlay at the bottom */
+const SlideOverlay = styled.div`
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 3;
-  pointer-events: none;
-  background: radial-gradient(
-    circle at 50% 50%,
-    transparent 20%,
-    rgba(248, 245, 240, 0.15) 50%,
-    rgba(248, 245, 240, 0.08) 80%,
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(20, 14, 8, 0.88) 0%,
+    rgba(20, 14, 8, 0.3) 45%,
+    rgba(20, 14, 8, 0.05) 70%,
     transparent 100%
   );
-  /* REDUCED BLUR - changed from 4px to 1px */
-  backdrop-filter: blur(1px);
-  mask: radial-gradient(
-    circle at 50% 50%,
-    transparent 0%,
-    transparent 15%,
-    black 30%,
-    black 70%,
-    transparent 85%,
-    transparent 100%
-  );
-  -webkit-mask: radial-gradient(
-    circle at 50% 50%,
-    transparent 0%,
-    transparent 15%,
-    black 30%,
-    black 70%,
-    transparent 85%,
-    transparent 100%
-  );
+  z-index: 2;
 `;
 
-// Decorative corner ornaments for carousel
-const CornerOrnament = styled.div`
+/* Top-left brand tag on carousel */
+const CarouselBrand = styled.div`
   position: absolute;
-  width: 40px;
-  height: 40px;
-  z-index: 5;
-  pointer-events: none;
-  
-  &::before, &::after {
-    content: '';
-    position: absolute;
-    background: linear-gradient(135deg, #C7A87B, #E8DCC8);
-  }
-  
-  &.top-left {
-    top: 20px;
-    left: 20px;
-    
-    &::before {
-      top: 0;
-      left: 0;
-      width: 2px;
-      height: 30px;
-    }
-    
-    &::after {
-      top: 0;
-      left: 0;
-      width: 30px;
-      height: 2px;
-    }
-  }
-  
-  &.bottom-right {
-    bottom: 20px;
-    right: 20px;
-    
-    &::before {
-      bottom: 0;
-      right: 0;
-      width: 2px;
-      height: 30px;
-    }
-    
-    &::after {
-      bottom: 0;
-      right: 0;
-      width: 30px;
-      height: 2px;
-    }
-  }
+  top: 1.75rem;
+  left: 1.75rem;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  animation: ${fadeIn} 1s ease 0.4s both;
 `;
 
-const OverlayText = styled.div`
+const BrandDot = styled.div`
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #C7A87B;
+  animation: ${pulseGold} 2.5s ease-in-out infinite;
+`;
+
+const BrandLabel = styled.span`
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.7);
+`;
+
+/* Corner ornaments */
+const CornerTL = styled.div`
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  width: 28px;
+  height: 28px;
+  border-top: 1.5px solid rgba(199, 168, 123, 0.6);
+  border-right: 1.5px solid rgba(199, 168, 123, 0.6);
+  border-radius: 0 4px 0 0;
+  z-index: 10;
+`;
+
+const CornerBR = styled.div`
+  position: absolute;
+  bottom: 5rem;
+  left: 1.25rem;
+  width: 28px;
+  height: 28px;
+  border-bottom: 1.5px solid rgba(199, 168, 123, 0.4);
+  border-left: 1.5px solid rgba(199, 168, 123, 0.4);
+  border-radius: 0 0 0 4px;
+  z-index: 10;
+`;
+
+const SlideCaption = styled.div`
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 2.8rem 2.5rem;
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.8) 0%,
-    rgba(0, 0, 0, 0.35) 60%,
-    rgba(0, 0, 0, 0) 100%
-  );
   z-index: 10;
-  animation: ${softReveal} 0.6s ease;
-  backdrop-filter: blur(1px);
+  padding: 2.5rem 2rem 2rem;
+  animation: ${fadeUp} 0.6s ease;
 `;
 
-const MainQuote = styled.h2`
+const SlideNumber = styled.span`
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 0.75rem;
+  font-style: italic;
+  color: rgba(199, 168, 123, 0.8);
+  letter-spacing: 0.1em;
+  display: block;
+  margin-bottom: 0.4rem;
+`;
+
+const SlideTitle = styled.h2`
+  font-family: 'Cormorant Garamond', serif;
   font-size: 2.2rem;
-  font-weight: 600;
+  font-weight: 300;
   color: #FFFFFF;
-  margin: 0 0 0.6rem 0;
-  letter-spacing: -0.02em;
-  line-height: 1.3;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-  
-  span {
-    background: linear-gradient(120deg, #F5EAD8, #E8DCC8, #D9C6B0, #E8DCC8);
-    background-size: 300% auto;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: ${shimmerText} 8s linear infinite;
+  margin: 0 0 0.5rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+
+  em {
+    font-style: italic;
+    color: #E8DCC8;
   }
-  
+
   @media (max-width: 580px) {
     font-size: 1.6rem;
   }
 `;
 
-const SubQuote = styled.p`
-  font-size: 1rem;
-  color: rgba(255, 255, 255, 0.85);
-  line-height: 1.5;
-  font-weight: 400;
+const SlideSubtext = styled.p`
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.6);
   margin: 0;
-  letter-spacing: 0.3px;
-  
-  @media (max-width: 580px) {
-    font-size: 0.85rem;
-  }
+  font-weight: 300;
+  letter-spacing: 0.02em;
 `;
 
-const CarouselDots = styled.div`
+const DotsRow = styled.div`
   position: absolute;
-  bottom: 1.8rem;
-  right: 2rem;
+  bottom: 1.5rem;
+  right: 1.75rem;
   display: flex;
-  gap: 0.8rem;
+  gap: 6px;
   z-index: 15;
 `;
 
 const Dot = styled.button`
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: ${props => (props.active ? '#E8DCC8' : 'rgba(255, 255, 255, 0.4)')};
+  width: ${p => (p.active ? '20px' : '6px')};
+  height: 6px;
+  border-radius: 3px;
+  background: ${p => (p.active ? '#C7A87B' : 'rgba(255,255,255,0.35)')};
   border: none;
   cursor: pointer;
-  transition: all 0.3s ease;
   padding: 0;
-  
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+
   &:hover {
-    background: '#E8DCC8';
-    transform: scale(1.3);
+    background: rgba(199, 168, 123, 0.7);
   }
 `;
 
-// SIGN IN CARD - Updated with logo + text
-const SignInCard = styled.div`
-  width: 520px;
-  background: linear-gradient(135deg, #FFFFFF 0%, #FEFCF9 100%);
-  border-radius: 2rem;
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(199, 168, 123, 0.08);
-  padding: 3rem 2.5rem;
-  transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
-  animation: ${slideInFromRight} 0.7s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+// ======================
+// SIGN IN PANEL (right)
+// ======================
+const SignInPanel = styled.div`
+  flex: 0 0 420px;
+  background: #FEFCF8;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 3rem 2.75rem;
   position: relative;
-  
-  /* Gold accent line at top */
+  box-sizing: border-box;
+  animation: ${slideLeft} 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+  overflow-y: auto;
+
+  /* Subtle left border accent */
   &::before {
     content: '';
     position: absolute;
-    top: 0;
-    left: 10%;
-    width: 80%;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, #C7A87B, #E8DCC8, #C7A87B, transparent);
-    border-radius: 3px;
+    top: 15%;
+    left: 0;
+    width: 2px;
+    height: 70%;
+    background: linear-gradient(to bottom, transparent, #C7A87B, #E8DCC8, #C7A87B, transparent);
+    opacity: 0.4;
   }
-  
-  &:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 40px 70px -25px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(199, 168, 123, 0.15);
-  }
-  
-  @media (max-width: 1400px) {
-    width: 480px;
-    padding: 2.5rem 2.2rem;
-  }
-  
+
   @media (max-width: 1100px) {
-    width: 100%;
-    max-width: 600px;
-    padding: 2.2rem 2rem;
+    flex: 0 0 380px;
+    padding: 2.5rem 2.25rem;
   }
-  
+
+  @media (max-width: 980px) {
+    flex: none;
+    padding: 2.25rem 2rem;
+  }
+
   @media (max-width: 580px) {
     padding: 2rem 1.5rem;
   }
@@ -425,345 +323,378 @@ const SignInCard = styled.div`
 
 const LogoSection = styled.div`
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  margin-bottom: 1.5rem;
-  position: relative;
-  
-  /* Subtle glow behind logo */
-  &::after {
-    content: '';
-    position: absolute;
-    width: 90px;
-    height: 90px;
-    background: radial-gradient(circle, rgba(199, 168, 123, 0.1) 0%, transparent 70%);
-    border-radius: 50%;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: -1;
-  }
+  gap: 0.65rem;
+  margin-bottom: 2.5rem;
 `;
 
 const LogoImage = styled.img`
-  height: 80px;
+  height: 36px;
   width: auto;
   object-fit: contain;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.05));
-  margin-bottom: 0.8rem;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.08));
 `;
 
-const AppName = styled.h3`
-  font-size: 1.2rem;
+const AppName = styled.span`
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.35rem;
   font-weight: 500;
-  background: linear-gradient(135deg, #3C2A1F 0%, #B28B5E 100%);
+  letter-spacing: 0.04em;
+  background: linear-gradient(135deg, #3C2A1F, #B28B5E);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  margin: 0;
-  letter-spacing: 0.5px;
-  font-family: 'Inter', sans-serif;
 `;
 
-const TitleWrapper = styled.div`
-  text-align: center;
+const TitleBlock = styled.div`
   margin-bottom: 2rem;
 `;
 
-const MainTitle = styled.h2`
-  font-size: 2rem;
+const WelcomeLabel = styled.p`
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.65rem;
   font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #C7A87B;
+  margin: 0 0 0.4rem;
+`;
+
+const MainTitle = styled.h1`
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2.4rem;
+  font-weight: 300;
   color: #2E241F;
-  margin: 0 0 0.5rem 0;
-  letter-spacing: -0.3px;
+  margin: 0 0 0.75rem;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
 `;
 
-const Divider = styled.div`
-  width: 60px;
-  height: 2px;
-  background: linear-gradient(90deg, #E4D5C0, #C7A87B, #E4D5C0);
-  margin: 0.75rem auto 0;
-  border-radius: 2px;
-  animation: ${borderPulse} 3s ease-in-out infinite;
+const TitleRule = styled.div`
+  height: 1.5px;
+  width: 50px;
+  background: linear-gradient(90deg, #C7A87B, #E8DCC8);
+  border-radius: 1px;
+  animation: ${lineGrow} 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.6s both;
 `;
 
-const InputGroup = styled.div`
-  margin-bottom: 1.5rem;
+// Form elements
+const Field = styled.div`
+  margin-bottom: 1.1rem;
 `;
 
 const Label = styled.label`
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.62rem;
   font-weight: 500;
-  color: #5E4B38;
-  margin-bottom: 0.6rem;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
-  font-size: 0.7rem;
+  color: #8B7355;
+  margin-bottom: 0.45rem;
 `;
 
-const StyledInput = styled.input`
+const Input = styled.input`
   width: 100%;
-  padding: 1rem 1.2rem;
-  font-size: 0.95rem;
-  border: 1.5px solid #EAE3D9;
-  border-radius: 1rem;
-  background: #FEFCF9;
-  transition: all 0.3s ease;
+  padding: 0.8rem 1.1rem;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 400;
+  border: 1px solid #E4DAD0;
+  border-radius: 0.6rem;
+  background: #FFFDF9;
   color: #2E241F;
-  font-weight: 450;
   box-sizing: border-box;
-  
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+
+  &::placeholder {
+    color: #C8BAA9;
+    font-weight: 300;
+  }
+
   &:focus {
     outline: none;
     border-color: #C7A87B;
-    box-shadow: 0 0 0 4px rgba(199, 168, 123, 0.1);
+    box-shadow: 0 0 0 3px rgba(199, 168, 123, 0.12);
     background: #FFFFFF;
   }
-  
-  &::placeholder {
-    color: #D0C0AA;
-    font-weight: 400;
+
+  &:disabled {
+    opacity: 0.5;
   }
 `;
 
-const ForgotLink = styled.button`
+const ForgotBtn = styled.button`
   background: none;
   border: none;
-  display: block;
-  text-align: right;
-  font-size: 0.75rem;
-  color: #B48C5C;
-  margin-top: 0.6rem;
+  padding: 0;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.7rem;
+  color: #B28B5E;
   cursor: pointer;
-  transition: all 0.2s;
-  font-weight: 500;
-  
-  &:hover {
-    color: #8B6946;
-    text-decoration: underline;
-  }
+  display: block;
+  margin-top: 0.45rem;
+  text-align: right;
+  transition: color 0.2s;
+  letter-spacing: 0.02em;
+
+  &:hover { color: #8B6946; text-decoration: underline; }
 `;
 
-const SignInButton = styled.button`
+const PrimaryBtn = styled.button`
   width: 100%;
-  padding: 1rem;
-  background: linear-gradient(105deg, #E8DBC8 0%, #D9C6B0 100%);
-  border: none;
-  border-radius: 1.2rem;
-  font-size: 1rem;
+  padding: 0.85rem 1rem;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.85rem;
   font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   color: #3E2C1F;
+  background: linear-gradient(110deg, #EAD9C2, #D9C3A5, #EAD9C2);
+  background-size: 200% 100%;
+  border: none;
+  border-radius: 0.6rem;
   cursor: pointer;
-  transition: all 0.3s ease;
-  margin-top: 0.8rem;
-  margin-bottom: 1rem;
+  margin-top: 0.25rem;
+  margin-bottom: 1.25rem;
   position: relative;
   overflow: hidden;
-  
-  &::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(110deg, transparent 30%, rgba(255,250,240,0.6) 50%, transparent 70%);
-    background-size: 200% 100%;
-    animation: ${elegantShine} 4s infinite linear;
-    pointer-events: none;
-  }
-  
-  &:hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  animation: ${shimmer} 5s linear infinite;
+
+  &:hover:not(:disabled) {
     transform: translateY(-2px);
-    background: linear-gradient(105deg, #E3D1BE 0%, #D2BCA0 100%);
-    box-shadow: 0 12px 28px -12px rgba(90, 60, 30, 0.25);
+    box-shadow: 0 8px 24px rgba(90, 60, 30, 0.2);
   }
-  
-  &:active {
-    transform: translateY(1px);
+
+  &:active:not(:disabled) { transform: translateY(0); }
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+`;
+
+const Divider = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  &::before, &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #EAE3D9;
+  }
+
+  span {
+    font-size: 0.6rem;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #B5A898;
+    white-space: nowrap;
   }
 `;
 
-const MessageBanner = styled.div`
-  padding: 0.9rem 1rem;
-  border-radius: 1rem;
+const SocialGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
   margin-bottom: 1.5rem;
-  text-align: center;
-  font-size: 0.85rem;
-  font-weight: 500;
-  background: ${({ type }) => (type === 'success' ? '#F0F0E8' : '#FEF2E6')};
-  color: ${({ type }) => (type === 'success' ? '#4A6741' : '#B76E3E')};
-  border-left: 3px solid ${({ type }) => (type === 'success' ? '#8DAA7A' : '#D69E6A')};
 `;
 
+const SocialBtn = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0.6rem 0;
+  background: #FFFFFF;
+  border: 1px solid #E4DAD0;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: 'DM Sans', sans-serif;
 
-const FooterSection = styled.div`
+  svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  span {
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: #5E4B38;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: #C7A87B;
+    background: #FEFCF9;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(199, 168, 123, 0.12);
+  }
+
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+`;
+
+const FooterRow = styled.div`
   text-align: center;
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
+  padding-top: 1.25rem;
   border-top: 1px solid #EAE3D9;
 `;
 
-const SignUpLink = styled(Link)`
-  color: #C7A87B;
+const RegisterLink = styled(Link)`
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.8rem;
+  color: #8B7355;
   text-decoration: none;
-  font-weight: 600;
-  font-size: 0.9rem;
-  transition: all 0.2s;
-  
-  &:hover {
-    color: #B28B5E;
-    text-decoration: underline;
+  transition: color 0.2s;
+
+  strong {
+    color: #C7A87B;
+    font-weight: 600;
   }
+
+  &:hover strong { color: #9E7A50; }
 `;
 
-
-const FooterText = styled.p`
-  text-align: center;
-  font-size: 0.7rem;
-  color: #A89B88;
-  margin-top: 1.8rem;
-  letter-spacing: 0.3px;
+const Tagline = styled.p`
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
+  color: #C0B0A0;
+  text-align: center;
+  margin-top: 1.25rem;
 `;
 
-// Modal Styles
-const ModalOverlay = styled.div`
+const Banner = styled.div`
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.5rem;
+  margin-bottom: 1.1rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  background: ${p => p.type === 'success' ? '#F0F5EC' : '#FEF3EC'};
+  color: ${p => p.type === 'success' ? '#4A6741' : '#B06030'};
+  border-left: 2.5px solid ${p => p.type === 'success' ? '#8DAA7A' : '#D09060'};
+`;
+
+// Modal
+const Overlay = styled.div`
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(30, 25, 22, 0.7);
-  backdrop-filter: blur(8px);
+  inset: 0;
+  background: rgba(20, 14, 8, 0.65);
+  backdrop-filter: blur(10px);
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
   z-index: 1000;
-  animation: ${softReveal} 0.2s ease;
+  animation: ${fadeIn} 0.25s ease;
 `;
 
-const ModalCard = styled.div`
-  background: linear-gradient(135deg, #FFFFFF 0%, #FEFCF9 100%);
-  border-radius: 1.8rem;
-  max-width: 420px;
+const Modal = styled.div`
+  background: #FEFCF8;
+  border-radius: 1.25rem;
   width: 90%;
+  max-width: 370px;
   padding: 2rem;
-  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.2);
-  animation: ${slideInFromLeft} 0.3s ease;
+  box-shadow: 0 30px 60px rgba(0,0,0,0.2);
+  animation: ${fadeUp} 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
-  
+
   &::before {
     content: '';
     position: absolute;
     top: 0;
-    left: 10%;
-    width: 80%;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, #C7A87B, #E8DCC8, #C7A87B, transparent);
+    left: 12%;
+    width: 76%;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, #C7A87B, transparent);
+    border-radius: 1px;
   }
 `;
 
 const ModalTitle = styled.h3`
+  font-family: 'Cormorant Garamond', serif;
   font-size: 1.5rem;
-  font-weight: 500;
+  font-weight: 400;
   color: #2E241F;
   text-align: center;
-  margin-bottom: 1.2rem;
+  margin: 0 0 1.25rem;
 `;
 
-const ModalInput = styled.input`
+const ModalBtn = styled(PrimaryBtn)`
+  margin-bottom: 0.6rem;
+`;
+
+const CancelBtn = styled.button`
   width: 100%;
-  padding: 0.9rem 1.2rem;
-  border: 1.5px solid #E9DFD2;
-  border-radius: 1rem;
-  font-size: 0.9rem;
-  margin-bottom: 1.2rem;
-  background: #FEFCF9;
-  box-sizing: border-box;
-  
-  &:focus {
-    outline: none;
-    border-color: #C7A87B;
-    box-shadow: 0 0 0 3px rgba(199, 168, 123, 0.1);
-  }
-`;
-
-const ModalButton = styled.button`
-  width: 100%;
-  padding: 0.85rem;
-  background: linear-gradient(105deg, #E8DBC8 0%, #D9C6B0 100%);
-  border: none;
-  border-radius: 1rem;
-  font-weight: 600;
-  color: #4E3A28;
-  cursor: pointer;
-  margin-bottom: 0.7rem;
-  transition: all 0.2s;
-  
-  &:hover {
-    background: linear-gradient(105deg, #E3D1BE 0%, #D2BCA0 100%);
-    transform: translateY(-1px);
-  }
-`;
-
-const CancelButton = styled(ModalButton)`
-  background: #F5F2ED;
+  padding: 0.75rem;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  background: #F0ECE7;
   color: #8B765C;
-  
-  &:hover {
-    background: #EDE7DF;
-    transform: translateY(-1px);
-  }
+  border: none;
+  border-radius: 0.6rem;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover { background: #E7E0D8; }
 `;
 
 // ======================
-// CAROUSEL DATA
+// ICONS
 // ======================
-const carouselItems = [
-  {
-    image: surveillanceCam,
-    quote: "Surveillance Intelligence",
-    subtext: "Advanced camera monitoring with AI precision"
-  },
-  {
-    image: aiHuman,
-    quote: "Human-AI Synergy",
-    subtext: "Seamless integration of artificial intelligence"
-  },
-  {
-    image: aiImage,
-    quote: "Cognitive Vision",
-    subtext: "Real-time anomaly detection & analysis"
-  }
+const GoogleIcon = () => (
+  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+  </svg>
+);
+
+const GithubIcon = () => (
+  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="#2E241F">
+    <path d="M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.49.5.09.68-.21.68-.48 0-.24-.01-.88-.01-1.72-2.78.6-3.37-1.34-3.37-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02.8-.22 1.65-.33 2.5-.33.85 0 1.7.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.75 0 .27.18.58.69.48C19.13 20.17 22 16.42 22 12c0-5.52-4.48-10-10-10z"/>
+  </svg>
+);
+
+const MicrosoftIcon = () => (
+  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+    <rect x="1" y="1" width="10" height="10" fill="#F25022"/>
+    <rect x="13" y="1" width="10" height="10" fill="#7FBA00"/>
+    <rect x="1" y="13" width="10" height="10" fill="#FFB900"/>
+    <rect x="13" y="13" width="10" height="10" fill="#00A4EF"/>
+  </svg>
+);
+
+// ======================
+// DATA
+// ======================
+const slides = [
+  { image: surveillanceCam, title: 'Surveillance\nIntelligence', sub: 'Advanced camera monitoring with AI precision' },
+  { image: aiHuman,        title: 'Human–AI\nSynergy',         sub: 'Seamless integration of artificial intelligence' },
+  { image: aiImage,        title: 'Cognitive\nVision',          sub: 'Real-time anomaly detection & analysis' },
 ];
 
 // ======================
-// MAIN COMPONENT
+// COMPONENT
 // ======================
 const SignIn = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [searchParams] = useSearchParams();
-  const [activationMessage, setActivationMessage] = useState(null);
+  const [email, setEmail]         = useState('');
+  const [password, setPassword]   = useState('');
+  const [loading, setLoading]     = useState(false);
+  const [socialLoading, setSocialLoading] = useState(null);
+  const [searchParams]            = useSearchParams();
+  const [banner, setBanner]       = useState(null);
   const [activationStatus, setActivationStatus] = useState(null);
-  const [showResetModal, setShowResetModal] = useState(false);
+  const [showReset, setShowReset] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
-  const [resetMessage, setResetMessage] = useState(null);
-  const [currentSlide, setCurrentSlide] = useState(0);
+  const [resetBanner, setResetBanner] = useState(null);
+  const [slide, setSlide]         = useState(0);
   const navigate = useNavigate();
 
-  // Auto-rotate carousel
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % carouselItems.length);
-    }, 6000);
-    return () => clearInterval(interval);
+    const t = setInterval(() => setSlide(p => (p + 1) % slides.length), 6000);
+    return () => clearInterval(t);
   }, []);
 
-  // Activation handling
   useEffect(() => {
     const status = searchParams.get('activation');
     if (status) {
@@ -773,204 +704,205 @@ const SignIn = () => {
   }, [searchParams]);
 
   useEffect(() => {
-    if (activationStatus === 'success') {
-      setActivationMessage({
-        text: 'Your account has been activated. You can now sign in.',
-        type: 'success'
-      });
-    } else if (activationStatus === 'invalid') {
-      setActivationMessage({
-        text: 'Activation link invalid or expired.',
-        type: 'error'
-      });
-    } else if (activationStatus === 'error') {
-      setActivationMessage({
-        text: 'Activation error. Please try again.',
-        type: 'error'
-      });
-    }
+    if (activationStatus === 'success')
+      setBanner({ text: 'Account activated. You can now sign in.', type: 'success' });
+    else if (activationStatus === 'invalid')
+      setBanner({ text: 'Activation link invalid or expired.', type: 'error' });
+    else if (activationStatus === 'error')
+      setBanner({ text: 'Activation error. Please try again.', type: 'error' });
   }, [activationStatus]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
     try {
-      const response = await fetch('http://localhost:5001/api/users/login', {
+      const res = await fetch('http://localhost:5001/api/users/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
-
-      const data = await response.json();
-
-      if (!response.ok) throw new Error(data.message || 'Authentication failed');
-
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Authentication failed');
       localStorage.setItem('authToken', data.token);
       navigate('/processing');
-    } catch (error) {
-      setActivationMessage({
-        text: error.message || 'Sign in failed. Check your credentials.',
-        type: 'error'
-      });
+    } catch (err) {
+      setBanner({ text: err.message || 'Sign in failed. Check your credentials.', type: 'error' });
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleResetPassword = async (e) => {
+  const handleReset = async (e) => {
     e.preventDefault();
+    setLoading(true);
     try {
-      const response = await fetch('http://localhost:5001/api/users/forgot-password', {
+      const res = await fetch('http://localhost:5001/api/users/forgot-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: resetEmail }),
       });
-
-      const data = await response.json();
-
-      if (!response.ok) throw new Error(data.message || 'Failed to send reset email');
-
-      setResetMessage({
-        text: data.message || 'Reset link sent to your email.',
-        type: 'success'
-      });
-      setTimeout(() => {
-        setShowResetModal(false);
-        setResetMessage(null);
-      }, 3000);
-    } catch (error) {
-      setResetMessage({
-        text: error.message || 'Error sending reset request.',
-        type: 'error'
-      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to send reset email');
+      setResetBanner({ text: data.message || 'Reset link sent to your email.', type: 'success' });
+      setTimeout(() => { setShowReset(false); setResetBanner(null); }, 3000);
+    } catch (err) {
+      setResetBanner({ text: err.message || 'Error sending reset request.', type: 'error' });
+    } finally {
+      setLoading(false);
     }
   };
 
+  const handleSocial = (provider) => {
+    setSocialLoading(provider);
+    setTimeout(() => {
+      setSocialLoading(null);
+      setBanner({ type: 'success', text: `${provider} OAuth flow would redirect here.` });
+      setTimeout(() => setBanner(null), 3000);
+    }, 800);
+  };
+
   return (
-    <Container>
-      {/* CAROUSEL CARD - With custom images and reduced blur */}
-      <CarouselCard>
-        <CarouselContainer>
-          {carouselItems.map((item, index) => (
-            <Slide key={index} active={currentSlide === index}>
-              <img src={item.image} alt={item.quote} />
-            </Slide>
-          ))}
-          
-          {/* Luxurious blur gradient overlay with reduced blur */}
-          <BlurGradientOverlay />
-          
-          {/* Decorative corner ornaments */}
-          <CornerOrnament className="top-left" />
-          <CornerOrnament className="bottom-right" />
-          
-          <OverlayText>
-            <MainQuote>
-              {carouselItems[currentSlide].quote}
-              {carouselItems[currentSlide].quote === "Surveillance Intelligence" && <span> ✦</span>}
-            </MainQuote>
-            <SubQuote>{carouselItems[currentSlide].subtext}</SubQuote>
-          </OverlayText>
-          
-          <CarouselDots>
-            {carouselItems.map((_, idx) => (
-              <Dot
-                key={idx}
-                active={currentSlide === idx}
-                onClick={() => setCurrentSlide(idx)}
-              />
+    <>
+      <GlobalStyle />
+      <Page>
+        <PanelWrapper>
+
+          {/* ── LEFT: CAROUSEL ── */}
+          <CarouselPanel>
+            {slides.map((s, i) => (
+              <Slide key={i} active={slide === i}>
+                <img src={s.image} alt={s.title} />
+              </Slide>
             ))}
-          </CarouselDots>
-        </CarouselContainer>
-      </CarouselCard>
 
-      {/* SIGN IN CARD - With logo and EyePulse name */}
-      <SignInCard>
-        <LogoSection>
-          <LogoImage src={logoImage} alt="EyePulse Logo" />
-          <AppName>EyePulse</AppName>
-        </LogoSection>
+            <SlideOverlay />
+            <CarouselBrand>
+              <BrandDot />
+              <BrandLabel>EyePulse AI</BrandLabel>
+            </CarouselBrand>
+            <CornerTL />
+            <CornerBR />
 
-        <TitleWrapper>
-          <MainTitle>Welcome Back</MainTitle>
-          <Divider />
-        </TitleWrapper>
+            <SlideCaption key={slide}>
+              <SlideNumber>0{slide + 1} / 0{slides.length}</SlideNumber>
+              <SlideTitle>
+                {slides[slide].title.split('\n').map((line, i) => (
+                  <React.Fragment key={i}>
+                    {i === 1 ? <em>{line}</em> : line}
+                    {i === 0 && <br />}
+                  </React.Fragment>
+                ))}
+              </SlideTitle>
+              <SlideSubtext>{slides[slide].sub}</SlideSubtext>
+            </SlideCaption>
 
-        {activationMessage && (
-          <MessageBanner type={activationMessage.type}>
-            {activationMessage.text}
-          </MessageBanner>
-        )}
+            <DotsRow>
+              {slides.map((_, i) => (
+                <Dot key={i} active={slide === i} onClick={() => setSlide(i)} />
+              ))}
+            </DotsRow>
+          </CarouselPanel>
 
-        <form onSubmit={handleSubmit}>
-          <InputGroup>
-            <Label>Email Address</Label>
-            <StyledInput
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="hello@eyepulse.com"
-              required
-            />
-          </InputGroup>
+          {/* ── RIGHT: SIGN IN ── */}
+          <SignInPanel>
+            <LogoSection>
+              <LogoImage src={logoImage} alt="EyePulse" />
+              <AppName>EyePulse</AppName>
+            </LogoSection>
 
-          <InputGroup>
-            <Label>Password</Label>
-            <StyledInput
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="··········"
-              required
-            />
-            <ForgotLink type="button" onClick={() => setShowResetModal(true)}>
-              Forgot password?
-            </ForgotLink>
-          </InputGroup>
+            <TitleBlock>
+              <WelcomeLabel>Secure Access</WelcomeLabel>
+              <MainTitle>Welcome back</MainTitle>
+              <TitleRule />
+            </TitleBlock>
 
-          <SignInButton type="submit">Access Dashboard</SignInButton>
+            {banner && <Banner type={banner.type}>{banner.text}</Banner>}
 
-          <FooterSection>
-            <SignUpLink to="/signup">
-              Don't have an account? Create one
-            </SignUpLink>
-          </FooterSection>
-        </form>
+            <form onSubmit={handleSubmit}>
+              <Field>
+                <Label>Email Address</Label>
+                <Input
+                  type="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="hello@eyepulse.com"
+                  required
+                  disabled={loading || socialLoading}
+                />
+              </Field>
 
+              <Field>
+                <Label>Password</Label>
+                <Input
+                  type="password"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder="··········"
+                  required
+                  disabled={loading || socialLoading}
+                />
+                <ForgotBtn type="button" onClick={() => setShowReset(true)}>
+                  Forgot password?
+                </ForgotBtn>
+              </Field>
 
-        
-        <FooterText>
-          Secure • Intelligent • Real-time
-        </FooterText>
-      </SignInCard>
-
-      {/* RESET PASSWORD MODAL */}
-      {showResetModal && (
-        <ModalOverlay onClick={() => setShowResetModal(false)}>
-          <ModalCard onClick={(e) => e.stopPropagation()}>
-            <ModalTitle>Reset Password</ModalTitle>
-            {resetMessage && (
-              <MessageBanner type={resetMessage.type} style={{ marginBottom: '1rem' }}>
-                {resetMessage.text}
-              </MessageBanner>
-            )}
-            <form onSubmit={handleResetPassword}>
-              <ModalInput
-                type="email"
-                placeholder="your-email@domain.com"
-                value={resetEmail}
-                onChange={(e) => setResetEmail(e.target.value)}
-                required
-              />
-              <ModalButton type="submit">Send Reset Link</ModalButton>
-              <CancelButton type="button" onClick={() => {
-                setShowResetModal(false);
-                setResetMessage(null);
-              }}>
-                Cancel
-              </CancelButton>
+              <PrimaryBtn type="submit" disabled={loading || socialLoading}>
+                {loading ? 'Signing in…' : 'Access Dashboard'}
+              </PrimaryBtn>
             </form>
-          </ModalCard>
-        </ModalOverlay>
-      )}
-    </Container>
+
+            <Divider><span>or continue with</span></Divider>
+
+            <SocialGrid>
+              <SocialBtn onClick={() => handleSocial('Google')} disabled={!!(loading || socialLoading)}>
+                <GoogleIcon /><span>Google</span>
+              </SocialBtn>
+              <SocialBtn onClick={() => handleSocial('GitHub')} disabled={!!(loading || socialLoading)}>
+                <GithubIcon /><span>GitHub</span>
+              </SocialBtn>
+              <SocialBtn onClick={() => handleSocial('Microsoft')} disabled={!!(loading || socialLoading)}>
+                <MicrosoftIcon /><span>Microsoft</span>
+              </SocialBtn>
+            </SocialGrid>
+
+            <FooterRow>
+              <RegisterLink to="/signup">
+                New here? <strong>Create an account</strong>
+              </RegisterLink>
+            </FooterRow>
+
+            <Tagline>Secure · Intelligent · Real-time</Tagline>
+          </SignInPanel>
+
+        </PanelWrapper>
+
+        {/* ── RESET MODAL ── */}
+        {showReset && (
+          <Overlay onClick={() => setShowReset(false)}>
+            <Modal onClick={e => e.stopPropagation()}>
+              <ModalTitle>Reset Password</ModalTitle>
+              {resetBanner && <Banner type={resetBanner.type} style={{ marginBottom: '1rem' }}>{resetBanner.text}</Banner>}
+              <form onSubmit={handleReset}>
+                <Input
+                  type="email"
+                  placeholder="your-email@domain.com"
+                  value={resetEmail}
+                  onChange={e => setResetEmail(e.target.value)}
+                  required
+                  style={{ marginBottom: '0.9rem' }}
+                />
+                <ModalBtn type="submit" disabled={loading}>
+                  {loading ? 'Sending…' : 'Send Reset Link'}
+                </ModalBtn>
+                <CancelBtn type="button" onClick={() => { setShowReset(false); setResetBanner(null); }}>
+                  Cancel
+                </CancelBtn>
+              </form>
+            </Modal>
+          </Overlay>
+        )}
+      </Page>
+    </>
   );
 };
 
