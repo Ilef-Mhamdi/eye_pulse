@@ -4,6 +4,7 @@ import VideoProcessingPage from './VideoProcessingPage';
 import ProfilePage from './components/ProfilePage';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import SignIn from './components/SignIn';
+import SignUp from './components/SignUp';
 import AdminDashboard from './components/AdminDashboard';
 import ResetPassword from './components/ResetPassword';
 import ChangePassword from './components/ChangePassword';
@@ -29,6 +30,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<SignIn />} />
+          <Route path="/signup" element={<SignUp />} />
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
           <Route path="/admin" element={<AdminDashboardProtected />} />
           <Route path="/reset-password/:token" element={<ResetPassword />} />

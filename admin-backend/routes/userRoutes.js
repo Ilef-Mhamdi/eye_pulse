@@ -217,7 +217,7 @@ router.get('/activate', async (req, res) => {
     await user.save();
 
     // 3. Redirect with success message
-    res.redirect('http://localhost:3000/signIn?activation=success');
+    res.redirect('http://localhost:3000/login?activation=success');
   } catch (error) {
     console.error(error);
     res.status(500).send('Server error during activation.');
