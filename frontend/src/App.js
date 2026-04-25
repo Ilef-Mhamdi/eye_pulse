@@ -10,8 +10,7 @@ import ResetPassword from './components/ResetPassword';
 import ChangePassword from './components/ChangePassword';
 import withAuth from './utils/withauth';
 import ErrorBoundary from './components/ErrorBoundary';
-
-
+import LandingPage from './LandingPage';
 const AdminDashboardProtected = withAuth(AdminDashboard, ['admin']);
 const VideoProcessingPageProtected = withAuth(VideoProcessingPage, ['admin', 'user']);
 
@@ -28,20 +27,32 @@ function App() {
     <ErrorBoundary>
       <Router>
         <Routes>
-          <Route path="/" element={<Navigate to="/login" replace />} />
+          {/* Make LandingPage the first page that opens */}
+          <Route path="/" element={<LandingPage />} />
+          
+          {/* Auth routes */}
           <Route path="/login" element={<SignIn />} />
           <Route path="/signup" element={<SignUp />} />
+          <Route path="/signin" element={<SignIn />} /> {/* Added alias for consistency */}
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
-          <Route path="/admin" element={<AdminDashboardProtected />} />
+          
+          {/* Password management */}
           <Route path="/reset-password/:token" element={<ResetPassword />} />
           <Route path="/change-password" element={<ChangePassword />} />
+          
+          {/* Protected routes */}
+          <Route path="/admin" element={<AdminDashboardProtected />} />
           <Route path="/dashboard" element={<VideoProcessingPageProtected />} />
           <Route path="/analysis" element={<VideoProcessingPageProtected />} />
           <Route path="/processing" element={<Navigate to="/analysis" replace />} />
           <Route path="/video-processing" element={<Navigate to="/processing" replace />} />
+          
+          {/* Additional routes */}
           <Route path="/chatpage" element={<ChatPage />} />
           <Route path="/profile" element={<ProfilePage />} />
-
+          
+          {/* Catch-all route - redirect to home */}
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Router>
     </ErrorBoundary>
