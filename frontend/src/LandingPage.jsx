@@ -1,4 +1,4 @@
-// LandingPage.jsx - BIG CAMERA, HIGHER POSITION, FAST RESPONSE
+// LandingPage.jsx - BIG CAMERA, LEFT POSITION, NO DISAPPEARING
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -208,7 +208,7 @@ const SignUpButton = styled.button`
 const HeroSection = styled.section`
   min-height: 100vh;
   display: flex;
-  align-items: flex-start; // Changed from center to flex-start to move camera up
+  align-items: flex-start;
   position: relative;
   padding: 120px 5rem 80px;
   z-index: 10;
@@ -223,7 +223,7 @@ const HeroSection = styled.section`
 const HeroLeft = styled.div`
   flex: 1.2;
   z-index: 2;
-  padding-top: 40px; // Added padding to push text down slightly
+  padding-top: 40px;
 
   @media (max-width: 968px) {
     text-align: center;
@@ -318,27 +318,28 @@ const HeroRight = styled.div`
   position: relative;
   z-index: 2;
   display: flex;
-  align-items: flex-start; // Align camera to top
-  justify-content: center;
-  margin-top: -60px; // Pull camera up higher
+  align-items: flex-start;
+  justify-content: flex-start;
+  margin-top: -60px;
   
   @media (max-width: 968px) {
     display: none;
   }
 `;
 
-// Camera container - BIGGER and higher
+// Camera container - BIGGER and left-aligned
 const CameraContainer = styled.div`
   width: 100%;
-  height: 600px; // Increased height for bigger camera
+  height: 600px;
   position: relative;
   border-radius: 0;
   background: transparent;
+  margin-left: -60px;
   
   // Make the camera scale bigger
   & > div {
-    transform: scale(1.4); // 40% bigger
-    transform-origin: center;
+    transform: scale(1.5);
+    transform-origin: center left;
   }
 `;
 
