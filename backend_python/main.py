@@ -93,8 +93,8 @@ else:
 _load_env_file_fallback(os.path.join(BASE_DIR, ".env"), override=False)
 _load_env_file_fallback(os.path.join(PROJECT_ROOT, ".env"), override=False)
 
-DEFAULT_FFMPEG = r"C:\Users\ilefm\Downloads\ffmpeg\ffmpeg\bin\ffmpeg.exe" if os.name == "nt" else "ffmpeg"
-DEFAULT_FFPROBE = r"C:\Users\ilefm\Downloads\ffmpeg\ffmpeg\bin\ffprobe.exe" if os.name == "nt" else "ffprobe"
+DEFAULT_FFMPEG = r"C:\ffmpeg\bin\ffmpeg.exe" if os.name == "nt" else "ffmpeg"
+DEFAULT_FFPROBE =  r"C:\ffmpeg\bin\ffprobe.exe" if os.name == "nt" else "ffprobe"
 FFMPEG = os.getenv("FFMPEG", DEFAULT_FFMPEG)
 FFPROBE = os.getenv("FFPROBE", DEFAULT_FFPROBE)
 
@@ -174,8 +174,8 @@ LLM_MANUAL_IMAGE_URLS = int(os.getenv("LLM_MANUAL_IMAGE_URLS", "3"))
 MAX_USER_IMAGE_BYTES = int(os.getenv("MAX_USER_IMAGE_BYTES", "12000000"))
 YOLO_ENABLED = os.getenv("YOLO_ENABLED", "1") == "1"
 YOLO_MODEL = os.getenv("YOLO_MODEL", "yolov8n.pt")
-YOLO_CONF = float(os.getenv("YOLO_CONF", "0.25"))
-YOLO_IOU = float(os.getenv("YOLO_IOU", "0.45"))
+YOLO_CONF = float(os.getenv("YOLO_CONF", "0.5"))
+YOLO_IOU = float(os.getenv("YOLO_IOU", "0.5"))
 
 POSSIBLE_CLASSES = [
     "Abuse", "Arrest", "Arson", "Assault", "Burglary", "Explosion",
@@ -321,7 +321,7 @@ object_detector = ObjectDetector(
     conf=YOLO_CONF,
     iou=YOLO_IOU,
     device=("cuda:0" if device == "cuda" else "cpu"),
-    tracker="bytetrack.yaml",
+    tracker="custom_bytetrack.yaml",
     enabled=YOLO_ENABLED,
 )
 def _sanitize_caption_text(text: str) -> str:

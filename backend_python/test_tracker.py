@@ -1,13 +1,18 @@
-from PIL import Image
-from object_detect import ObjectDetector
+from ultralytics import YOLO
 
-detector = ObjectDetector(tracker="bytetrack.yaml", enabled=True)
+model = YOLO("yolov8s.pt")   
+results = model.track(
+    source="video.mp4",
+    persist=True,
+    tracker="custom_bytetrack.yaml"   
+)
 
-# Use a real frame from your output_clips folder
-img = Image.open(r"C:\Users\ilefm\Downloads\Anomalens-main (1)\Anomalens-main\backend_python\output_clips\any_real_frame.jpg")
+for r in results:
+    boxes = r.boxes
+    if boxes is not None:
+        ids = boxes.id
+        classes = boxes.cls
+        confs = boxes.conf
 
-for i in range(3):
-    detections = detector.detect(img)
-    print(f"Frame {i+1}:")
-    for d in detections:
-        print(f"  trackId={d['trackId']} class={d['className']} conf={d['confidence']:.2f}")
+        for i in range(len(ids)):
+            print(f"trackId={int(ids[i])} class={int(classes[i])} conf={float(confs[i]):.2f}")
