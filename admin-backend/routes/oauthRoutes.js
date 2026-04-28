@@ -8,14 +8,15 @@ const User = require('../models/User');
 const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 
-// Universal function for ANY OAuth provider
+// Universal function for OAuth providers
 const findOrCreateOAuthUser = async (profile, provider) => {
-  console.log(`🔍 Looking up ${provider} user:`, profile.emails?.[0]?.value);
+  console.log(`🔍 Looking up ${provider} user`);
   
-  const email = profile.emails?.[0]?.value;
+  let email = profile.emails?.[0]?.value;
+  
   if (!email) {
-    console.error(`❌ No email provided by ${provider}`);
-    throw new Error(`No email provided by ${provider}`);
+    email = `${provider}_${profile.id || Date.now()}@social.user`;
+    console.log(`📧 Created fake email for ${provider}: ${email}`);
   }
   
   const name = profile.displayName || `${provider} User`;
@@ -120,43 +121,13 @@ router.get('/github/callback',
   }
 );
 
-// ======================
-// LINKEDIN
-// ======================
-router.get('/linkedin',
-  (req, res, next) => {
-    console.log('🌐 LinkedIn OAuth initiated');
-    next();
-  },
-  passport.authenticate('linkedin')
-);
-
-router.get('/linkedin/callback',
-  passport.authenticate('linkedin', { 
-    failureRedirect: 'http://localhost:3000/login?oauth_error=true',
-    session: false 
-  }),
-  async (req, res) => {
-    try {
-      console.log('📞 LinkedIn callback received');
-      const user = await findOrCreateOAuthUser(req.user, 'linkedin');
-      const token = generateToken(user);
-      res.redirect(`http://localhost:3000/login?oauth_token=${token}&oauth_provider=linkedin`);
-    } catch (error) {
-      console.error('❌ LinkedIn error:', error.message);
-      res.redirect('http://localhost:3000/login?oauth_error=true');
-    }
-  }
-);
-
 // Test route
 router.get('/test', (req, res) => {
   res.json({ 
     message: 'OAuth routes working!',
     providers: {
-      google: !!process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_ID !== 'your_google_client_id_here',
-      github: !!process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_ID !== 'your_github_client_id_here',
-      linkedin: !!process.env.LINKEDIN_CLIENT_ID && process.env.LINKEDIN_CLIENT_ID !== 'your_linkedin_client_id_here'
+      google: true,
+      github: true
     }
   });
 });

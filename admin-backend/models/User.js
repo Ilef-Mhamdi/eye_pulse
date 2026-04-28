@@ -26,7 +26,6 @@ const userSchema = new mongoose.Schema({
   // OAuth Fields
   googleId: { type: String, sparse: true },
   githubId: { type: String, sparse: true },
-  linkedinId: { type: String, sparse: true },  // Add this line
   avatar: { type: String },
   
   // NEW FIELDS FOR PROFILE PAGE
