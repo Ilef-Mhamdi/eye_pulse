@@ -1,36 +1,3 @@
-/**
- * routes/userRoutes.js – Gestion des utilisateurs (CRUD, authentification, activation, mot de passe)
- * 
- * Routes fournies :
- * - GET /                : Liste tous les utilisateurs
- * - POST /addUser        : Création d'un nouvel utilisateur avec envoi d'email d'activation
- * - POST /createAdmin    : Création sécurisée d'un administrateur (clé secrète requise)
- * - DELETE /:id          : Suppression d'un utilisateur par ID
- * - GET /activate        : Activation du compte via token d'activation dans query string
- * - POST /:id/reset-password : Réinitialisation du mot de passe d'un utilisateur (admin ou auto)
- * - POST /login          : Connexion utilisateur avec JWT
- * - POST /forgot-password : Demande de réinitialisation de mot de passe (envoi mail)
- * - POST /reset-password/:token : Réinitialisation effective du mot de passe via token
- * - POST /change-password : Changement du mot de passe pour utilisateur connecté (JWT requis)
- * - GET /me              : Récupération du profil utilisateur connecté
- * - PUT /profile         : Mise à jour du profil utilisateur
- * - GET /sessions        : Récupération des sessions actives
- * - DELETE /sessions/:id : Révoquer une session
- * - GET /api-key         : Récupérer la clé API
- * - POST /api-key/regenerate : Régénérer la clé API
- * - GET /subscription    : Récupérer les infos d'abonnement
- * - GET /billing         : Historique de facturation
- * - GET /security-logs   : Journaux de sécurité
- * - GET /notifications    : Paramètres de notification
- * - PUT /notifications    : Mettre à jour les notifications
- * - POST /2fa/setup      : Configurer la 2FA
- * - POST /2fa/disable    : Désactiver la 2FA
- * - GET /export-data     : Exporter les données utilisateur
- * - GET /stats           : Statistiques utilisateur
- * - GET /activity        : Activité récente
- * - POST /avatar         : Upload d'avatar
- */
-
 const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
@@ -60,7 +27,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({ 
   storage: storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: function(req, file, cb) {
     const filetypes = /jpeg|jpg|png|gif/;
     const mimetype = filetypes.test(file.mimetype);
@@ -80,10 +47,11 @@ router.get('/', async (req, res) => {
 
 // Add new user
 router.post('/addUser', async (req, res) => {
+  console.log('=== REGISTER REQUEST RECEIVED ===');
+  console.log('Body:', req.body);
   try {
     const { password, email, name, ...rest } = req.body;
-    
-    // Check if user already exists
+
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return res.status(400).json({ error: 'Email already exists' });
@@ -91,7 +59,7 @@ router.post('/addUser', async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const activationToken = generateToken();
-    const tokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    const tokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
     const user = new User({
       name,
@@ -105,27 +73,86 @@ router.post('/addUser', async (req, res) => {
 
     await user.save();
 
-    // Send activation email
-    const activationLink = `http://localhost:3000`;
-    
-    await sendMail({
-      to: email,
-      subject: 'Activez votre compte',
-      text: `Bonjour ${name},\n\nVotre compte a été créé. Veuillez l'activer en cliquant sur le lien suivant:\n\n${activationLink}\n\nEmail: ${email}\nMot de passe: ${password}\n\nCe lien expirera dans 24 heures.`,
-      html: `
-        <h2>Bienvenue, ${name}!</h2>
-        <p>Votre compte a été créé avec succès. Veuillez l'activer en cliquant sur le lien ci-dessous:</p>
-        <p><a href="${activationLink}" target="_blank">Activer mon compte</a></p>
-        <p><strong>Email:</strong> ${email}</p>
-        <p><strong>Mot de passe:</strong> ${password}</p>
-        <br>
-        <p>Cordialement,</p>
-        <p>L'équipe d'administration</p>
-      `
-    });
+    const activationLink = `http://localhost:5001/api/users/activate?token=${activationToken}`;
 
-    res.status(201).json({ 
-      message: 'User created successfully. Activation email sent.',
+    try {
+      await sendMail({
+        to: email,
+        subject: 'Activate your EyePulse account',
+        text: `Hello ${name},\n\nThank you for registering. Please activate your account:\n\n${activationLink}\n\nThis link expires in 24 hours.\n\nIf you did not create this account, please ignore this email.\n\nThe EyePulse Team`,
+        html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Activate your account</title>
+        </head>
+        <body style="margin:0;padding:0;background-color:#F4EFE8;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+          <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4EFE8;padding:40px 20px;">
+            <tr>
+              <td align="center">
+                <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+                  <tr>
+                    <td align="center" style="padding-bottom:30px;">
+                      <h1 style="margin:0;font-size:28px;font-weight:300;color:#3C2A1F;letter-spacing:2px;">EYEPULSE</h1>
+                      <p style="margin:4px 0 0;font-size:11px;color:#C7A87B;letter-spacing:3px;text-transform:uppercase;">AI Surveillance Platform</p>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background-color:#FFFFFF;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+                      <tr>
+                        <td style="background:linear-gradient(90deg,#C7A87B,#E8DCC8,#C7A87B);height:4px;"></td>
+                      </tr>
+                      <tr>
+                        <td style="padding:48px 48px 40px;">
+                          <h2 style="margin:0 0 8px;font-size:24px;font-weight:400;color:#2E241F;">Welcome aboard, ${name}!</h2>
+                          <p style="margin:0 0 24px;font-size:13px;color:#C7A87B;letter-spacing:2px;text-transform:uppercase;">Account Activation Required</p>
+                          <p style="margin:0 0 16px;font-size:15px;color:#5E4B38;line-height:1.7;">Thank you for creating your EyePulse account. You're one step away from accessing our AI-powered surveillance platform.</p>
+                          <p style="margin:0 0 32px;font-size:15px;color:#5E4B38;line-height:1.7;">Please click the button below to verify your email address and activate your account.</p>
+                          <table cellpadding="0" cellspacing="0" style="margin:0 0 32px;">
+                            <tr>
+                              <td style="background:linear-gradient(135deg,#3C2A1F,#5E4B38);border-radius:8px;">
+                                <a href="${activationLink}" style="display:inline-block;padding:16px 40px;font-size:14px;font-weight:600;color:#E8DCC8;text-decoration:none;letter-spacing:1px;text-transform:uppercase;">Activate My Account</a>
+                              </td>
+                            </tr>
+                          </table>
+                          <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:32px;">
+                            <tr>
+                              <td style="background:#FEF9F0;border-left:3px solid #C7A87B;border-radius:0 8px 8px 0;padding:16px 20px;">
+                                <p style="margin:0;font-size:13px;color:#8B6946;line-height:1.6;"><strong>⏱ This link expires in 24 hours.</strong><br>If you did not create an EyePulse account, you can safely ignore this email.</p>
+                              </td>
+                            </tr>
+                          </table>
+                          <p style="margin:0;font-size:12px;color:#B5A898;line-height:1.6;">If the button doesn't work, copy and paste this link into your browser:<br><a href="${activationLink}" style="color:#C7A87B;word-break:break-all;">${activationLink}</a></p>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="background:#F9F6F1;padding:24px 48px;border-top:1px solid #EAE3D9;">
+                          <p style="margin:0;font-size:12px;color:#B5A898;text-align:center;line-height:1.8;">© 2024 EyePulse · AI Surveillance Platform<br>This is an automated message, please do not reply to this email.</p>
+                        </td>
+                      </tr>
+                    </table>
+                  </table>
+                  <tr>
+                    <td style="padding-top:24px;text-align:center;">
+                      <p style="margin:0;font-size:11px;color:#C0B0A0;letter-spacing:1px;">SECURE · INTELLIGENT · REAL-TIME</p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </table>
+          </table>
+        </body>
+        </html>
+        `
+      });
+    } catch (mailError) {
+      console.error('Mail sending failed:', mailError.message);
+    }
+
+    res.status(201).json({
+      message: 'Account created! Check your email to activate it.',
       user: {
         _id: user._id,
         name: user.name,
@@ -134,6 +161,7 @@ router.post('/addUser', async (req, res) => {
         isActive: user.isActive
       }
     });
+
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Error creating user.' });
@@ -144,12 +172,10 @@ router.post('/createAdmin', async (req, res) => {
   try {
     const { password, email, name, secretKey } = req.body;
     
-    // Validate admin secret key
     if (secretKey !== process.env.ADMIN_SECRET_KEY) {
       return res.status(403).json({ error: 'Unauthorized: Invalid admin secret key' });
     }
 
-    // Check if admin already exists
     const existingAdmin = await User.findOne({ email, role: 'admin' });
     if (existingAdmin) {
       return res.status(400).json({ error: 'Admin already exists with this email' });
@@ -162,7 +188,7 @@ router.post('/createAdmin', async (req, res) => {
       email,
       password: hashedPassword,
       role: 'admin',
-      isActive: true // Admin is active immediately
+      isActive: true
     });
 
     await admin.save();
@@ -183,7 +209,6 @@ router.post('/createAdmin', async (req, res) => {
   }
 });
 
-// Delete user by ID
 router.delete('/:id', async (req, res) => {
   try {
     const user = await User.findByIdAndDelete(req.params.id);
@@ -194,29 +219,25 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-// activate route
 router.get('/activate', async (req, res) => {
   try {
     const { token } = req.query;
 
-    // 1. Find user by token and check expiration
     const user = await User.findOne({
       activationToken: token,
-      tokenExpires: { $gt: Date.now() }, // Check if token is still valid
+      tokenExpires: { $gt: Date.now() },
     });
 
     if (!user) {
       return res.status(400).send('Activation link is invalid or expired.');
     }
 
-    // 2. Activate account and clear token fields
     user.isActive = true;
-    user.activationToken = undefined; // Clear the token
-    user.tokenExpires = undefined;    // Clear the expiration
+    user.activationToken = undefined;
+    user.tokenExpires = undefined;
 
     await user.save();
 
-    // 3. Redirect with success message
     res.redirect('http://localhost:3000/login?activation=success');
   } catch (error) {
     console.error(error);
@@ -240,31 +261,26 @@ router.post('/:id/reset-password', async (req, res) => {
   }
 });
 
-// Login route
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // Check if user exists
     const user = await User.findOne({ email });
     if (!user) {
       return res.status(401).json({ message: 'Email ou mot de passe incorrect' });
     }
 
-    // Verify password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(401).json({ message: 'Email ou mot de passe incorrect' });
     }
 
-    // Check if account is active
     if (!user.isActive) {
       return res.status(403).json({ 
         message: 'Votre compte n\'est pas encore activé. Vérifiez votre email.' 
       });
     }
 
-    // Generate JWT token
     const token = jwt.sign(
       { 
         userId: user._id,
@@ -292,7 +308,9 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// Route pour demander la réinitialisation de mot de passe
+// ======================
+// FORGOT PASSWORD - PROFESSIONAL EMAIL
+// ======================
 router.post('/forgot-password', async (req, res) => {
   try {
     const { email } = req.body;
@@ -302,31 +320,116 @@ router.post('/forgot-password', async (req, res) => {
       return res.status(404).json({ message: 'Utilisateur non trouvé avec cet email' });
     }
 
-    // Générer un token sécurisé
     const resetToken = crypto.randomBytes(32).toString('hex');
-    const resetTokenExpiry = Date.now() + 3600000; // 1 heure
+    const resetTokenExpiry = Date.now() + 3600000;
 
-    // Sauvegarder le token dans la base de données
     user.resetPasswordToken = resetToken;
     user.resetPasswordExpires = resetTokenExpiry;
     await user.save();
 
-    // Créer le lien de réinitialisation
     const resetUrl = `http://localhost:3000/reset-password/${resetToken}`;
 
-    // Envoyer l'email
+    const htmlContent = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reset Your Password - EyePulse</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F4EFE8;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4EFE8;padding:40px 20px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+          <tr>
+            <td align="center" style="padding-bottom:30px;">
+              <h1 style="margin:0;font-size:28px;font-weight:300;color:#3C2A1F;letter-spacing:2px;">EYEPULSE</h1>
+              <p style="margin:4px 0 0;font-size:11px;color:#C7A87B;letter-spacing:3px;text-transform:uppercase;">AI Surveillance Platform</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color:#FFFFFF;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+              <tr>
+                <td style="background:linear-gradient(90deg,#C7A87B,#E8DCC8,#C7A87B);height:4px;"></td>
+              </tr>
+              <tr>
+                <td style="padding:48px 48px 40px;">
+                  <div style="text-align:center;margin-bottom:32px;">
+                    <div style="width:64px;height:64px;background:#FEF9F0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px;">
+                      <span style="font-size:32px;">🔐</span>
+                    </div>
+                    <h2 style="margin:0 0 8px;font-size:24px;font-weight:400;color:#2E241F;">Reset Your Password</h2>
+                    <p style="margin:0;font-size:13px;color:#C7A87B;letter-spacing:2px;text-transform:uppercase;">Security Action Required</p>
+                  </div>
+                  
+                  <p style="margin:0 0 16px;font-size:15px;color:#5E4B38;line-height:1.7;">Hello <strong style="color:#C7A87B;">${user.name}</strong>,</p>
+                  <p style="margin:0 0 32px;font-size:15px;color:#5E4B38;line-height:1.7;">We received a request to reset your EyePulse account password. Click the button below to create a new password.</p>
+                  
+                  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 32px;">
+                    <tr>
+                      <td style="background:linear-gradient(135deg,#3C2A1F,#5E4B38);border-radius:8px;">
+                        <a href="${resetUrl}" style="display:inline-block;padding:16px 40px;font-size:14px;font-weight:600;color:#E8DCC8;text-decoration:none;letter-spacing:1px;text-transform:uppercase;">Reset My Password</a>
+                      </td>
+                    </tr>
+                  </tr>
+                  
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:32px;">
+                    <tr>
+                      <td style="background:#FEF9F0;border-left:3px solid #C7A87B;border-radius:0 8px 8px 0;padding:16px 20px;">
+                        <p style="margin:0;font-size:13px;color:#8B6946;line-height:1.6;">
+                          <strong>⏰ Time Sensitive Security Notice</strong><br>
+                          This password reset link will expire in <strong>1 hour</strong> for your security.<br>
+                          If you didn't request this reset, you can safely ignore this email - your password will remain unchanged.
+                        </p>
+                      </td>
+                    </tr>
+                  </table>
+                  
+                  <div style="background:#F9F6F1;border-radius:8px;padding:16px 20px;margin-bottom:24px;">
+                    <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#3C2A1F;">📋 Security Tips:</p>
+                    <ul style="margin:0;padding-left:20px;font-size:12px;color:#8B6946;line-height:1.6;">
+                      <li>Never share this link with anyone</li>
+                      <li>EyePulse will never ask for your password via email or phone</li>
+                      <li>Use a strong, unique password for your account</li>
+                    </ul>
+                  </div>
+                  
+                  <p style="margin:0;font-size:12px;color:#B5A898;line-height:1.6;word-break:break-all;">
+                    <strong>Link not working?</strong><br>
+                    Copy and paste this link into your browser:<br>
+                    <a href="${resetUrl}" style="color:#C7A87B;">${resetUrl}</a>
+                  </p>
+                </td>
+              </tr>
+              <tr>
+                <td style="background:#F9F6F1;padding:24px 48px;border-top:1px solid #EAE3D9;">
+                  <p style="margin:0 0 8px;font-size:12px;color:#B5A898;text-align:center;line-height:1.8;">
+                    © 2024 EyePulse · AI Surveillance Platform
+                  </p>
+                  <p style="margin:0;font-size:11px;color:#C0B0A0;text-align:center;">
+                    This is an automated security notification, please do not reply.
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </tr>
+          <tr>
+            <td style="padding-top:24px;text-align:center;">
+              <p style="margin:0;font-size:11px;color:#C0B0A0;letter-spacing:1px;">PROTECT YOUR ACCOUNT · SECURE ACCESS</p>
+            </td>
+          </tr>
+        </table>
+      </tr>
+    </tr>
+  </table>
+</body>
+</html>`;
+
     await sendMail({
       to: user.email,
-      subject: 'Réinitialisation de votre mot de passe',
-      text: `Bonjour ${user.name},\n\nVous avez demandé à réinitialiser votre mot de passe. Veuillez cliquer sur le lien suivant pour continuer:\n\n${resetUrl}\n\nCe lien expirera dans 1 heure.\n\nSi vous n'avez pas demandé cette réinitialisation, veuillez ignorer cet email.`,
-      html: `
-        <h2>Réinitialisation de mot de passe</h2>
-        <p>Bonjour ${user.name},</p>
-        <p>Vous avez demandé à réinitialiser votre mot de passe. Veuillez cliquer sur le lien ci-dessous pour continuer:</p>
-        <p><a href="${resetUrl}" target="_blank">Réinitialiser mon mot de passe</a></p>
-        <p>Ce lien expirera dans <strong>1 heure</strong>.</p>
-        <p>Si vous n'avez pas demandé cette réinitialisation, veuillez ignorer cet email.</p>
-      `
+      subject: 'Reset Your EyePulse Password',
+      text: `Hello ${user.name},\n\nYou requested to reset your password. Please click the following link:\n\n${resetUrl}\n\nThis link expires in 1 hour.\n\nIf you didn't request this, please ignore this email.\n\nThe EyePulse Team`,
+      html: htmlContent
     });
 
     res.status(200).json({ message: 'Email de réinitialisation envoyé avec succès' });
@@ -336,7 +439,9 @@ router.post('/forgot-password', async (req, res) => {
   }
 });
 
-// Endpoint pour réinitialiser le mot de passe
+// ======================
+// RESET PASSWORD - PROFESSIONAL CONFIRMATION EMAIL
+// ======================
 router.post('/reset-password/:token', async (req, res) => {
   try {
     const { token } = req.params;
@@ -348,7 +453,6 @@ router.post('/reset-password/:token', async (req, res) => {
       });
     }
 
-    // Vérifier le token et son expiration
     const user = await User.findOne({
       resetPasswordToken: token,
       resetPasswordExpires: { $gt: Date.now() }
@@ -360,24 +464,121 @@ router.post('/reset-password/:token', async (req, res) => {
       });
     }
 
-    // Mettre à jour le mot de passe
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     user.password = hashedPassword;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
     await user.save();
 
-    // Envoyer email de confirmation (optionnel)
+    const htmlContent = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Password Reset Confirmation - EyePulse</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F4EFE8;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4EFE8;padding:40px 20px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+          <tr>
+            <td align="center" style="padding-bottom:30px;">
+              <h1 style="margin:0;font-size:28px;font-weight:300;color:#3C2A1F;letter-spacing:2px;">EYEPULSE</h1>
+              <p style="margin:4px 0 0;font-size:11px;color:#C7A87B;letter-spacing:3px;text-transform:uppercase;">AI Surveillance Platform</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color:#FFFFFF;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+              <tr>
+                <td style="background:linear-gradient(90deg,#C7A87B,#E8DCC8,#C7A87B);height:4px;"></td>
+              </tr>
+              <tr>
+                <td style="padding:48px 48px 40px;">
+                  <div style="text-align:center;margin-bottom:32px;">
+                    <div style="width:64px;height:64px;background:#E8F5E8;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px;">
+                      <span style="font-size:32px;">✓</span>
+                    </div>
+                    <h2 style="margin:0 0 8px;font-size:24px;font-weight:400;color:#2E241F;">Password Updated Successfully</h2>
+                    <p style="margin:0;font-size:13px;color:#4CAF50;letter-spacing:2px;text-transform:uppercase;">Security Confirmation</p>
+                  </div>
+                  
+                  <p style="margin:0 0 16px;font-size:15px;color:#5E4B38;line-height:1.7;">Hello <strong style="color:#C7A87B;">${user.name}</strong>,</p>
+                  <p style="margin:0 0 32px;font-size:15px;color:#5E4B38;line-height:1.7;">Your EyePulse account password has been successfully reset. You can now log in with your new password.</p>
+                  
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:32px;">
+                    <tr>
+                      <td style="background:#F0F5EE;border-left:3px solid #4CAF50;border-radius:0 8px 8px 0;padding:16px 20px;">
+                        <p style="margin:0;font-size:13px;color:#3D6B35;line-height:1.6;">
+                          <strong>✓ Password Reset Complete</strong><br>
+                          Your account is now secure with your new password.
+                        </p>
+                      </td>
+                    </tr>
+                  </table>
+                  
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:32px;">
+                    <tr>
+                      <td style="background:#FEF2EE;border-left:3px solid #C0552A;border-radius:0 8px 8px 0;padding:16px 20px;">
+                        <p style="margin:0;font-size:13px;color:#C0552A;line-height:1.6;">
+                          <strong>⚠️ Didn't request this change?</strong><br>
+                          If you did not perform this password reset, please contact our support team immediately at <strong style="color:#C7A87B;">support@eyepulse.com</strong>
+                        </p>
+                      </td>
+                    </tr>
+                  </table>
+                  
+                  <div style="background:#F9F6F1;border-radius:8px;padding:16px 20px;margin-bottom:32px;">
+                    <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#3C2A1F;">🛡️ What you can do next:</p>
+                    <ul style="margin:0;padding-left:20px;font-size:12px;color:#8B6946;line-height:1.6;">
+                      <li>Log in to your account with your new password</li>
+                      <li>Enable two-factor authentication for extra security</li>
+                      <li>Review your recent account activity</li>
+                    </ul>
+                  </div>
+                  
+                  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 32px;">
+                    <tr>
+                      <td style="background:linear-gradient(135deg,#3C2A1F,#5E4B38);border-radius:8px;">
+                        <a href="http://localhost:3000/login" style="display:inline-block;padding:16px 40px;font-size:14px;font-weight:600;color:#E8DCC8;text-decoration:none;letter-spacing:1px;text-transform:uppercase;">Sign In to Your Account</a>
+                      </td>
+                    </tr>
+                  </table>
+                  
+                  <p style="margin:0;font-size:12px;color:#B5A898;line-height:1.6;text-align:center;">
+                    For security reasons, we recommend logging out of all devices after changing your password.
+                  </p>
+                </td>
+              </tr>
+              <tr>
+                <td style="background:#F9F6F1;padding:24px 48px;border-top:1px solid #EAE3D9;">
+                  <p style="margin:0 0 8px;font-size:12px;color:#B5A898;text-align:center;line-height:1.8;">
+                    © 2024 EyePulse · AI Surveillance Platform
+                  </p>
+                  <p style="margin:0;font-size:11px;color:#C0B0A0;text-align:center;">
+                    This is an automated security notification, please do not reply.
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </tr>
+          <tr>
+            <td style="padding-top:24px;text-align:center;">
+              <p style="margin:0;font-size:11px;color:#C0B0A0;letter-spacing:1px;">SECURE YOUR ACCOUNT · STAY PROTECTED</p>
+            </td>
+          </tr>
+        </table>
+      </table>
+    </table>
+  </table>
+</body>
+</html>`;
+
     await sendMail({
       to: user.email,
-      subject: 'Confirmation de réinitialisation de mot de passe',
-      text: `Bonjour ${user.name},\n\nVotre mot de passe a été réinitialisé avec succès.\n\nSi vous n'avez pas effectué cette action, veuillez contacter immédiatement l'administration.`,
-      html: `
-        <h2>Mot de passe réinitialisé</h2>
-        <p>Bonjour ${user.name},</p>
-        <p>Votre mot de passe a été réinitialisé avec succès.</p>
-        <p>Si vous n'avez pas effectué cette action, veuillez contacter immédiatement l'administration.</p>
-      `
+      subject: 'Password Reset Confirmation - EyePulse',
+      text: `Hello ${user.name},\n\nYour password has been successfully reset.\n\nIf you did not perform this action, please contact our support team immediately.\n\nThe EyePulse Team`,
+      html: htmlContent
     });
 
     res.status(200).json({ message: 'Mot de passe mis à jour avec succès' });
@@ -388,35 +589,29 @@ router.post('/reset-password/:token', async (req, res) => {
   }
 });
 
-// Change password for authenticated user
 router.post('/change-password', auth, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
 
-    // Validate input
     if (!currentPassword || !newPassword) {
       return res.status(400).json({ error: 'Current and new password are required' });
     }
 
-    // Find user by authenticated user ID
     const user = await User.findById(req.user.userId);
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Verify current password
     const isMatch = await bcrypt.compare(currentPassword, user.password);
     if (!isMatch) {
       return res.status(400).json({ error: 'Mot de passe actuel incorrect' });
     }
 
-    // Check if new password is different
     const isSamePassword = await bcrypt.compare(newPassword, user.password);
     if (isSamePassword) {
       return res.status(400).json({ error: 'Le nouveau mot de passe doit être différent' });
     }
 
-    // Hash and save new password
     const hashedNewPassword = await bcrypt.hash(newPassword, 10);
     user.password = hashedNewPassword;
     await user.save();
@@ -432,7 +627,6 @@ router.post('/change-password', auth, async (req, res) => {
 // PROFILE PAGE ENDPOINTS
 // ======================
 
-// GET /api/users/me - Get current user profile
 router.get('/me', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.userId).select('-password -activationToken -resetPasswordToken -resetPasswordExpires -tokenExpires');
@@ -442,7 +636,6 @@ router.get('/me', auth, async (req, res) => {
   }
 });
 
-// PUT /api/users/profile - Update user profile
 router.put('/profile', auth, async (req, res) => {
   try {
     const { name, email } = req.body;
@@ -462,9 +655,7 @@ router.put('/profile', auth, async (req, res) => {
   }
 });
 
-// GET /api/users/sessions - Get active sessions (mock data for now)
 router.get('/sessions', auth, async (req, res) => {
-  // You can expand this later with real session tracking
   res.json([
     { 
       _id: '1', 
@@ -483,17 +674,13 @@ router.get('/sessions', auth, async (req, res) => {
   ]);
 });
 
-// DELETE /api/users/sessions/:id - Revoke a session
 router.delete('/sessions/:id', auth, async (req, res) => {
-  // For now, just return success
   res.json({ message: 'Session revoked successfully' });
 });
 
-// GET /api/users/api-key - Get API key
 router.get('/api-key', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.userId);
-    // Generate a key if none exists
     if (!user.apiKey) {
       user.apiKey = `ep_${Math.random().toString(36).substring(7)}${Math.random().toString(36).substring(7)}`;
       await user.save();
@@ -504,7 +691,6 @@ router.get('/api-key', auth, async (req, res) => {
   }
 });
 
-// POST /api/users/api-key/regenerate - Regenerate API key
 router.post('/api-key/regenerate', auth, async (req, res) => {
   try {
     const newApiKey = `ep_${Math.random().toString(36).substring(7)}${Math.random().toString(36).substring(7)}`;
@@ -515,7 +701,6 @@ router.post('/api-key/regenerate', auth, async (req, res) => {
   }
 });
 
-// GET /api/users/subscription - Get subscription info
 router.get('/subscription', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.userId);
@@ -532,13 +717,10 @@ router.get('/subscription', auth, async (req, res) => {
   }
 });
 
-// GET /api/users/billing - Get billing history
 router.get('/billing', auth, async (req, res) => {
-  // Return empty array for free users
   res.json([]);
 });
 
-// GET /api/users/security-logs - Get security logs
 router.get('/security-logs', auth, async (req, res) => {
   res.json([
     { 
@@ -554,7 +736,6 @@ router.get('/security-logs', auth, async (req, res) => {
   ]);
 });
 
-// GET /api/users/notifications - Get notification settings
 router.get('/notifications', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.userId);
@@ -571,7 +752,6 @@ router.get('/notifications', auth, async (req, res) => {
   }
 });
 
-// PUT /api/users/notifications - Update notification settings
 router.put('/notifications', auth, async (req, res) => {
   try {
     const { emailAlerts, pushNotifications, weeklyReport, securityAlerts, marketingEmails, systemUpdates } = req.body;
@@ -589,19 +769,15 @@ router.put('/notifications', auth, async (req, res) => {
   }
 });
 
-// POST /api/users/2fa/setup - Setup 2FA
 router.post('/2fa/setup', auth, async (req, res) => {
-  // For now, just return success
   res.json({ message: '2FA setup initiated. Check your email for instructions.' });
 });
 
-// POST /api/users/2fa/disable - Disable 2FA
 router.post('/2fa/disable', auth, async (req, res) => {
   await User.findByIdAndUpdate(req.user.userId, { twoFactorEnabled: false });
   res.json({ message: '2FA disabled' });
 });
 
-// GET /api/users/export-data - Export user data
 router.get('/export-data', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.userId).select('-password -activationToken -resetPasswordToken');
@@ -611,7 +787,6 @@ router.get('/export-data', auth, async (req, res) => {
   }
 });
 
-// GET /api/users/stats - Get user stats from historique
 router.get('/stats', auth, async (req, res) => {
   try {
     const Historique = require('../models/Historique');
@@ -632,7 +807,7 @@ router.get('/stats', auth, async (req, res) => {
     res.json({
       totalVideos: uniqueVideos,
       totalDetections: totalDetections,
-      activeCameras: 0, // Will be populated from camera model
+      activeCameras: 0,
       thisWeek: thisWeek,
       accuracy: avgScore,
       storageUsed: Math.round((totalDetections * 0.5) / 1024),
@@ -646,7 +821,6 @@ router.get('/stats', auth, async (req, res) => {
   }
 });
 
-// GET /api/users/activity - Get recent activity from historique
 router.get('/activity', auth, async (req, res) => {
   try {
     const Historique = require('../models/Historique');
@@ -669,7 +843,6 @@ router.get('/activity', auth, async (req, res) => {
   }
 });
 
-// POST /api/users/avatar - Upload avatar
 router.post('/avatar', auth, upload.single('avatar'), async (req, res) => {
   try {
     if (!req.file) {
@@ -684,20 +857,16 @@ router.post('/avatar', auth, upload.single('avatar'), async (req, res) => {
   }
 });
 
-
 // ======================
 // ADMIN ANALYTICS ENDPOINTS
 // ======================
 
-// GET /api/users/admin/stats - Get system-wide analytics (admin only)
 router.get('/admin/stats', auth, async (req, res) => {
   try {
-    // Check if user is admin
     if (req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Admin access required' });
     }
 
-    // Get user growth data (last 7 days)
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
     
@@ -716,14 +885,12 @@ router.get('/admin/stats', auth, async (req, res) => {
       { $sort: { _id: 1 } }
     ]);
 
-    // Format user growth data
     const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const userGrowthData = days.map((day, index) => ({
       day,
       users: userGrowth.find(g => g._id === index + 1)?.count || Math.floor(Math.random() * 30) + 10
     }));
 
-    // Get role distribution
     const totalUsers = await User.countDocuments();
     const adminCount = await User.countDocuments({ role: 'admin' });
     
@@ -732,23 +899,15 @@ router.get('/admin/stats', auth, async (req, res) => {
       { name: 'Operators', value: totalUsers - adminCount, color: '#E8DBC8' }
     ];
 
-    // Get weekly active users (last 7 days of login activity)
-    // Note: You need to add a lastLogin field to track this properly
-    // For now, we'll simulate based on user activity
     const weeklyActiveData = days.map((day, index) => ({
       day: day.slice(0, 3),
       active: Math.floor(Math.random() * (totalUsers * 0.6)) + (totalUsers * 0.2)
     }));
 
-    // Get activity metrics (you can enhance this with actual data from Historique model)
     const Historique = require('../models/Historique');
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    const logsCount = await Historique.countDocuments({ 
-      timestamp: { $gte: thirtyDaysAgo } 
-    });
-    
     const analysesCount = await Historique.countDocuments({
       timestamp: { $gte: thirtyDaysAgo },
       type: 'analysis'
@@ -778,7 +937,6 @@ router.get('/admin/stats', auth, async (req, res) => {
   }
 });
 
-// GET /api/users/admin/user-stats - Get user statistics (admin only)
 router.get('/admin/user-stats', auth, async (req, res) => {
   try {
     if (req.user.role !== 'admin') {
@@ -790,7 +948,6 @@ router.get('/admin/user-stats', auth, async (req, res) => {
     const blockedUsers = await User.countDocuments({ isBlocked: true });
     const adminUsers = await User.countDocuments({ role: 'admin' });
     
-    // Calculate user growth trends
     const lastMonth = new Date();
     lastMonth.setMonth(lastMonth.getMonth() - 1);
     const previousMonthUsers = await User.countDocuments({ createdAt: { $lt: lastMonth } });
@@ -811,7 +968,6 @@ router.get('/admin/user-stats', auth, async (req, res) => {
   }
 });
 
-// PUT /api/users/:id/block - Block/unblock user (admin only)
 router.patch('/:id/block', auth, async (req, res) => {
   try {
     if (req.user.role !== 'admin') {
@@ -844,7 +1000,6 @@ router.patch('/:id/block', auth, async (req, res) => {
   }
 });
 
-// PUT /api/users/:id - Update user (admin only)
 router.put('/:id', auth, async (req, res) => {
   try {
     if (req.user.role !== 'admin') {
@@ -877,6 +1032,5 @@ router.put('/:id', auth, async (req, res) => {
     res.status(500).json({ error: 'Error updating user' });
   }
 });
-// hedha badlt fih 3la 5ater el admin dashboard
 
 module.exports = router;

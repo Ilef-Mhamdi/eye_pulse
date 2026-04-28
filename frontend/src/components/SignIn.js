@@ -265,10 +265,10 @@ const DotsRow = styled.div`
 `;
 
 const Dot = styled.button`
-  width: ${p => (p.active ? '20px' : '6px')};
+  width: ${p => (p.$active ? '20px' : '6px')};
   height: 6px;
   border-radius: 3px;
-  background: ${p => (p.active ? '#C7A87B' : 'rgba(255,255,255,0.35)')};
+  background: ${p => (p.$active ? '#C7A87B' : 'rgba(255,255,255,0.35)')};
   border: none;
   cursor: pointer;
   padding: 0;
@@ -703,6 +703,45 @@ const SignIn = () => {
     }
   }, [searchParams]);
 
+  // Handle OAuth callback
+  // Handle OAuth callback
+  useEffect(() => {
+    const oauthToken = searchParams.get('oauth_token');
+    const oauthProvider = searchParams.get('oauth_provider');
+    const oauthError = searchParams.get('oauth_error');
+    const errorMsg = searchParams.get('error');
+    const success = searchParams.get('success');
+    
+    console.log('OAuth callback params:', { oauthToken, oauthProvider, oauthError, errorMsg, success });
+    
+    if (oauthError || errorMsg) {
+      const errorText = errorMsg ? `Error: ${errorMsg}` : 'Sign in failed';
+      setBanner({ 
+        text: `${oauthProvider ? oauthProvider.charAt(0).toUpperCase() + oauthProvider.slice(1) : 'OAuth'} sign in failed. ${errorText}. Please try again.`, 
+        type: 'error' 
+      });
+      // Clean URL
+      window.history.replaceState({}, '', window.location.pathname);
+      return;
+    }
+    
+    if (oauthToken) {
+      console.log('✅ Got OAuth token, storing and redirecting');
+      // Store the token
+      localStorage.setItem('authToken', oauthToken);
+      setBanner({ 
+        text: `Successfully signed in with ${oauthProvider?.charAt(0).toUpperCase() + oauthProvider?.slice(1)}! Redirecting...`, 
+        type: 'success' 
+      });
+      // Redirect to dashboard after short delay
+      setTimeout(() => {
+        navigate('/processing');
+      }, 1500);
+      // Clean URL
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [searchParams, navigate]);
+
   useEffect(() => {
     if (activationStatus === 'success')
       setBanner({ text: 'Account activated. You can now sign in.', type: 'success' });
@@ -754,11 +793,16 @@ const SignIn = () => {
 
   const handleSocial = (provider) => {
     setSocialLoading(provider);
-    setTimeout(() => {
-      setSocialLoading(null);
-      setBanner({ type: 'success', text: `${provider} OAuth flow would redirect here.` });
-      setTimeout(() => setBanner(null), 3000);
-    }, 800);
+    
+    // Define OAuth endpoints
+    const oauthUrls = {
+      Google: 'http://localhost:5001/api/oauth/google',
+      GitHub: 'http://localhost:5001/api/oauth/github',
+      Microsoft: 'http://localhost:5001/api/oauth/microsoft'
+    };
+    
+    // Redirect to backend OAuth endpoint
+    window.location.href = oauthUrls[provider];
   };
 
   return (
@@ -798,7 +842,7 @@ const SignIn = () => {
 
             <DotsRow>
               {slides.map((_, i) => (
-                <Dot key={i} active={slide === i} onClick={() => setSlide(i)} />
+                <Dot key={i} $active={slide === i} onClick={() => setSlide(i)} />
               ))}
             </DotsRow>
           </CarouselPanel>

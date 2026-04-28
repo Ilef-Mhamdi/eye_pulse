@@ -1,71 +1,79 @@
-
-
-/**
- * app.js – Serveur Express principal avec connexion MongoDB
- * 
- * Ce fichier initialise le serveur Express, configure les middlewares,
- * connecte à MongoDB avec Mongoose, et lie les routes pour utilisateurs et historique.
- */
-
-
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const passport = require('passport');
 const cameraRoutes = require('./routes/cameraRoutes');
 
 require('dotenv').config();
 
-const userRoutes = require('./routes/userRoutes');
-const historiqueRoutes = require('./routes/historiqueRoutes'); // Fixed case sensitivity
+console.log('🔧 STEP 1: Loading routes...');
 
+const userRoutes = require('./routes/userRoutes');
+const historiqueRoutes = require('./routes/historiqueRoutes');
+console.log('🔧 STEP 2: Loading OAuth routes...');
+const oauthRoutes = require('./routes/oauthRoutes');
+const setupPassport = require('./config/passport');
+
+console.log('🔧 STEP 3: Creating Express app...');
 const app = express();
-app.use(cors());
+
+// CORS configuration
+app.use(cors({
+  origin: ['http://localhost:3000', 'http://localhost:3001'],
+  credentials: true
+}));
+
 app.use(express.json());
 
-// Enhanced MongoDB connection
+// Initialize Passport for OAuth
+console.log('🔧 STEP 4: Initializing Passport...');
+app.use(passport.initialize());
+setupPassport();
+
+// MongoDB connection - DON'T EXIT ON ERROR
+console.log('🔧 STEP 5: Connecting to MongoDB...');
 mongoose
-  .connect(process.env.MONGO_URI, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true
-  })
+  .connect(process.env.MONGO_URI)
   .then(() => {
-    console.log('MongoDB connected successfully');
-    
-    // Verify Historique collection exists or create it
-    const db = mongoose.connection.db;
-    db.listCollections({name: 'historiques'}).next((err, collinfo) => {
-      if (!collinfo) {
-        console.log('Historique collection does not exist - it will be created on first insert');
-      } else {
-        console.log('Historique collection exists');
-      }
-    });
+    console.log('✅ MongoDB connected successfully');
   })
   .catch((err) => {
-    console.error('MongoDB connection error:', err);
-    process.exit(1);
+    console.error('❌ MongoDB connection error:', err.message);
+    console.log('⚠️ Continuing without MongoDB - OAuth will still work for testing');
+    // DO NOT exit the process - let the server run anyway
   });
 
-// Connection events
-mongoose.connection.on('connected', () => {
-  console.log('Mongoose connected to DB');
-});
-
-mongoose.connection.on('error', (err) => {
-  console.error('Mongoose connection error:', err);
-});
-
-mongoose.connection.on('disconnected', () => {
-  console.log('Mongoose disconnected');
-});
-
+// Routes - REGISTER THEM BEFORE MongoDB connects
+console.log('🔧 STEP 6: Registering routes...');
+app.use('/api/oauth', oauthRoutes);
+console.log('   ✅ /api/oauth routes registered');
 app.use('/api/users', userRoutes);
 app.use('/api/historique', historiqueRoutes);
-// app.use('/api/user/role', userRoutes)
 app.use('/api/cameras', cameraRoutes);
 app.use('/uploads', express.static('uploads'));
 
+// Simple test routes (before any middleware that might fail)
+app.get('/api/simple-test', (req, res) => {
+  console.log('✅ Simple test route was called!');
+  res.json({ message: 'Server is reachable!', timestamp: new Date().toISOString() });
+});
 
+app.get('/api/oauth/test-direct', (req, res) => {
+  console.log('✅ Direct OAuth test route was called!');
+  res.json({ message: 'Direct test works!', routes: ['/api/oauth/test', '/api/oauth/google'] });
+});
+
+console.log('🔧 STEP 7: Starting server...');
 const PORT = process.env.PORT || 5001;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+const server = app.listen(PORT, () => {
+  console.log(`\n✅ Server running on port ${PORT}`);
+  console.log(`📡 Simple test: http://localhost:${PORT}/api/simple-test`);
+  console.log(`🔑 Direct test: http://localhost:${PORT}/api/oauth/test-direct`);
+  console.log(`🌐 OAuth test: http://localhost:${PORT}/api/oauth/test`);
+  console.log(`🌐 Google login: http://localhost:${PORT}/api/oauth/google\n`);
+});
 
+// Keep server running even if there are errors
+server.on('error', (err) => {
+  console.error('Server error:', err);
+});

@@ -526,7 +526,7 @@ const StrengthIndicator = styled.div`
 const StrengthBar = styled.div`
   flex: 1;
   height: 2px;
-  background: ${({ active, color }) => active ? color : '#E8E0D5'};
+  background: ${({ $active, $color }) => $active ? $color : '#E8E0D5'};
   border-radius: 2px;
   transition: all 0.3s ease;
 `;
@@ -726,6 +726,36 @@ const SignUp = () => {
   const [activeModal, setActiveModal] = useState(null); // 'terms' or 'privacy'
   const navigate = useNavigate();
 
+
+    // Handle OAuth callback for signup
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const oauthToken = urlParams.get('oauth_token');
+    const oauthProvider = urlParams.get('oauth_provider');
+    const oauthError = urlParams.get('oauth_error');
+    
+    if (oauthError) {
+      setMessage({ 
+        type: 'error', 
+        text: `${oauthProvider || 'OAuth'} sign up failed. Please try again.` 
+      });
+      window.history.replaceState({}, '', window.location.pathname);
+      return;
+    }
+    
+    if (oauthToken) {
+      localStorage.setItem('authToken', oauthToken);
+      setMessage({ 
+        type: 'success', 
+        text: `Account created with ${oauthProvider}! Redirecting...` 
+      });
+      setTimeout(() => {
+        navigate('/processing');
+      }, 1500);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [navigate]);
+
   const calculatePasswordStrength = (password) => {
     let strength = 0;
     if (password.length >= 8) strength++;
@@ -781,6 +811,7 @@ const SignUp = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    console.log('=== FORM SUBMITTED ===', formData);
 
     if (!validateForm()) return;
 
@@ -824,19 +855,17 @@ const SignUp = () => {
     }
   };
 
-  // Social sign-in handlers (simulated - replace with actual OAuth)
-  const handleSocialSignUp = async (provider) => {
+  // Social sign-up handlers with real OAuth
+  const handleSocialSignUp = (provider) => {
     setSocialLoading(provider);
-    setMessage(null);
     
-    // Simulate OAuth redirect/workflow
-    setTimeout(() => {
-      setSocialLoading(null);
-      setMessage({
-        type: 'success',
-        text: `Continue with ${provider} would redirect to OAuth flow.`
-      });
-    }, 800);
+    const oauthUrls = {
+      Google: 'http://localhost:5001/api/oauth/google',
+      GitHub: 'http://localhost:5001/api/oauth/github',
+      Microsoft: 'http://localhost:5001/api/oauth/microsoft'
+    };
+    
+    window.location.href = oauthUrls[provider];
   };
 
   const getStrengthColor = () => {
@@ -1123,8 +1152,8 @@ const SignUp = () => {
                       {[...Array(4)].map((_, i) => (
                         <StrengthBar 
                           key={i} 
-                          active={i < passwordStrength}
-                          color={getStrengthColor()}
+                          $active={i < passwordStrength}
+                          $color={getStrengthColor()}
                         />
                       ))}
                     </StrengthIndicator>

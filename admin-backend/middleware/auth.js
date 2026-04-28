@@ -27,8 +27,8 @@ module.exports = async (req, res, next) => {
       return res.status(401).json({ message: 'Token invalide' });
     }
 
-    req.userId = decoded.userId; // Stockez directement l'ID
-    req.userRole = decoded.role || 'user'; // ← ADD THIS LINE (for role-based access)
+    req.user = { userId: decoded.userId, role: decoded.role || 'user' };
+
     
     next();
   } catch (error) {

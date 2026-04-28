@@ -3,10 +3,11 @@
  *
  * Ce modèle gère les informations des comptes utilisateurs, notamment :
  * - Les informations personnelles (nom, email)
- * - Les rôles d’accès (admin, user, etc.)
- * - L’état d’activation du compte
- * - Les jetons d’activation et de réinitialisation de mot de passe
+ * - Les rôles d'accès (admin, user, etc.)
+ * - L'état d'activation du compte
+ * - Les jetons d'activation et de réinitialisation de mot de passe
  * - Les paramètres de profil et préférences pour la page de profil
+ * - OAuth IDs for social login
  */
 const mongoose = require('mongoose');
 
@@ -21,6 +22,12 @@ const userSchema = new mongoose.Schema({
   tokenExpires: Date,
   resetPasswordToken: String,
   resetPasswordExpires: Date,
+  
+  // OAuth Fields
+  googleId: { type: String, sparse: true },
+  githubId: { type: String, sparse: true },
+  microsoftId: { type: String, sparse: true },
+  avatar: { type: String },
   
   // NEW FIELDS FOR PROFILE PAGE
   apiKey: {
@@ -38,9 +45,6 @@ const userSchema = new mongoose.Schema({
   twoFactorEnabled: {
     type: Boolean,
     default: false
-  },
-  avatar: {
-    type: String
   },
   // Notification settings
   emailAlerts: {
@@ -66,6 +70,10 @@ const userSchema = new mongoose.Schema({
   systemUpdates: {
     type: Boolean,
     default: true
+  },
+  isBlocked: {
+    type: Boolean,
+    default: false
   }
 }, {
   timestamps: true // Adds createdAt and updatedAt automatically
