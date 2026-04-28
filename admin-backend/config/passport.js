@@ -36,24 +36,22 @@ const setupPassport = () => {
     console.log('✅ GitHub OAuth configured');
   }
 
-  // LinkedIn Strategy (replaces Microsoft)
+  // LinkedIn Strategy - Let LinkedIn use default scopes
   if (process.env.LINKEDIN_CLIENT_ID && process.env.LINKEDIN_CLIENT_ID !== 'your_linkedin_client_id_here') {
     passport.use(new LinkedInStrategy({
       clientID: process.env.LINKEDIN_CLIENT_ID,
       clientSecret: process.env.LINKEDIN_CLIENT_SECRET,
       callbackURL: "http://localhost:5001/api/oauth/linkedin/callback",
-      scope: ['r_emailaddress', 'r_liteprofile'],
-      state: true
+      scope: null,  // Let LinkedIn use default
+      state: false
     },
     async (accessToken, refreshToken, profile, done) => {
+      console.log('📧 LinkedIn profile received');
       profile.provider = 'linkedin';
       return done(null, profile);
     }));
     console.log('✅ LinkedIn OAuth configured');
   }
-  
-  passport.serializeUser((user, done) => done(null, user));
-  passport.deserializeUser((obj, done) => done(null, obj));
 };
 
 module.exports = setupPassport;

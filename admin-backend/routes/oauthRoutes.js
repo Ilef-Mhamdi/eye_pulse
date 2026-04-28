@@ -121,10 +121,14 @@ router.get('/github/callback',
 );
 
 // ======================
-// LINKEDIN (replaces Microsoft)
+// LINKEDIN
 // ======================
 router.get('/linkedin',
-  passport.authenticate('linkedin', { state: true })
+  (req, res, next) => {
+    console.log('🌐 LinkedIn OAuth initiated');
+    next();
+  },
+  passport.authenticate('linkedin')
 );
 
 router.get('/linkedin/callback',
@@ -134,6 +138,7 @@ router.get('/linkedin/callback',
   }),
   async (req, res) => {
     try {
+      console.log('📞 LinkedIn callback received');
       const user = await findOrCreateOAuthUser(req.user, 'linkedin');
       const token = generateToken(user);
       res.redirect(`http://localhost:3000/login?oauth_token=${token}&oauth_provider=linkedin`);
