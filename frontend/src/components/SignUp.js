@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { useNavigate, Link } from 'react-router-dom';
 import logoImage from './logo_eyepulse (1).png';
