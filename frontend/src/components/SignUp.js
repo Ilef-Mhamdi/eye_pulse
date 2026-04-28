@@ -69,7 +69,6 @@ const Card = styled.div`
   animation: ${slideUp} 0.55s cubic-bezier(0.16, 1, 0.3, 1);
 `;
 
-// Left side — Video panel (EXACTLY preserved)
 const VisualSide = styled.div`
   flex: 1.1;
   position: relative;
@@ -187,7 +186,6 @@ const StatusText = styled.span`
   font-weight: 500;
 `;
 
-// Right side — Form panel (optimized height to prevent scrolling)
 const FormSide = styled.div`
   flex: 0.9;
   padding: 2rem 2.5rem;
@@ -389,7 +387,6 @@ const SubmitButton = styled.button`
   }
 `;
 
-// Divider with elegant "OR"
 const Divider = styled.div`
   display: flex;
   align-items: center;
@@ -412,7 +409,6 @@ const Divider = styled.div`
   }
 `;
 
-// Social Buttons Container
 const SocialButtons = styled.div`
   display: flex;
   gap: 12px;
@@ -531,9 +527,6 @@ const StrengthBar = styled.div`
   transition: all 0.3s ease;
 `;
 
-// ======================
-// MODAL COMPONENTS
-// ======================
 const ModalOverlay = styled.div`
   position: fixed;
   top: 0;
@@ -682,7 +675,7 @@ const LastUpdated = styled.div`
 `;
 
 // ======================
-// SVG ICONS (Real logos, no emojis)
+// SVG ICONS
 // ======================
 const GoogleIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg">
@@ -699,12 +692,9 @@ const GithubIcon = () => (
   </svg>
 );
 
-const MicrosoftIcon = () => (
+const LinkedInIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg">
-    <path d="M11.4 11.4H2.6V2.6h8.8v8.8zM2.6 21.4h8.8v-8.8H2.6v8.8zM21.4 11.4h-8.8V2.6h8.8v8.8zM21.4 21.4h-8.8v-8.8h8.8v8.8z" fill="#F25022" />
-    <path d="M21.4 21.4h-8.8v-8.8h8.8v8.8z" fill="#7FBA00" />
-    <path d="M21.4 11.4h-8.8V2.6h8.8v8.8z" fill="#00A4EF" />
-    <path d="M11.4 21.4H2.6v-8.8h8.8v8.8z" fill="#FFB900" />
+    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C0.792 0 0 0.774 0 1.729v20.542C0 23.227 0.792 24 1.771 24h20.451c0.979 0 1.771-0.773 1.771-1.729V1.729C24 0.774 23.204 0 22.225 0z" fill="#0077B5"/>
   </svg>
 );
 
@@ -723,11 +713,10 @@ const SignUp = () => {
   const [message, setMessage] = useState(null);
   const [errors, setErrors] = useState({});
   const [passwordStrength, setPasswordStrength] = useState(0);
-  const [activeModal, setActiveModal] = useState(null); // 'terms' or 'privacy'
+  const [activeModal, setActiveModal] = useState(null);
   const navigate = useNavigate();
 
-
-    // Handle OAuth callback for signup
+  // Handle OAuth callback for signup
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const oauthToken = urlParams.get('oauth_token');
@@ -811,7 +800,6 @@ const SignUp = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log('=== FORM SUBMITTED ===', formData);
 
     if (!validateForm()) return;
 
@@ -855,14 +843,13 @@ const SignUp = () => {
     }
   };
 
-  // Social sign-up handlers with real OAuth
   const handleSocialSignUp = (provider) => {
     setSocialLoading(provider);
     
     const oauthUrls = {
       Google: 'http://localhost:5001/api/oauth/google',
       GitHub: 'http://localhost:5001/api/oauth/github',
-      Microsoft: 'http://localhost:5001/api/oauth/microsoft'
+      LinkedIn: 'http://localhost:5001/api/oauth/linkedin'
     };
     
     window.location.href = oauthUrls[provider];
@@ -885,7 +872,6 @@ const SignUp = () => {
   const openModal = (type) => setActiveModal(type);
   const closeModal = () => setActiveModal(null);
 
-  // Modal content components
   const TermsModal = () => (
     <ModalOverlay onClick={closeModal}>
       <ModalContainer onClick={(e) => e.stopPropagation()}>
@@ -1062,7 +1048,6 @@ const SignUp = () => {
   return (
     <Container>
       <Card>
-        {/* Left — Video Panel (EXACTLY preserved) */}
         <VisualSide>
           <StyledVideo autoPlay loop muted playsInline>
             <source src={cameraVideo} type="video/mp4" />
@@ -1087,7 +1072,6 @@ const SignUp = () => {
           </VisualContent>
         </VisualSide>
 
-        {/* Right — Form Panel */}
         <FormSide>
           <LogoLink to="/">
             <Logo src={logoImage} alt="EyePulse" />
@@ -1187,12 +1171,10 @@ const SignUp = () => {
             </SubmitButton>
           </Form>
 
-          {/* Elegant Divider */}
           <Divider>
             <span>Or continue with</span>
           </Divider>
 
-          {/* Social Buttons with official-looking logos */}
           <SocialButtons>
             <SocialButton 
               onClick={() => handleSocialSignUp('Google')}
@@ -1209,11 +1191,11 @@ const SignUp = () => {
               <span>GitHub</span>
             </SocialButton>
             <SocialButton 
-              onClick={() => handleSocialSignUp('Microsoft')}
+              onClick={() => handleSocialSignUp('LinkedIn')}
               disabled={loading || socialLoading}
             >
-              <MicrosoftIcon />
-              <span>Microsoft</span>
+              <LinkedInIcon />
+              <span>LinkedIn</span>
             </SocialButton>
           </SocialButtons>
 
@@ -1230,7 +1212,6 @@ const SignUp = () => {
         </FormSide>
       </Card>
 
-      {/* Modals */}
       {activeModal === 'terms' && <TermsModal />}
       {activeModal === 'privacy' && <PrivacyModal />}
     </Container>

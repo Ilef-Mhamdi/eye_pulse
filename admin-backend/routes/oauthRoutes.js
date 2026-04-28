@@ -1,4 +1,4 @@
-console.log('🚀🚀🚀 OAUTH ROUTES FILE IS BEING EXECUTED! 🚀🚀🚀');
+console.log('🚀 OAuth routes loading...');
 
 const express = require('express');
 const router = express.Router();
@@ -8,25 +8,24 @@ const User = require('../models/User');
 const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 
-// Helper function to find or create user from Google profile
-const findOrCreateGoogleUser = async (profile) => {
-  console.log('🔍 Looking up user with email:', profile.emails?.[0]?.value);
+// Universal function for ANY OAuth provider
+const findOrCreateOAuthUser = async (profile, provider) => {
+  console.log(`🔍 Looking up ${provider} user:`, profile.emails?.[0]?.value);
   
   const email = profile.emails?.[0]?.value;
   if (!email) {
-    console.error('❌ No email provided by Google');
-    throw new Error('No email provided by Google');
+    console.error(`❌ No email provided by ${provider}`);
+    throw new Error(`No email provided by ${provider}`);
   }
   
-  const name = profile.displayName || 'Google User';
+  const name = profile.displayName || `${provider} User`;
+  const providerIdField = `${provider}Id`;
   
   try {
-    // Try to find existing user
     let user = await User.findOne({ email });
     
     if (!user) {
-      console.log('📝 Creating new user for:', email);
-      // Create new user
+      console.log(`📝 Creating new ${provider} user:`, email);
       const randomPassword = crypto.randomBytes(32).toString('hex');
       const hashedPassword = await bcrypt.hash(randomPassword, 10);
       
@@ -34,34 +33,33 @@ const findOrCreateGoogleUser = async (profile) => {
         name: name,
         email: email,
         password: hashedPassword,
-        isActive: true, // Auto-activate OAuth users
+        isActive: true,
         role: 'user',
-        googleId: profile.id,
+        [providerIdField]: profile.id,
         avatar: profile.photos?.[0]?.value || null
       });
       
       await user.save();
-      console.log(`✅ Created new Google user: ${email}`);
+      console.log(`✅ Created new ${provider} user: ${email}`);
     } else {
       console.log(`📖 Found existing user: ${email}`);
-      // Update Google ID if not set
-      if (!user.googleId) {
-        user.googleId = profile.id;
+      if (!user[providerIdField]) {
+        user[providerIdField] = profile.id;
         await user.save();
-        console.log(`✅ Updated user with Google ID`);
+        console.log(`✅ Updated user with ${provider} ID`);
       }
     }
     
     return user;
   } catch (error) {
-    console.error('❌ Database error:', error.message);
+    console.error(`❌ Database error:`, error.message);
     throw error;
   }
 };
 
 // Generate JWT token
 const generateToken = (user) => {
-  console.log('🔑 Generating token for user:', user.email);
+  console.log('🔑 Generating token for:', user.email);
   return jwt.sign(
     { 
       userId: user._id, 
@@ -74,45 +72,74 @@ const generateToken = (user) => {
   );
 };
 
-// Google OAuth Routes
+// ======================
+// GOOGLE
+// ======================
 router.get('/google',
-  (req, res, next) => {
-    console.log('🌐 Google OAuth initiated');
-    next();
-  },
   passport.authenticate('google', { scope: ['profile', 'email'] })
 );
 
 router.get('/google/callback',
-  (req, res, next) => {
-    console.log('📞 Google callback received at', new Date().toISOString());
-    console.log('Query params:', req.query);
-    next();
-  },
   passport.authenticate('google', { 
-    failureRedirect: 'http://localhost:3000/login?oauth_error=true&error=auth_failed',
+    failureRedirect: 'http://localhost:3000/login?oauth_error=true',
     session: false 
   }),
   async (req, res) => {
     try {
-      console.log('✅ Google authentication successful');
-      console.log('User profile:', req.user?.emails?.[0]?.value);
-      
-      if (!req.user) {
-        console.error('❌ No user data from Google');
-        return res.redirect('http://localhost:3000/login?oauth_error=true&error=no_user_data');
-      }
-      
-      const user = await findOrCreateGoogleUser(req.user);
+      const user = await findOrCreateOAuthUser(req.user, 'google');
       const token = generateToken(user);
-      
-      console.log(`🎉 Login successful! Redirecting to frontend with token`);
-      res.redirect(`http://localhost:3000/login?oauth_token=${token}&oauth_provider=google&success=true`);
-      
+      res.redirect(`http://localhost:3000/login?oauth_token=${token}&oauth_provider=google`);
     } catch (error) {
-      console.error('❌ Google OAuth error:', error.message);
-      console.error('Stack:', error.stack);
-      res.redirect(`http://localhost:3000/login?oauth_error=true&error=${encodeURIComponent(error.message)}`);
+      console.error('❌ Google error:', error.message);
+      res.redirect('http://localhost:3000/login?oauth_error=true');
+    }
+  }
+);
+
+// ======================
+// GITHUB
+// ======================
+router.get('/github',
+  passport.authenticate('github', { scope: ['user:email'] })
+);
+
+router.get('/github/callback',
+  passport.authenticate('github', { 
+    failureRedirect: 'http://localhost:3000/login?oauth_error=true',
+    session: false 
+  }),
+  async (req, res) => {
+    try {
+      const user = await findOrCreateOAuthUser(req.user, 'github');
+      const token = generateToken(user);
+      res.redirect(`http://localhost:3000/login?oauth_token=${token}&oauth_provider=github`);
+    } catch (error) {
+      console.error('❌ GitHub error:', error.message);
+      res.redirect('http://localhost:3000/login?oauth_error=true');
+    }
+  }
+);
+
+// ======================
+// LINKEDIN (replaces Microsoft)
+// ======================
+router.get('/linkedin',
+  passport.authenticate('linkedin', { state: true })
+);
+
+router.get('/linkedin/callback',
+  passport.authenticate('linkedin', { 
+    failureRedirect: 'http://localhost:3000/login?oauth_error=true',
+    session: false 
+  }),
+  async (req, res) => {
+    try {
+      const user = await findOrCreateOAuthUser(req.user, 'linkedin');
+      const token = generateToken(user);
+      res.redirect(`http://localhost:3000/login?oauth_token=${token}&oauth_provider=linkedin`);
+    } catch (error) {
+      console.error('❌ LinkedIn error:', error.message);
+      res.redirect('http://localhost:3000/login?oauth_error=true');
     }
   }
 );
@@ -120,10 +147,12 @@ router.get('/google/callback',
 // Test route
 router.get('/test', (req, res) => {
   res.json({ 
-    message: 'OAuth routes working!', 
-    googleConfigured: !!process.env.GOOGLE_CLIENT_ID,
-    mongoUri: process.env.MONGO_URI,
-    timestamp: new Date().toISOString()
+    message: 'OAuth routes working!',
+    providers: {
+      google: !!process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_ID !== 'your_google_client_id_here',
+      github: !!process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_ID !== 'your_github_client_id_here',
+      linkedin: !!process.env.LINKEDIN_CLIENT_ID && process.env.LINKEDIN_CLIENT_ID !== 'your_linkedin_client_id_here'
+    }
   });
 });
 

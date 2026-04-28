@@ -68,7 +68,6 @@ const Page = styled.div`
   position: relative;
   overflow: hidden;
 
-  /* Subtle noise texture overlay */
   &::before {
     content: '';
     position: absolute;
@@ -86,10 +85,9 @@ const Page = styled.div`
   }
 `;
 
-/* The two-panel wrapper that enforces equal height */
 const PanelWrapper = styled.div`
   display: flex;
-  align-items: stretch;      /* ← equal height key */
+  align-items: stretch;
   gap: 0;
   width: 100%;
   max-width: 1100px;
@@ -108,9 +106,6 @@ const PanelWrapper = styled.div`
   }
 `;
 
-// ======================
-// CAROUSEL PANEL (left)
-// ======================
 const CarouselPanel = styled.div`
   position: relative;
   flex: 1.1;
@@ -139,7 +134,6 @@ const Slide = styled.div`
   }
 `;
 
-/* Cinematic gradient overlay at the bottom */
 const SlideOverlay = styled.div`
   position: absolute;
   inset: 0;
@@ -153,7 +147,6 @@ const SlideOverlay = styled.div`
   z-index: 2;
 `;
 
-/* Top-left brand tag on carousel */
 const CarouselBrand = styled.div`
   position: absolute;
   top: 1.75rem;
@@ -182,7 +175,6 @@ const BrandLabel = styled.span`
   color: rgba(255,255,255,0.7);
 `;
 
-/* Corner ornaments */
 const CornerTL = styled.div`
   position: absolute;
   top: 1.25rem;
@@ -279,9 +271,6 @@ const Dot = styled.button`
   }
 `;
 
-// ======================
-// SIGN IN PANEL (right)
-// ======================
 const SignInPanel = styled.div`
   flex: 0 0 420px;
   background: #FEFCF8;
@@ -294,7 +283,6 @@ const SignInPanel = styled.div`
   animation: ${slideLeft} 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
   overflow-y: auto;
 
-  /* Subtle left border accent */
   &::before {
     content: '';
     position: absolute;
@@ -378,7 +366,6 @@ const TitleRule = styled.div`
   animation: ${lineGrow} 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.6s both;
 `;
 
-// Form elements
 const Field = styled.div`
   margin-bottom: 1.1rem;
 `;
@@ -573,7 +560,6 @@ const Banner = styled.div`
   border-left: 2.5px solid ${p => p.type === 'success' ? '#8DAA7A' : '#D09060'};
 `;
 
-// Modal
 const Overlay = styled.div`
   position: fixed;
   inset: 0;
@@ -655,12 +641,9 @@ const GithubIcon = () => (
   </svg>
 );
 
-const MicrosoftIcon = () => (
+const LinkedInIcon = () => (
   <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-    <rect x="1" y="1" width="10" height="10" fill="#F25022"/>
-    <rect x="13" y="1" width="10" height="10" fill="#7FBA00"/>
-    <rect x="1" y="13" width="10" height="10" fill="#FFB900"/>
-    <rect x="13" y="13" width="10" height="10" fill="#00A4EF"/>
+    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C0.792 0 0 0.774 0 1.729v20.542C0 23.227 0.792 24 1.771 24h20.451c0.979 0 1.771-0.773 1.771-1.729V1.729C24 0.774 23.204 0 22.225 0z" fill="#0077B5"/>
   </svg>
 );
 
@@ -704,15 +687,13 @@ const SignIn = () => {
   }, [searchParams]);
 
   // Handle OAuth callback
-  // Handle OAuth callback
   useEffect(() => {
     const oauthToken = searchParams.get('oauth_token');
     const oauthProvider = searchParams.get('oauth_provider');
     const oauthError = searchParams.get('oauth_error');
     const errorMsg = searchParams.get('error');
-    const success = searchParams.get('success');
     
-    console.log('OAuth callback params:', { oauthToken, oauthProvider, oauthError, errorMsg, success });
+    console.log('OAuth callback params:', { oauthToken, oauthProvider, oauthError, errorMsg });
     
     if (oauthError || errorMsg) {
       const errorText = errorMsg ? `Error: ${errorMsg}` : 'Sign in failed';
@@ -720,24 +701,20 @@ const SignIn = () => {
         text: `${oauthProvider ? oauthProvider.charAt(0).toUpperCase() + oauthProvider.slice(1) : 'OAuth'} sign in failed. ${errorText}. Please try again.`, 
         type: 'error' 
       });
-      // Clean URL
       window.history.replaceState({}, '', window.location.pathname);
       return;
     }
     
     if (oauthToken) {
       console.log('✅ Got OAuth token, storing and redirecting');
-      // Store the token
       localStorage.setItem('authToken', oauthToken);
       setBanner({ 
         text: `Successfully signed in with ${oauthProvider?.charAt(0).toUpperCase() + oauthProvider?.slice(1)}! Redirecting...`, 
         type: 'success' 
       });
-      // Redirect to dashboard after short delay
       setTimeout(() => {
         navigate('/processing');
       }, 1500);
-      // Clean URL
       window.history.replaceState({}, '', window.location.pathname);
     }
   }, [searchParams, navigate]);
@@ -794,14 +771,12 @@ const SignIn = () => {
   const handleSocial = (provider) => {
     setSocialLoading(provider);
     
-    // Define OAuth endpoints
     const oauthUrls = {
       Google: 'http://localhost:5001/api/oauth/google',
       GitHub: 'http://localhost:5001/api/oauth/github',
-      Microsoft: 'http://localhost:5001/api/oauth/microsoft'
+      LinkedIn: 'http://localhost:5001/api/oauth/linkedin'
     };
     
-    // Redirect to backend OAuth endpoint
     window.location.href = oauthUrls[provider];
   };
 
@@ -811,7 +786,6 @@ const SignIn = () => {
       <Page>
         <PanelWrapper>
 
-          {/* ── LEFT: CAROUSEL ── */}
           <CarouselPanel>
             {slides.map((s, i) => (
               <Slide key={i} active={slide === i}>
@@ -847,7 +821,6 @@ const SignIn = () => {
             </DotsRow>
           </CarouselPanel>
 
-          {/* ── RIGHT: SIGN IN ── */}
           <SignInPanel>
             <LogoSection>
               <LogoImage src={logoImage} alt="EyePulse" />
@@ -904,8 +877,8 @@ const SignIn = () => {
               <SocialBtn onClick={() => handleSocial('GitHub')} disabled={!!(loading || socialLoading)}>
                 <GithubIcon /><span>GitHub</span>
               </SocialBtn>
-              <SocialBtn onClick={() => handleSocial('Microsoft')} disabled={!!(loading || socialLoading)}>
-                <MicrosoftIcon /><span>Microsoft</span>
+              <SocialBtn onClick={() => handleSocial('LinkedIn')} disabled={!!(loading || socialLoading)}>
+                <LinkedInIcon /><span>LinkedIn</span>
               </SocialBtn>
             </SocialGrid>
 
@@ -920,7 +893,6 @@ const SignIn = () => {
 
         </PanelWrapper>
 
-        {/* ── RESET MODAL ── */}
         {showReset && (
           <Overlay onClick={() => setShowReset(false)}>
             <Modal onClick={e => e.stopPropagation()}>
