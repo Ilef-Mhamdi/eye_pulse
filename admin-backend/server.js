@@ -14,6 +14,10 @@ console.log('🔧 STEP 2: Loading OAuth routes...');
 const oauthRoutes = require('./routes/oauthRoutes');
 const setupPassport = require('./config/passport');
 
+// ========== NEW: Load security routes ==========
+const securityRoutes = require('./routes/securityRoutes');
+console.log('🔧 STEP 2.5: Loading Security routes...');
+
 console.log('🔧 STEP 3: Creating Express app...');
 const app = express();
 
@@ -40,7 +44,6 @@ mongoose
   .catch((err) => {
     console.error('❌ MongoDB connection error:', err.message);
     console.log('⚠️ Continuing without MongoDB - OAuth will still work for testing');
-    // DO NOT exit the process - let the server run anyway
   });
 
 // Routes - REGISTER THEM BEFORE MongoDB connects
@@ -50,9 +53,14 @@ console.log('   ✅ /api/oauth routes registered');
 app.use('/api/users', userRoutes);
 app.use('/api/historique', historiqueRoutes);
 app.use('/api/cameras', cameraRoutes);
+
+// ========== NEW: Register security routes ==========
+app.use('/api/security', securityRoutes);
+console.log('   ✅ /api/security routes registered');
+
 app.use('/uploads', express.static('uploads'));
 
-// Simple test routes (before any middleware that might fail)
+// Simple test routes
 app.get('/api/simple-test', (req, res) => {
   console.log('✅ Simple test route was called!');
   res.json({ message: 'Server is reachable!', timestamp: new Date().toISOString() });
@@ -70,10 +78,11 @@ const server = app.listen(PORT, () => {
   console.log(`📡 Simple test: http://localhost:${PORT}/api/simple-test`);
   console.log(`🔑 Direct test: http://localhost:${PORT}/api/oauth/test-direct`);
   console.log(`🌐 OAuth test: http://localhost:${PORT}/api/oauth/test`);
-  console.log(`🌐 Google login: http://localhost:${PORT}/api/oauth/google\n`);
+  console.log(`🌐 Google login: http://localhost:${PORT}/api/oauth/google`);
+  console.log(`🔒 Security routes: http://localhost:${PORT}/api/security/preferences`);
+  console.log(`\n`);
 });
 
-// Keep server running even if there are errors
 server.on('error', (err) => {
   console.error('Server error:', err);
 });

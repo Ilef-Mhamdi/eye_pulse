@@ -15,3 +15,8 @@
 /frontend/src/components/logo_eyepulse.png filter=lfs diff=lfs merge=lfs -text
 /frontend/src/components/surveillance[[:space:]]cam.jpg filter=lfs diff=lfs merge=lfs -text
 /frontend/src/components/surveillance[[:space:]]cam.mp4 filter=lfs diff=lfs merge=lfs -text
+/frontend/public/models/face_recognition_model-shard1 filter=lfs diff=lfs merge=lfs -text
+/frontend/public/models/face_recognition_model-shard2 filter=lfs diff=lfs merge=lfs -text
+/frontend/public/models/ssd_mobilenetv1_model-shard1 filter=lfs diff=lfs merge=lfs -text
+/frontend/public/models/ssd_mobilenetv1_model-shard2 filter=lfs diff=lfs merge=lfs -text
+/frontend/src/components/ai.jpg filter=lfs diff=lfs merge=lfs -text

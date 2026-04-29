@@ -7,6 +7,8 @@ import withAuth from "../utils/withauth";
 import useAuthAxios from "../utils/axiostoken";
 import { jwtDecode } from "jwt-decode";
 import logoImage from "./logo_eyepulse (1).png";
+import SecuritySettings from './SecuritySettings';
+
 import {
   FiUser, FiMail, FiShield, FiCamera, FiPlus, FiTrash2, FiEdit2, FiSave,
   FiX, FiLock, FiKey, FiCheck, FiAlertCircle, FiActivity, FiClock, FiVideo,
@@ -1271,6 +1273,8 @@ const ProfilePage = () => {
       }
       
       await fetchUserData();
+      await fetchSecurityStatus();
+
       await Promise.race([
         Promise.all([
           fetchCameras().catch(e => { console.error('fetchCameras failed:', e); }),
@@ -1399,6 +1403,20 @@ const ProfilePage = () => {
     try { const r = await axiosInstance.get('/api/users/notifications', { timeout: 5000 }); setNotificationSettings(r.data || notificationSettings); }
     catch (e) { console.warn('Notification settings fetch failed:', e.message); }
   };
+
+  const fetchSecurityStatus = async () => {
+  try {
+    const res = await axiosInstance.get('/api/security/preferences');
+    // Store in localStorage so SignIn knows what methods are available
+    localStorage.setItem('userHasPin', res.data.pinEnabled ? 'true' : 'false');
+    localStorage.setItem('userHasFacial', res.data.facialEnabled ? 'true' : 'false');
+    return res.data;
+  } catch (e) {
+    console.log('Security preferences not available');
+    return null;
+  }
+};
+
 
   const handleUpdateField = async (field, value) => {
     try {
@@ -2073,9 +2091,22 @@ const ProfilePage = () => {
             </InfoRow>
           </SectionCard>
 
-          {/* PREFERENCES */}
+          {/* PREFERENCES - UPDATED with Security Settings */}
           <SectionCard theme={theme}>
-            <SectionHeader theme={theme}><h2><FiSettings /> Preferences</h2></SectionHeader>
+            <SectionHeader theme={theme}>
+              <h2><FiSettings /> Preferences</h2>
+            </SectionHeader>
+
+            {/* ========== SECURITY SETTINGS COMPONENT ========== */}
+            <SecuritySettings 
+              theme={theme} 
+              onSettingsChange={() => {
+                // Refresh user data after security changes
+                fetchUserData();
+              }}
+            />
+
+            <GoldDivider theme={theme} />
 
             <InfoRow theme={theme}>
               <InfoLabel theme={theme}><FiBell size={13} /> Notifications</InfoLabel>
