@@ -253,6 +253,12 @@ const SpinningIcon = styled.span`
   ${css`animation: ${spin} 0.8s linear infinite;`}
 `;
 
+// Fix for animated container
+const AnimatedContainer = styled.div`
+  margin-top: 1.25rem;
+  ${css`animation: ${fadeIn} 0.25s ease;`}
+`;
+
 // ─────────────────────────────────────────────
 // COMPONENT
 // ─────────────────────────────────────────────
@@ -492,7 +498,7 @@ const SecuritySettings = ({ theme, onSettingsChange }) => {
         </BtnRow>
 
         {showPin && (
-          <div style={{ marginTop: '1.25rem', animation: `${fadeIn} 0.25s ease` }}>
+          <AnimatedContainer>
             <p style={{ fontSize: '0.82rem', color: theme.textSecondary, margin: '0 0 0.75rem' }}>
               Enter a new 6-digit PIN
             </p>
@@ -543,7 +549,7 @@ const SecuritySettings = ({ theme, onSettingsChange }) => {
               </Btn>
               <Btn theme={theme} onClick={() => { setShowPin(false); setPinErr(''); }}>Cancel</Btn>
             </BtnRow>
-          </div>
+          </AnimatedContainer>
         )}
       </Section>
 
