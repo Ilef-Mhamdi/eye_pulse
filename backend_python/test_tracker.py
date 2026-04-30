@@ -1,13 +1,17 @@
 from PIL import Image
 from object_detect import ObjectDetector
 
-detector = ObjectDetector(tracker="bytetrack.yaml", enabled=True)
+detector = ObjectDetector(
+    model_name="yolov8s.pt",
+    conf=0.4,
+    allowed_class_ids=[0],  # person uniquement
+)
 
-# Use a real frame from your output_clips folder
-img = Image.open(r"C:\Users\ilefm\Downloads\Anomalens-main (1)\Anomalens-main\backend_python\output_clips\any_real_frame.jpg")
+img = Image.open("test.jpg")
 
-for i in range(3):
+for i in range(5):
     detections = detector.detect(img)
-    print(f"Frame {i+1}:")
+
+    print(f"\nFrame {i+1}")
     for d in detections:
-        print(f"  trackId={d['trackId']} class={d['className']} conf={d['confidence']:.2f}")
+        print(f"ID={d['trackId']}, class={d['className']}")

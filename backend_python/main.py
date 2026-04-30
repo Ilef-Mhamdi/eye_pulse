@@ -1,4 +1,3 @@
-
 """
 main.py – Backend Flask pour une application de surveillance intelligente avec détection d’anomalies
 
@@ -24,6 +23,7 @@ Votre architecture permet d’ajouter :
 from flask import Flask, request, jsonify, Response, stream_with_context, has_request_context
 from flask import send_from_directory
 from flask_cors import CORS, cross_origin
+import json
 import os
 import uuid
 import torch
@@ -93,14 +93,25 @@ else:
 _load_env_file_fallback(os.path.join(BASE_DIR, ".env"), override=False)
 _load_env_file_fallback(os.path.join(PROJECT_ROOT, ".env"), override=False)
 
-DEFAULT_FFMPEG = r"C:\Users\ilefm\Downloads\ffmpeg\ffmpeg\bin\ffmpeg.exe" if os.name == "nt" else "ffmpeg"
-DEFAULT_FFPROBE = r"C:\Users\ilefm\Downloads\ffmpeg\ffmpeg\bin\ffprobe.exe" if os.name == "nt" else "ffprobe"
+DEFAULT_FFMPEG = r"C:\ffmpeg\bin\ffmpeg.exe" if os.name == "nt" else "ffmpeg"
+DEFAULT_FFPROBE =  r"C:\ffmpeg\bin\ffprobe.exe" if os.name == "nt" else "ffprobe"
 FFMPEG = os.getenv("FFMPEG", DEFAULT_FFMPEG)
 FFPROBE = os.getenv("FFPROBE", DEFAULT_FFPROBE)
 
 # ====== Initialisation de l'application Flask ======
 app = Flask(__name__)
-CORS(app, resources={r"/*": {"origins": ["http://localhost:3000", "http://localhost:3001", "http://127.0.0.1:3000", "http://127.0.0.1:3001"]}})
+CORS(app, resources={
+    r"/*": {
+        "origins": [
+            "http://localhost:3000",
+            "http://localhost:3001",
+            "http://localhost:3003",  
+            "http://127.0.0.1:3000",
+            "http://127.0.0.1:3001",
+            "http://127.0.0.1:3003"  
+        ]
+    }
+})
 initialize_database()
 # ======Configuration des chemins ======
 UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", os.path.join(BASE_DIR, "uploads"))
@@ -139,8 +150,10 @@ OPENROUTER_MODELS = _env_models or [
 ]
 _env_vlm_scoring_models = [m.strip() for m in os.getenv("VLM_SCORING_MODELS", "").split(",") if m.strip()]
 VLM_SCORING_MODELS = _env_vlm_scoring_models or [
+    "mistralai/mistral-small-3.1-24b-instruct:free",
+    "google/gemma-3-12b-it:free",
+    "qwen/qwen2.5-vl-72b-instruct:free",
     "google/gemma-3-27b-it:free",
-    "nvidia/nemotron-nano-12b-v2-vl:free",
 ]
 VLM_SCORING_ENABLED = os.getenv("VLM_SCORING_ENABLED", "1") == "1"
 VLM_SCORING_MAX_FRAMES = max(1, int(os.getenv("VLM_SCORING_MAX_FRAMES", "3")))
@@ -173,9 +186,9 @@ LLM_EVIDENCE_MAX_FRAMES_PER_EVENT = int(os.getenv("LLM_EVIDENCE_MAX_FRAMES_PER_E
 LLM_MANUAL_IMAGE_URLS = int(os.getenv("LLM_MANUAL_IMAGE_URLS", "3"))
 MAX_USER_IMAGE_BYTES = int(os.getenv("MAX_USER_IMAGE_BYTES", "12000000"))
 YOLO_ENABLED = os.getenv("YOLO_ENABLED", "1") == "1"
-YOLO_MODEL = os.getenv("YOLO_MODEL", "yolov8n.pt")
-YOLO_CONF = float(os.getenv("YOLO_CONF", "0.25"))
-YOLO_IOU = float(os.getenv("YOLO_IOU", "0.45"))
+YOLO_MODEL = os.getenv("YOLO_MODEL", "yolov8s.pt")
+YOLO_CONF = float(os.getenv("YOLO_CONF", "0.30"))
+YOLO_IOU = float(os.getenv("YOLO_IOU", "0.5"))
 
 POSSIBLE_CLASSES = [
     "Abuse", "Arrest", "Arson", "Assault", "Burglary", "Explosion",
@@ -319,10 +332,8 @@ def _event_matches_video_name(event, target_video_name):
 object_detector = ObjectDetector(
     model_name=YOLO_MODEL,
     conf=YOLO_CONF,
-    iou=YOLO_IOU,
-    device=("cuda:0" if device == "cuda" else "cpu"),
-    tracker="bytetrack.yaml",
-    enabled=YOLO_ENABLED,
+       allowed_class_ids=[0],
+    enabled=True   # ✅ détecte TOUT
 )
 def _sanitize_caption_text(text: str) -> str:
     if not isinstance(text, str):
@@ -966,7 +977,7 @@ def save_abnormal_event(video_name, event_name, description, score, extra_data=N
 
     if isinstance(extra_data, dict):
         event_data.update(extra_data)
-    
+   
     try:
         response = requests.post(NODE_BACKEND_URL, json=event_data, timeout=5)
         if 200 <= response.status_code < 300:
@@ -998,7 +1009,7 @@ def save_chat_conversation(session_id, user_message, assistant_response, video_n
             "assistant_response_length": len(assistant_response)
         }
     }
-    
+   
     try:
         response = requests.post(NODE_BACKEND_URL, json=chat_data, timeout=5)
         if 200 <= response.status_code < 300:
@@ -1018,15 +1029,15 @@ def fetch_chat_history(session_id, limit=100):
         # Fetch all events
         params = {"limit": limit}
         response = requests.get(NODE_BACKEND_URL, params=params, timeout=8)
-        
+       
         if response.status_code != 200:
             print(f"⚠️ Failed to fetch history: {response.status_code}")
             return []
-        
+       
         data = response.json()
         if not isinstance(data, list):
             return []
-        
+       
         # Filter for chat messages from this session
         chat_messages = []
         for ev in data:
@@ -1038,10 +1049,10 @@ def fetch_chat_history(session_id, limit=100):
                         "timestamp": ev.get("processedAt"),
                         "role": "assistant"  # For frontend compatibility
                     })
-        
+       
         # Sort by timestamp ascending (oldest first)
         chat_messages.sort(key=lambda x: x.get("timestamp", ""))
-        
+       
         # Convert to format expected by frontend
         formatted_messages = []
         for msg in chat_messages:
@@ -1059,7 +1070,7 @@ def fetch_chat_history(session_id, limit=100):
                     "time": msg.get("timestamp", ""),
                     "timestamp": msg.get("timestamp", "")
                 })
-        
+       
         return formatted_messages
     except Exception as e:
         print(f"⚠️ Error fetching chat history: {str(e)}")
@@ -1680,14 +1691,14 @@ VIDEO_PIPELINE_ORCHESTRATOR = VideoPipelineOrchestrator(
         frame_caption_sample_count=FRAME_CAPTION_SAMPLE_COUNT,
         yolo_model=YOLO_MODEL,
     ),
-    deps=PipelineAgentDeps(       
+    deps=PipelineAgentDeps(      
         fetch_clip_parameters=fetch_clip_parameters,
         frame_extractor_cls=FrameExtractor,
         feature_extractor_cls=FeatureExtractor,
         clip_selector_cls=ClipSelector,
         guaranteed_classifier_cls=lambda video_path, stride=1: GuaranteedClassifier(
-            video_path, 
-            stride=stride, 
+            video_path,
+            stride=stride,
             confidence_threshold=CLASSIFICATION_CONFIDENCE_THRESHOLD
         ),
         load_model=load_model,
@@ -1725,34 +1736,27 @@ def upload_video():
     if not video.filename.lower().endswith(('.mp4', '.webm', '.mov', '.avi', '.mkv')):
         return jsonify({"error": "Unsupported video format. Use MP4, WebM, MOV, AVI, or MKV."}), 400
 
-    filename = video.filename.rsplit(".", 1)[0] + "_" + str(uuid.uuid4()) + ".mp4"
-    filepath = os.path.join(UPLOAD_FOLDER, filename)
-    #temp_filepath = os.path.join(UPLOAD_FOLDER, "temp_" + str(uuid.uuid4()) + video.filename.rsplit(".", 1)[-1])
     ext = video.filename.rsplit(".", 1)[-1].lower()
     safe_id = str(uuid.uuid4())
+    filename = video.filename.rsplit(".", 1)[0] + "_" + safe_id + ".mp4"
+    filepath = os.path.join(UPLOAD_FOLDER, filename)
     temp_filepath = os.path.join(UPLOAD_FOLDER, f"temp_{safe_id}.{ext}")
 
     video.save(temp_filepath)
+    object_detector.reset_tracker()
 
     try:
-       
-            
         print("TEMP:", temp_filepath, "exists=", os.path.exists(temp_filepath),
               "size=", os.path.getsize(temp_filepath) if os.path.exists(temp_filepath) else -1)
         print("OUT :", filepath)
-        print("FFMPEG:", FFMPEG)
-        print("FFPROBE:", FFPROBE)
 
         def run(cmd, label):
             print("RUN:", " ".join(cmd))
             r = subprocess.run(cmd, capture_output=True, text=True)
             if r.returncode != 0:
-                print(f"⚠️ {label} rc={r.returncode}")
-                print(f"⚠️ {label} stdout=\n{r.stdout}")
                 print(f"⚠️ {label} stderr=\n{r.stderr}")
             return r
 
-        # ✅ Si la source est WebM (VP8), on ré-encode directement en MP4/H.264
         if ext == "webm":
             result = run(
                 [FFMPEG, "-hide_banner", "-y",
@@ -1765,7 +1769,6 @@ def upload_video():
                 "reencode_webm"
             )
         else:
-            # (Optionnel) tentative de copy pour formats compatibles
             result = run(
                 [FFMPEG, "-hide_banner", "-y",
                  "-i", temp_filepath,
@@ -1773,9 +1776,7 @@ def upload_video():
                  filepath],
                 "metadata_copy"
             )
-
             if result.returncode != 0:
-                # Fallback re-encode safe
                 result = run(
                     [FFMPEG, "-hide_banner", "-y",
                      "-i", temp_filepath,
@@ -1788,46 +1789,37 @@ def upload_video():
                 )
 
         if result.returncode != 0:
-            # Nettoyage
-            if os.path.exists(temp_filepath):
-                os.remove(temp_filepath)
-            if os.path.exists(filepath):
-                os.remove(filepath)
-            return jsonify({"error": "Failed to process video file. It may be corrupted or unsupported."}), 500
+            if os.path.exists(temp_filepath): os.remove(temp_filepath)
+            if os.path.exists(filepath): os.remove(filepath)
+            return jsonify({"error": "Failed to process video file."}), 500
 
-        # Validate output video (ffprobe)
         probe = run(
             [FFPROBE, "-hide_banner", "-v", "error",
-             "-show_streams", "-select_streams", "v:0",
-             filepath],
+             "-show_streams", "-select_streams", "v:0", filepath],
             "ffprobe_validate"
         )
-
         if probe.returncode != 0 or not probe.stdout:
-            if os.path.exists(temp_filepath):
-                os.remove(temp_filepath)
-            if os.path.exists(filepath):
-                os.remove(filepath)
-            return jsonify({"error": "Processed video is invalid. Try a different file."}), 500
+            if os.path.exists(temp_filepath): os.remove(temp_filepath)
+            if os.path.exists(filepath): os.remove(filepath)
+            return jsonify({"error": "Processed video is invalid."}), 500
 
         if os.path.exists(temp_filepath):
             os.remove(temp_filepath)
 
     except Exception as e:
         print(f"⚠️ FFmpeg processing error: {str(e)}")
-        if os.path.exists(temp_filepath):
-            os.remove(temp_filepath)
-        if os.path.exists(filepath):
-            os.remove(filepath)
+        if os.path.exists(temp_filepath): os.remove(temp_filepath)
+        if os.path.exists(filepath): os.remove(filepath)
         return jsonify({"error": f"Video processing failed: {str(e)}"}), 500
 
-    video_url = f"/uploads/{filename}"
+    # ✅ Retourner immédiatement — le frontend appellera /stream_results
+    print(f"✅ Video saved: {filename}, ready for streaming")
     return jsonify({
         "filename": filename,
-        "video_url": video_url,
-        "message": "Video uploaded successfully"
+        "video_url": f"/uploads/{filename}",
     }), 200
 
+   
 @app.route('/uploads/<path:filename>')
 def serve_uploaded_videos(filename):
     return send_from_directory(UPLOAD_FOLDER, filename)
@@ -1865,13 +1857,13 @@ def stream_results():
     def event_stream():
         from anomaly_detector import reset_scorer
         reset_scorer()
-        
+       
         yield ": heartbeat\n\n"
-        
+       
         # Run pipeline in a thread so we can send heartbeats while it loads
         import threading, queue
         result_queue = queue.Queue()
-        
+       
         def run_pipeline():
             try:
                 for segment_result in run_pipeline_segment_by_segment(filepath, ANOMALY_MODEL_REF):
@@ -1879,10 +1871,10 @@ def stream_results():
             except Exception as e:
                 result_queue.put(("error", str(e)))
             result_queue.put(("done", None))
-        
+       
         thread = threading.Thread(target=run_pipeline, daemon=True)
         thread.start()
-        
+       
         import time
         while True:
             try:
@@ -1897,7 +1889,7 @@ def stream_results():
             except queue.Empty:
                 # Send heartbeat to keep connection alive
                 yield ": heartbeat\n\n"
-            
+           
     response = Response(event_stream(), mimetype="text/event-stream")
     response.headers["Access-Control-Allow-Origin"] = "*"
     response.headers["Cache-Control"] = "no-cache"
@@ -2076,19 +2068,19 @@ CHAT_LLM_ORCHESTRATOR = ChatOrchestrator(
 @cross_origin()
 def chat_llm():
     data = request.get_json(silent=True) or {}
-    
+   
     # Extract session info from request
     session_id = data.get("session_id") or data.get("chatSessionId") or str(uuid.uuid4())
     user_message = data.get("message", "").strip()
     video_name = data.get("videoName") or None
-    
+   
     # Process the chat through the orchestrator
     payload, status_code = CHAT_LLM_ORCHESTRATOR.handle_request(data)
-    
+   
     # Save to Node backend if successful and we have a response
     if status_code == 200 and isinstance(payload, dict):
         assistant_response = payload.get("response", "")
-        
+       
         if user_message and assistant_response:
             # Save asynchronously (don't block response)
             import threading
@@ -2099,10 +2091,10 @@ def chat_llm():
             save_thread.daemon = True
             save_thread.start()
             print(f"📝 Saving chat: {session_id[:8]}...")
-        
+       
         # Include session_id in response for frontend to store
         payload["session_id"] = session_id
-    
+   
     return jsonify(payload), status_code
 
 
@@ -2112,7 +2104,7 @@ def get_chat_history(session_id):
     """Get chat history for a specific session"""
     if not session_id:
         return jsonify({"history": [], "error": "No session_id provided"}), 200
-    
+   
     history = fetch_chat_history(session_id)
     return jsonify({"history": history, "session_id": session_id}), 200
 
@@ -2124,14 +2116,14 @@ def get_chat_sessions():
     try:
         params = {"limit": 200}
         response = requests.get(NODE_BACKEND_URL, params=params, timeout=8)
-        
+       
         if response.status_code != 200:
             return jsonify({"sessions": []}), 200
-        
+       
         data = response.json()
         if not isinstance(data, list):
             return jsonify({"sessions": []}), 200
-        
+       
         # Group by chatSessionId
         sessions_dict = {}
         for ev in data:
@@ -2147,11 +2139,11 @@ def get_chat_sessions():
                             "messageCount": 0
                         }
                     sessions_dict[session_id]["messageCount"] += 1
-        
+       
         # Convert to list and sort by latest
         sessions = list(sessions_dict.values())
         sessions.sort(key=lambda x: x.get("updatedAt", ""), reverse=True)
-        
+       
         return jsonify({"sessions": sessions}), 200
     except Exception as e:
         print(f"⚠️ Error fetching sessions: {str(e)}")
@@ -2216,7 +2208,7 @@ def handle_clip_parameters():
         print("👉 Received params:", request.json)
         params = request.get_json()
         print("Received params:", params)
-        
+       
         required = ['clip_length', 'top_k', 'stride']
         for param in required:
             if param not in params:
@@ -2224,9 +2216,9 @@ def handle_clip_parameters():
                     'status': 'error',
                     'message': f'Missing required parameter: {param}'
                 }), 400
-        
+       
         success, message, data = insert_clip_parameters(params)
-        
+       
         if success:
             return jsonify({
                 'status': 'success',
@@ -2239,7 +2231,7 @@ def handle_clip_parameters():
                 'status': 'error',
                 'message': message
             }), 400
-            
+           
     except Exception as e:
         print(f"Error processing request: {str(e)}")
         return jsonify({

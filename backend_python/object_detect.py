@@ -1,183 +1,137 @@
-"""
-object_detect.py - YOLOv8 object detection + ByteTrack tracking for extracted frames.
-"""
-
 from __future__ import annotations
 
-from typing import Any, Dict, List, Tuple
 import hashlib
+from typing import Any, Dict, List, Optional
 
 from PIL import Image, ImageDraw
+import numpy as np
+import torch
 
-try:
-    import numpy as np
-except Exception:
-    np = None
+# ✅ FIX PyTorch 2.6+
+_original_load = torch.load
+def patched_load(*args, **kwargs):
+    kwargs['weights_only'] = False
+    return _original_load(*args, **kwargs)
+torch.load = patched_load
 
-try:
-    from ultralytics import YOLO
-except Exception:
-    YOLO = None
+from ultralytics import YOLO
+from deep_sort_realtime.deepsort_tracker import DeepSort
 
 
 class ObjectDetector:
     def __init__(
         self,
-        model_name: str = "yolov8n.pt",
-        conf: float = 0.25,
-        iou: float = 0.45,
-        device: str | None = None,
-        tracker: str | None = "bytetrack.yaml",
-        enabled: bool = True,
-    ) -> None:
-        self.model_name = model_name
+        model_name: str = "yolov8s.pt",
+        conf: float = 0.4,
+        allowed_class_ids: Optional[List[int]] = None,
+        enabled: bool = True,   # ✅ FIX IMPORTANT
+    ):
+        self.enabled = enabled  # ← 🔥 corrige ton erreur pipeline
+
+        self.model = YOLO(model_name)
         self.conf = conf
-        self.iou = iou
-        self.device = device
-        self.tracker = tracker
-        self.enabled = bool(enabled)
-        self.model = None
-        self.names: Dict[int, str] = {}
+        self.allowed_class_ids = allowed_class_ids
+        self.names = self.model.names
 
-        if not self.enabled:
-            return
+        self._init_tracker()
 
-        if YOLO is None or np is None:
-            print("⚠️ YOLOv8 disabled: missing dependencies (ultralytics/numpy).")
-            self.enabled = False
-            return
+        print("✅ YOLO + DeepSORT initialisé")
 
-        try:
-            self.model = YOLO(self.model_name)
-            self.names = getattr(self.model, "names", {}) or {}
-            print(f"✅ YOLOv8 loaded: {self.model_name}")
-        except Exception as exc:
-            print(f"⚠️ YOLOv8 init failed ({self.model_name}): {exc}")
-            self.enabled = False
-            self.model = None
+    # ✅ tracker init séparé (meilleur contrôle)
+    def _init_tracker(self):
+        self.tracker = DeepSort(
+           max_age=45,              # garde un track perdu plus longtemps (occlusion)
+            n_init=2,                # confirme après 2 frames (bon équilibre)
+            nms_max_overlap=0.6,     # supprime mieux les doublons
+            max_cosine_distance=0.3, # plus strict sur l'apparence = moins de fantômes
+            nn_budget=200,   
+        )
 
-    @staticmethod
-    def _to_list(x: Any) -> List[Any]:
-        if x is None:
-            return []
-        try:
-            return x.tolist()
-        except Exception:
-            return []
+    def reset_tracker(self):
+        """Réinitialise le tracker entre chaque vidéo."""
+        self._init_tracker()
 
     def detect(self, image: Image.Image) -> List[Dict[str, Any]]:
-        if not self.enabled or self.model is None or np is None:
+        if not self.enabled:
             return []
 
-        try:
-            image_rgb = image.convert("RGB")
-            array = np.array(image_rgb)
-            height, width = array.shape[:2]
-            w = float(max(1, width))
-            h = float(max(1, height))
+        frame = np.array(image.convert("RGB"))
 
-            track_kwargs: Dict[str, Any] = {
-                "source": array,
-                "conf": self.conf,
-                "iou": self.iou,
-                "device": self.device,
-                "persist": True,
-                "verbose": False,
-            }
-            if self.tracker:
-                track_kwargs["tracker"] = self.tracker
+        results = self.model.predict(frame, conf=self.conf, verbose=False)[0]
 
-            try:
-                results = self.model.track(**track_kwargs)
-            except TypeError:
-                track_kwargs.pop("tracker", None)
-                results = self.model.track(**track_kwargs)
-            except Exception:
-                if self.tracker:
-                    track_kwargs.pop("tracker", None)
-                    results = self.model.track(**track_kwargs)
-                else:
-                    raise
-
-            if not results:
-                return []
-
-            result0 = results[0] if isinstance(results, (list, tuple)) else results
-            boxes = getattr(result0, "boxes", None)
-            if boxes is None:
-                return []
-
-            xyxy = self._to_list(getattr(boxes, "xyxy", None))
-            confs = self._to_list(getattr(boxes, "conf", None))
-            classes = self._to_list(getattr(boxes, "cls", None))
-            ids = self._to_list(getattr(boxes, "id", None))
-
-            detections: List[Dict[str, Any]] = []
-            for idx in range(len(xyxy)):
-                bbox = xyxy[idx]
-                if not isinstance(bbox, (list, tuple)) or len(bbox) < 4:
-                    continue
-
-                class_id = int(classes[idx]) if idx < len(classes) else -1
-                confidence = float(confs[idx]) if idx < len(confs) else 0.0
-                track_id = int(ids[idx]) if idx < len(ids) else -1
-
-                x1, y1, x2, y2 = [float(v) for v in bbox[:4]]
-                class_name = str(self.names.get(class_id, class_id))
-
-                detections.append(
-                    {
-                        "trackId": track_id,
-                        "classId": class_id,
-                        "className": class_name,
-                        "confidence": confidence,
-                        "bbox": [x1, y1, x2, y2],
-                        "bboxNormalized": [x1 / w, y1 / h, x2 / w, y2 / h],
-                    }
-                )
-
-            detections.sort(key=lambda d: d["confidence"], reverse=True)
-            return detections
-
-        except Exception as exc:
-            print(f"⚠️ YOLO detect failed: {exc}")
+        if results.boxes is None:
             return []
 
-    def annotate(self, image: Image.Image, detections: List[Dict[str, Any]]) -> Image.Image:
-        annotated = image.convert("RGB").copy()
-        draw = ImageDraw.Draw(annotated)
+        boxes   = results.boxes.xyxy.cpu().numpy()
+        scores  = results.boxes.conf.cpu().numpy()
+        classes = results.boxes.cls.cpu().numpy()
 
+        detections = []
+        for box, score, cls in zip(boxes, scores, classes):
+            class_id = int(cls)
+
+            # ✅ Filtrer uniquement certaines classes
+            if self.allowed_class_ids and class_id not in self.allowed_class_ids:
+                continue
+
+            x1, y1, x2, y2 = box
+            w = x2 - x1
+            h = y2 - y1
+
+            # ✅ ignorer bbox invalides
+            if w <= 0 or h <= 0:
+                continue
+
+            detections.append((
+                [float(x1), float(y1), float(w), float(h)],
+                float(score),
+                class_id
+            ))
+
+        # ✅ tracking
+        tracks = self.tracker.update_tracks(detections, frame=frame)
+
+        results_list = []
+        for track in tracks:
+            if not track.is_confirmed():
+                continue
+
+            l, t, r, b = track.to_ltrb()
+
+            if r <= l or b <= t:
+                continue
+
+            class_id = track.det_class if track.det_class is not None else -1
+            class_name = self.names.get(class_id, "person")
+
+            results_list.append({
+                "trackId": track.track_id,
+                "classId": class_id,
+                "className": class_name,
+                "confidence": float(track.det_conf) if track.det_conf else 1.0,
+                "bbox": [float(l), float(t), float(r), float(b)],
+            })
+
+        return results_list
+
+    def annotate(self, image: Image.Image, detections: List[Dict[str, Any]]):
+        draw = ImageDraw.Draw(image)
         for det in detections:
-            x1, y1, x2, y2 = [int(v) for v in det.get("bbox", [0, 0, 0, 0])]
-            class_name = str(det.get("className", "obj"))
-            confidence = float(det.get("confidence", 0.0))
-            track_id = int(det.get("trackId", -1))
-            color = self._color_for_label(class_name)
-            label = f"ID {track_id} | {class_name} {confidence:.2f}"
+            x1, y1, x2, y2 = map(int, det["bbox"])
+            track_id = det["trackId"]
+
+            color = self._color(track_id)
 
             draw.rectangle([x1, y1, x2, y2], outline=color, width=3)
+            draw.text((x1, max(0, y1 - 10)), f"ID {track_id}", fill=color)
 
-            try:
-                text_bbox = draw.textbbox((x1, y1), label)
-                text_w = text_bbox[2] - text_bbox[0]
-                text_h = text_bbox[3] - text_bbox[1]
-            except Exception:
-                text_w = max(50, len(label) * 6)
-                text_h = 14
+        return image
 
-            text_y = max(0, y1 - text_h - 4)
-            draw.rectangle([x1, text_y, x1 + text_w + 6, text_y + text_h + 4], fill=color)
-            draw.text((x1 + 3, text_y + 2), label, fill=(255, 255, 255))
-
-        return annotated
-
-    def detect_and_annotate(self, image: Image.Image) -> Tuple[Image.Image, List[Dict[str, Any]]]:
-        detections = self.detect(image)
-        if not detections:
-            return image, []
-        return self.annotate(image, detections), detections
+    def detect_and_annotate(self, image: Image.Image):
+        dets = self.detect(image)
+        return self.annotate(image, dets), dets
 
     @staticmethod
-    def _color_for_label(label: str) -> Tuple[int, int, int]:
-        digest = hashlib.md5(label.encode("utf-8")).digest()
-        return (55 + digest[0] % 200, 55 + digest[1] % 200, 55 + digest[2] % 200)
+    def _color(track_id):
+        digest = hashlib.md5(str(track_id).encode()).digest()
+        return (digest[0], digest[1], digest[2])
