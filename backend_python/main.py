@@ -2199,7 +2199,7 @@ def handle_clip_parameters():
                     "data": {
                         "clip_length": int(current.get("clip_length", 16)),
                         "top_k": int(current.get("top_k", 4)),
-                        "stride": int(current.get("stride", 1)),
+                        "stride": int(current.get("stride", 8)),  # CHANGED default stride to 8 for speed
                     },
                     "runtime": _runtime_status_payload(),
                 }
