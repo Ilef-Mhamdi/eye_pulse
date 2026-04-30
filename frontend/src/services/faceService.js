@@ -67,10 +67,9 @@ class FaceService {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
-          width: { ideal: 640, min: 320 },
-          height: { ideal: 480, min: 240 },
+          width: { ideal: 640 },
+          height: { ideal: 480 },
           facingMode: 'user',
-          frameRate: { ideal: 15 },
         },
         audio: false,
       });
@@ -209,7 +208,7 @@ class FaceService {
   // ─────────────────────────────────────────────
 
   /**
-   * For login: run detection up to `maxAttempts` times (500ms apart)
+   * For login: run detection up to `maxAttempts` times (300ms apart)
    * and return the best descriptor found, or null.
    */
   async getBestLoginDescriptor(videoEl, maxAttempts = 6) {

@@ -201,13 +201,13 @@ const Divider = styled.div`
   span { font-size: 0.6rem; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: #B5A898; }
 `;
 
-const SocialGrid = styled.div`display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 1.25rem;`;
+const SocialGrid = styled.div`display: flex; gap: 12px; margin-bottom: 1.25rem;`;
 const SocialBtn = styled.button`
-  display: flex; align-items: center; justify-content: center; gap: 5px;
-  padding: 0.6rem 0; background: #FFF; border: 1px solid #E4DAD0;
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0.7rem 0; background: #FFF; border: 1px solid #E4DAD0;
   border-radius: 0.5rem; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif;
-  svg { width: 14px; height: 14px; flex-shrink: 0; }
-  span { font-size: 0.7rem; font-weight: 500; color: #5E4B38; }
+  svg { width: 16px; height: 16px; flex-shrink: 0; }
+  span { font-size: 0.75rem; font-weight: 500; color: #5E4B38; }
   &:hover:not(:disabled) { border-color: #C7A87B; transform: translateY(-1px); box-shadow: 0 3px 10px rgba(199,168,123,0.12); }
   &:disabled { opacity: 0.5; cursor: not-allowed; }
 `;
@@ -239,8 +239,8 @@ const Overlay = styled.div`
 `;
 
 const Modal = styled.div`
-  background: #FEFCF8; border-radius: 1.5rem; width: 90%; max-width: 460px;
-  padding: 2.25rem 2rem; box-shadow: 0 30px 60px rgba(0,0,0,0.25);
+  background: #FEFCF8; border-radius: 1.5rem; width: 90%; max-width: 480px;
+  padding: 2rem 2rem 2rem; box-shadow: 0 30px 60px rgba(0,0,0,0.25);
   animation: ${fadeUp} 0.3s cubic-bezier(0.16,1,0.3,1); position: relative;
   &::before {
     content: ''; position: absolute; top: 0; left: 12%; width: 76%; height: 2px;
@@ -250,122 +250,244 @@ const Modal = styled.div`
 
 const ModalClose = styled.button`
   position: absolute; top: 1rem; right: 1rem; background: #F0ECE7; border: none;
-  width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 0.9rem;
+  width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 1rem;
   color: #8B7355; display: flex; align-items: center; justify-content: center;
-  transition: background 0.2s;
-  &:hover { background: #E7E0D8; color: #3C2A1F; }
+  transition: all 0.2s;
+  &:hover { background: #E7E0D8; color: #3C2A1F; transform: rotate(90deg); }
 `;
 
 const ModalTitle = styled.h3`
   font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; font-weight: 400;
-  color: #2E241F; text-align: center; margin: 0 0 0.4rem;
+  color: #2E241F; text-align: center; margin: 0 0 0.5rem;
 `;
 
 const ModalSub = styled.p`
-  font-size: 0.82rem; color: #8B7355; text-align: center; margin: 0 0 1.5rem; line-height: 1.5;
+  font-size: 0.8rem; color: #8B7355; text-align: center; margin: 0 0 2rem; line-height: 1.5;
 `;
 
-// "Other ways" menu inside the modal
-const WaysMenu = styled.div`display: flex; flex-direction: column; gap: 0.75rem;`;
+const WaysMenu = styled.div`display: flex; flex-direction: column; gap: 1rem;`;
 const WayBtn = styled.button`
-  width: 100%; padding: 0.9rem 1.25rem; background: #FEFCF8;
-  border: 1.5px solid ${p => p.$active ? '#C7A87B' : '#E4DAD0'}; border-radius: 0.875rem;
-  cursor: pointer; text-align: left; transition: all 0.2s;
+  width: 100%; padding: 1rem 1.25rem; background: #FFFFFF;
+  border: 1px solid ${p => p.$active ? '#C7A87B' : '#E8E0D8'}; border-radius: 0.875rem;
+  cursor: pointer; text-align: left; transition: all 0.25s;
   display: flex; align-items: center; gap: 1rem; font-family: 'DM Sans', sans-serif;
-  &:hover { border-color: #C7A87B; background: #FFF8F0; transform: translateX(3px); }
-  &:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  position: relative;
+  overflow: hidden;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #C7A87B;
+    transform: scaleY(0);
+    transition: transform 0.25s ease;
+  }
+  
+  &:hover {
+    border-color: #C7A87B;
+    background: #FEFBF7;
+    transform: translateX(4px);
+    box-shadow: 0 4px 12px rgba(199,168,123,0.12);
+    
+    &::before {
+      transform: scaleY(1);
+    }
+  }
+  
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    filter: grayscale(0.1);
+  }
 `;
 const WayIcon = styled.div`
-  width: 40px; height: 40px; border-radius: 0.625rem;
-  background: linear-gradient(135deg, #EAD9C2, #C7A87B);
-  display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0;
+  width: 44px; height: 44px; border-radius: 0.75rem;
+  background: linear-gradient(135deg, #F5EFE8, #EBE3D9);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  font-size: 1.35rem;
+  color: #B28B5E;
 `;
 const WayText = styled.div`
-  .title { font-size: 0.875rem; font-weight: 600; color: #2E241F; }
-  .sub   { font-size: 0.72rem; color: #8B7355; margin-top: 1px; }
+  flex: 1;
+  .title { font-size: 0.9rem; font-weight: 600; color: #2E241F; letter-spacing: -0.01em; margin-bottom: 0.2rem; }
+  .sub   { font-size: 0.72rem; color: #A08B72; margin-top: 2px; }
+`;
+const WayArrow = styled.div`
+  color: #C7A87B;
+  font-size: 1.1rem;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: all 0.25s;
+  ${WayBtn}:hover & {
+    opacity: 1;
+    transform: translateX(0);
+  }
 `;
 
 const BackBtn = styled.button`
   background: none; border: none; cursor: pointer; color: #B28B5E;
-  font-size: 0.78rem; font-weight: 500; display: flex; align-items: center; gap: 0.3rem;
-  margin-bottom: 1rem; padding: 0; transition: color 0.2s;
-  &:hover { color: #8B6946; }
+  font-size: 0.8rem; font-weight: 500; display: inline-flex; align-items: center; gap: 0.4rem;
+  margin-bottom: 1.25rem; padding: 0.4rem 0; transition: all 0.2s;
+  &:hover { color: #8B6946; gap: 0.6rem; }
 `;
 
 // PIN UI
 const PinContainer = styled.div`
-  display: flex; gap: 0.6rem; justify-content: center; margin: 1.25rem 0; flex-wrap: wrap;
+  display: flex; gap: 0.75rem; justify-content: center; margin: 1.5rem 0 1rem; flex-wrap: wrap;
 `;
 const PinDigit = styled.input`
-  width: 52px; height: 62px; text-align: center; font-size: 1.4rem; font-weight: 700;
+  width: 56px; height: 66px; text-align: center; font-size: 1.5rem; font-weight: 600;
   font-family: 'SF Mono', 'Fira Code', monospace;
   border: 2px solid ${p => p.$err ? '#C0392B' : '#E4DAD0'};
-  border-radius: 0.75rem; background: #FFFDF9; color: #2E241F; transition: all 0.2s;
+  border-radius: 0.875rem; background: #FFFDF9; color: #2E241F; transition: all 0.2s;
   &:focus { outline: none; border-color: #C7A87B; box-shadow: 0 0 0 3px rgba(199,168,123,0.15); }
-  @media (max-width: 480px) { width: 43px; height: 53px; font-size: 1.1rem; }
+  @media (max-width: 480px) { width: 48px; height: 58px; font-size: 1.3rem; }
 `;
 
 const ActionBtn = styled.button`
-  width: 100%; padding: 0.85rem; font-family: 'DM Sans', sans-serif;
+  width: 100%; padding: 0.9rem; font-family: 'DM Sans', sans-serif;
   font-size: 0.85rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
   color: #3E2C1F; background: linear-gradient(110deg, #EAD9C2, #D9C3A5);
-  border: none; border-radius: 0.75rem; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+  border: none; border-radius: 0.875rem; cursor: pointer; transition: all 0.2s;
   margin-bottom: 0.75rem;
-  &:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(90,60,30,0.18); }
+  &:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(90,60,30,0.18); background: linear-gradient(110deg, #E8D5BC, #D5BD9C); }
   &:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 `;
 const GhostActionBtn = styled.button`
-  width: 100%; padding: 0.75rem; background: #F0ECE7; color: #8B765C;
-  border: none; border-radius: 0.75rem; cursor: pointer; font-family: 'DM Sans', sans-serif;
-  font-size: 0.82rem; font-weight: 500; transition: background 0.2s;
-  &:hover { background: #E7E0D8; }
+  width: 100%; padding: 0.8rem; background: #F4EFEA; color: #8B765C;
+  border: 1px solid #EAE3D9; border-radius: 0.875rem; cursor: pointer; font-family: 'DM Sans', sans-serif;
+  font-size: 0.82rem; font-weight: 500; transition: all 0.2s;
+  &:hover { background: #EDE6DF; border-color: #D4C9BE; }
 `;
 
-// Face camera UI
+// FIXED: Camera box with NO empty space - video fills 100% of container
 const CamBox = styled.div`
-  position: relative; width: 100%; aspect-ratio: 4/3; background: #111;
-  border-radius: 1rem; overflow: hidden; margin: 0 0 0.75rem;
-  border: 2px solid ${p => p.$scanning ? '#C7A87B' : '#E4DAD0'};
+  position: relative;
+  width: 100%;
+  background: #000000;
+  border-radius: 1rem;
+  overflow: hidden;
+  border: 1px solid ${p => p.$scanning ? '#C7A87B' : '#E4DAD0'};
   transition: border-color 0.3s;
+  
+  /* Fixed height - no empty space */
+  height: 200px;
+  
+  video {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+  }
+  
+  /* Remove any default margins/padding */
+  &, & * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 `;
-const CamVideo = styled.video`
-  width: 100%; height: 100%; object-fit: cover;
-  transform: scaleX(-1); display: block;
-`;
+
 const CamStartOverlay = styled.div`
-  position: absolute; inset: 0; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 0.75rem; background: rgba(0,0,0,0.7);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background: linear-gradient(135deg, rgba(0,0,0,0.92), rgba(0,0,0,0.88));
+  backdrop-filter: blur(8px);
+  z-index: 2;
 `;
+
 const CamStartBtn = styled.button`
-  padding: 0.75rem 1.75rem; background: #C7A87B; color: #1C160E;
-  border: none; border-radius: 2rem; font-weight: 700; font-size: 0.875rem;
-  cursor: pointer; transition: all 0.2s;
-  &:hover { background: #B89668; transform: scale(1.04); }
+  padding: 0.85rem 2rem;
+  background: #C7A87B;
+  color: #1C160E;
+  border: none;
+  border-radius: 2rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  
+  &:hover {
+    background: #B89668;
+    transform: scale(1.02);
+    box-shadow: 0 4px 12px rgba(199,168,123,0.3);
+  }
 `;
+
 const FaceGuide = styled.div`
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -52%);
-  width: 130px; height: 165px; border-radius: 50% 50% 45% 45%;
-  border: 2px dashed rgba(199,168,123,0.8);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -52%);
+  width: 140px;
+  height: 170px;
+  border-radius: 50% 50% 45% 45%;
+  border: 2px solid rgba(199,168,123,0.8);
   animation: ${pulseFace} 2.5s ease-in-out infinite;
   pointer-events: none;
+  z-index: 1;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    border-radius: 50% 50% 45% 45%;
+    border: 1px solid rgba(199,168,123,0.3);
+  }
 `;
+
 const FaceStatusBar = styled.div`
-  font-size: 0.82rem; text-align: center; margin-bottom: 0.5rem; min-height: 1.2em;
-  color: ${p => p.$error ? '#C0392B' : '#8B7355'}; font-weight: 500;
+  font-size: 0.8rem;
+  text-align: center;
+  margin: 0.75rem 0 0.5rem;
+  min-height: 2.2em;
+  color: ${p => p.$error ? '#C0392B' : '#8B7355'};
+  font-weight: 500;
+  padding: 0 0.5rem;
 `;
+
 const ConfBar = styled.div`
-  height: 5px; background: #EAE3D9; border-radius: 2.5px; overflow: hidden; margin-bottom: 0.75rem;
-  div { width: ${p => p.$pct}%; height: 100%; border-radius: 2.5px; transition: width 0.3s;
-    background: linear-gradient(90deg, #8DAA7A, #C7A87B); }
+  height: 4px;
+  background: #EAE3D9;
+  border-radius: 2px;
+  overflow: hidden;
+  margin: 0.5rem 0 1rem;
+  
+  div {
+    width: ${p => p.$pct}%;
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s ease;
+    background: linear-gradient(90deg, #8DAA7A, #C7A87B, #E8D5BC);
+  }
 `;
 
 const SpinIcon = styled.span`
   display: inline-block;
   animation: ${spin} 0.8s linear infinite;
+  margin-right: 6px;
 `;
 
 // ─────────────────────────────────────────────
-// ICONS
+// ICONS - Professional SVG icons
 // ─────────────────────────────────────────────
 const GoogleIcon = () => (
   <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -381,6 +503,33 @@ const GithubIcon = () => (
   </svg>
 );
 
+const MailIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M22 6L12 13L2 6M22 6V18C22 19.1046 21.1046 20 20 20H4C2.89543 20 2 19.1046 2 18V6M22 6L12 13L2 6" stroke="#B28B5E" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+);
+const PinIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M12 2L15 8H9L12 2Z" stroke="#B28B5E" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M12 2V20" stroke="#B28B5E" strokeWidth="1.5" strokeLinecap="round"/>
+    <path d="M7 15L17 15" stroke="#B28B5E" strokeWidth="1.5" strokeLinecap="round"/>
+  </svg>
+);
+const FaceIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="#B28B5E" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M8 10H8.01" stroke="#B28B5E" strokeWidth="1.5" strokeLinecap="round"/>
+    <path d="M16 10H16.01" stroke="#B28B5E" strokeWidth="1.5" strokeLinecap="round"/>
+    <path d="M9 15C10 16 12 17 15 15" stroke="#B28B5E" strokeWidth="1.5" strokeLinecap="round"/>
+  </svg>
+);
+const CameraIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M23 19C23 20.1046 22.1046 21 21 21H3C1.89543 21 1 20.1046 1 19V8C1 6.89543 1.89543 6 3 6H7L9 3H15L17 6H21C22.1046 6 23 6.89543 23 8V19Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <circle cx="12" cy="13" r="4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+);
+
 // ─────────────────────────────────────────────
 // DATA
 // ─────────────────────────────────────────────
@@ -392,13 +541,12 @@ const SLIDES = [
   { image: aiImage,         title: ['Cognitive', 'Vision'],          sub: 'Real-time anomaly detection & analysis' },
 ];
 
-// Modal "screens"
 const SCREEN = {
-  NONE: 'none',           // no modal
-  FORGOT_MENU: 'forgot',  // "Forgot password / Try other ways" menu
-  RESET: 'reset',         // email reset form
-  PIN: 'pin',             // PIN sign-in
-  FACE: 'face',           // Facial ID sign-in
+  NONE: 'none',
+  FORGOT_MENU: 'forgot',
+  RESET: 'reset',
+  PIN: 'pin',
+  FACE: 'face',
 };
 
 // ─────────────────────────────────────────────
@@ -408,32 +556,25 @@ export default function SignIn() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  // Slide
   const [slide, setSlide] = useState(0);
 
-  // Form state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState(null);
   const [banner, setBanner] = useState(null);
 
-  // Alternative methods availability
   const [methods, setMethods] = useState({ pin: false, facial: false });
 
-  // Active modal screen
   const [screen, setScreen] = useState(SCREEN.NONE);
 
-  // Reset password state
   const [resetEmail, setResetEmail] = useState('');
   const [resetMsg, setResetMsg] = useState(null);
 
-  // PIN state
   const [pinDigits, setPinDigits] = useState(['', '', '', '', '', '']);
   const [pinErr, setPinErr] = useState('');
   const [pinLoading, setPinLoading] = useState(false);
 
-  // Face state
   const [faceStatus, setFaceStatus] = useState('');
   const [faceError, setFaceError] = useState(false);
   const [faceConf, setFaceConf] = useState(null);
@@ -441,13 +582,11 @@ export default function SignIn() {
   const [faceScanLoading, setFaceScanLoading] = useState(false);
   const videoRef = useRef(null);
 
-  // ── Slide auto-advance ──
   useEffect(() => {
     const t = setInterval(() => setSlide(p => (p + 1) % SLIDES.length), 6000);
     return () => clearInterval(t);
   }, []);
 
-  // ── OAuth callback handling ──
   useEffect(() => {
     const oauthToken = searchParams.get('oauth_token');
     const oauthProvider = searchParams.get('oauth_provider');
@@ -468,7 +607,6 @@ export default function SignIn() {
     }
   }, [searchParams, navigate]);
 
-  // ── Activation status ──
   useEffect(() => {
     const status = searchParams.get('activation');
     if (status === 'success') setBanner({ text: 'Account activated. You can now sign in.', type: 'success' });
@@ -476,11 +614,9 @@ export default function SignIn() {
     if (status) window.history.replaceState({}, '', window.location.pathname);
   }, [searchParams]);
 
-  // ── Check methods when email is valid ──
   useEffect(() => {
     if (!email.includes('@')) { setMethods({ pin: false, facial: false }); return; }
 
-    // Also check localStorage as a fast initial guess
     const localPin = localStorage.getItem('userHasPin') === 'true';
     const localFace = localStorage.getItem('userHasFacial') === 'true';
     setMethods({ pin: localPin, facial: localFace });
@@ -497,16 +633,12 @@ export default function SignIn() {
     return () => clearTimeout(timer);
   }, [email]);
 
-  // ── Cleanup camera on unmount / screen change ──
   useEffect(() => {
     if (screen !== SCREEN.FACE) {
       stopFaceCamera();
     }
   }, [screen]);
 
-  // ─────────────────────────────────────────────
-  // STANDARD LOGIN
-  // ─────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -528,9 +660,6 @@ export default function SignIn() {
     }
   };
 
-  // ─────────────────────────────────────────────
-  // PASSWORD RESET
-  // ─────────────────────────────────────────────
   const handleReset = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -552,9 +681,6 @@ export default function SignIn() {
     }
   };
 
-  // ─────────────────────────────────────────────
-  // PIN LOGIN
-  // ─────────────────────────────────────────────
   const handlePinDigit = (idx, val) => {
     if (!/^\d*$/.test(val)) return;
     const v = val.slice(-1);
@@ -565,7 +691,6 @@ export default function SignIn() {
     if (v && idx < 5) {
       document.getElementById(`sl-pin-${idx + 1}`)?.focus();
     }
-    // Auto-submit when complete
     if (idx === 5 && v) {
       const full = [...arr.slice(0, 5), v].join('');
       if (full.length === 6) submitPin(full);
@@ -611,21 +736,18 @@ export default function SignIn() {
     }
   };
 
-  // ─────────────────────────────────────────────
-  // FACE LOGIN
-  // ─────────────────────────────────────────────
   const startFaceCamera = async () => {
     if (!email) { setFaceStatus('Please enter your email address first.'); setFaceError(true); return; }
-    setFaceStatus('Loading face models…');
+    setFaceStatus('Loading face models...');
     setFaceError(false);
     setFaceConf(null);
     setFaceScanLoading(true);
     try {
       await faceService.loadModels();
-      setFaceStatus('Starting camera…');
+      setFaceStatus('Starting camera...');
       await faceService.startCamera(videoRef.current);
       setCamOn(true);
-      setFaceStatus('Position your face in the frame, then click Scan.');
+      setFaceStatus('Position your face in the frame');
       setFaceError(false);
     } catch (err) {
       setFaceStatus(err.message);
@@ -648,7 +770,7 @@ export default function SignIn() {
     if (!videoRef.current) return;
 
     setFaceScanLoading(true);
-    setFaceStatus('Scanning your face… hold still.');
+    setFaceStatus('Scanning your face...');
     setFaceError(false);
     setFaceConf(null);
 
@@ -656,14 +778,14 @@ export default function SignIn() {
       const result = await faceService.getBestLoginDescriptor(videoRef.current, 6);
 
       if (!result || !result.descriptor) {
-        setFaceStatus('No face detected. Ensure good lighting and look at the camera.');
+        setFaceStatus('No face detected. Ensure good lighting.');
         setFaceError(true);
         setFaceScanLoading(false);
         return;
       }
 
       setFaceConf(Math.round(result.confidence * 100));
-      setFaceStatus('Verifying identity…');
+      setFaceStatus('Verifying identity...');
 
       const res = await fetch(`${API}/api/security/facial/verify`, {
         method: 'POST',
@@ -680,10 +802,10 @@ export default function SignIn() {
         return;
       }
 
-      setFaceStatus(`✓ Match! ${data.similarity}% confidence`);
+      setFaceStatus(`Match! ${data.similarity}% confidence`);
       setFaceConf(data.similarity);
       localStorage.setItem('authToken', data.token);
-      setBanner({ text: 'Face ID accepted! Signing you in…', type: 'success' });
+      setBanner({ text: 'Face ID accepted! Signing you in...', type: 'success' });
       stopFaceCamera();
       closeModal();
       setTimeout(() => navigate('/processing'), 800);
@@ -695,17 +817,11 @@ export default function SignIn() {
     }
   };
 
-  // ─────────────────────────────────────────────
-  // OAUTH
-  // ─────────────────────────────────────────────
   const handleSocial = (provider) => {
     setSocialLoading(provider);
     window.location.href = `${API}/api/oauth/${provider.toLowerCase()}`;
   };
 
-  // ─────────────────────────────────────────────
-  // MODAL MANAGEMENT
-  // ─────────────────────────────────────────────
   const openScreen = (s) => {
     setScreen(s);
     setPinErr('');
@@ -721,16 +837,12 @@ export default function SignIn() {
     setScreen(SCREEN.NONE);
   };
 
-  // Focus first PIN digit when PIN screen opens
   useEffect(() => {
     if (screen === SCREEN.PIN) {
       setTimeout(() => document.getElementById('sl-pin-0')?.focus(), 120);
     }
   }, [screen]);
 
-  // ─────────────────────────────────────────────
-  // RENDER
-  // ─────────────────────────────────────────────
   const anyLoading = loading || !!socialLoading;
 
   return (
@@ -739,7 +851,6 @@ export default function SignIn() {
       <Page>
         <PanelWrapper>
 
-          {/* ── CAROUSEL ── */}
           <CarouselPanel>
             {SLIDES.map((s, i) => (
               <Slide key={i} $active={slide === i}>
@@ -763,7 +874,6 @@ export default function SignIn() {
             </DotsRow>
           </CarouselPanel>
 
-          {/* ── SIGN IN PANEL ── */}
           <SignInPanel>
             <LogoSection>
               <LogoImage src={logoImage} alt="EyePulse" />
@@ -792,7 +902,6 @@ export default function SignIn() {
                   type="password" value={password} onChange={e => setPassword(e.target.value)}
                   placeholder="··········" required disabled={anyLoading}
                 />
-                {/* "Forgot password?" opens the menu modal */}
                 <button
                   type="button"
                   onClick={() => openScreen(SCREEN.FORGOT_MENU)}
@@ -800,6 +909,7 @@ export default function SignIn() {
                     background: 'none', border: 'none', padding: 0, cursor: 'pointer',
                     fontSize: '0.7rem', color: '#B28B5E', marginTop: '0.45rem',
                     display: 'block', textAlign: 'right', width: '100%',
+                    fontWeight: 500,
                   }}
                 >
                   Forgot password or try another way →
@@ -807,7 +917,7 @@ export default function SignIn() {
               </Field>
 
               <PrimaryBtn type="submit" disabled={anyLoading}>
-                {loading ? <SpinIcon>↻</SpinIcon> : null}
+                {loading && <SpinIcon>↻</SpinIcon>}
                 {loading ? ' Signing in…' : 'Access Dashboard'}
               </PrimaryBtn>
             </form>
@@ -831,24 +941,23 @@ export default function SignIn() {
 
         </PanelWrapper>
 
-        {/* ─── MODALS ─── */}
         {screen !== SCREEN.NONE && (
           <Overlay onClick={closeModal}>
             <Modal onClick={e => e.stopPropagation()}>
               <ModalClose onClick={closeModal}>✕</ModalClose>
 
-              {/* ── "Forgot / Other ways" menu ── */}
               {screen === SCREEN.FORGOT_MENU && (
                 <>
                   <ModalTitle>Sign in another way</ModalTitle>
                   <ModalSub>Choose how you'd like to access your account</ModalSub>
                   <WaysMenu>
                     <WayBtn onClick={() => openScreen(SCREEN.RESET)}>
-                      <WayIcon>📧</WayIcon>
+                      <WayIcon><MailIcon /></WayIcon>
                       <WayText>
                         <div className="title">Reset via Email</div>
                         <div className="sub">Receive a password reset link</div>
                       </WayText>
+                      <WayArrow>→</WayArrow>
                     </WayBtn>
 
                     <WayBtn
@@ -856,13 +965,14 @@ export default function SignIn() {
                       disabled={!methods.pin}
                       title={!methods.pin ? 'PIN not set up for this account' : ''}
                     >
-                      <WayIcon>🔐</WayIcon>
+                      <WayIcon><PinIcon /></WayIcon>
                       <WayText>
                         <div className="title">Sign in with PIN</div>
                         <div className="sub">
                           {methods.pin ? 'Use your 6-digit security PIN' : 'PIN not configured for this account'}
                         </div>
                       </WayText>
+                      <WayArrow>→</WayArrow>
                     </WayBtn>
 
                     <WayBtn
@@ -870,19 +980,19 @@ export default function SignIn() {
                       disabled={!methods.facial}
                       title={!methods.facial ? 'Face ID not set up for this account' : ''}
                     >
-                      <WayIcon>👤</WayIcon>
+                      <WayIcon><FaceIcon /></WayIcon>
                       <WayText>
                         <div className="title">Sign in with Face ID</div>
                         <div className="sub">
                           {methods.facial ? 'Use facial recognition to sign in' : 'Face ID not configured for this account'}
                         </div>
                       </WayText>
+                      <WayArrow>→</WayArrow>
                     </WayBtn>
                   </WaysMenu>
                 </>
               )}
 
-              {/* ── Reset password ── */}
               {screen === SCREEN.RESET && (
                 <>
                   <BackBtn onClick={() => openScreen(SCREEN.FORGOT_MENU)}>← Back</BackBtn>
@@ -898,14 +1008,13 @@ export default function SignIn() {
                       required style={{ marginBottom: '1rem' }}
                     />
                     <ActionBtn type="submit" disabled={loading}>
-                      {loading ? '⏳ Sending…' : 'Send Reset Link'}
+                      {loading ? 'Sending…' : 'Send Reset Link'}
                     </ActionBtn>
                     <GhostActionBtn type="button" onClick={closeModal}>Cancel</GhostActionBtn>
                   </form>
                 </>
               )}
 
-              {/* ── PIN login ── */}
               {screen === SCREEN.PIN && (
                 <>
                   <BackBtn onClick={() => openScreen(SCREEN.FORGOT_MENU)}>← Back</BackBtn>
@@ -937,27 +1046,27 @@ export default function SignIn() {
                     onClick={() => submitPin()}
                     disabled={pinDigits.some(d => !d) || pinLoading}
                   >
-                    {pinLoading ? '⏳ Verifying…' : 'Verify PIN'}
+                    {pinLoading ? 'Verifying…' : 'Verify PIN'}
                   </ActionBtn>
                   <GhostActionBtn onClick={closeModal}>Cancel</GhostActionBtn>
                 </>
               )}
 
-              {/* ── Face ID login ── */}
               {screen === SCREEN.FACE && (
                 <>
                   <BackBtn onClick={() => { stopFaceCamera(); openScreen(SCREEN.FORGOT_MENU); }}>← Back</BackBtn>
-                  <ModalTitle>Face ID</ModalTitle>
+                  <ModalTitle>Face Authentication</ModalTitle>
                   <ModalSub>
                     Signing in as <strong>{email || '—'}</strong>
                   </ModalSub>
 
                   <CamBox $scanning={camOn}>
-                    <CamVideo ref={videoRef} autoPlay playsInline muted />
+                    <video ref={videoRef} autoPlay playsInline muted />
                     {!camOn && (
                       <CamStartOverlay>
                         <CamStartBtn onClick={startFaceCamera} disabled={faceScanLoading}>
-                          {faceScanLoading ? '⏳ Loading…' : '📷 Start Camera'}
+                          <CameraIcon />
+                          {faceScanLoading ? 'Loading...' : 'Enable Camera'}
                         </CamStartBtn>
                         {faceStatus && (
                           <p style={{ color: faceError ? '#C0392B' : 'rgba(255,255,255,0.75)', fontSize: '0.78rem', margin: 0, textAlign: 'center', padding: '0 1rem' }}>
@@ -976,7 +1085,7 @@ export default function SignIn() {
                         <ConfBar $pct={faceConf}><div /></ConfBar>
                       )}
                       <ActionBtn onClick={scanFace} disabled={faceScanLoading}>
-                        {faceScanLoading ? '⏳ Scanning…' : '🔍 Scan Face'}
+                        {faceScanLoading ? 'Scanning...' : 'Verify Identity'}
                       </ActionBtn>
                       <GhostActionBtn onClick={() => { stopFaceCamera(); }}>Stop Camera</GhostActionBtn>
                     </>

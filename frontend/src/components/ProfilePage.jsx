@@ -1,13 +1,14 @@
-// ProfilePage.jsx - Luxury redesign with fixed background image
+// ProfilePage.jsx - Facebook-style cover photo with profile picture overlap
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import styled, { keyframes, createGlobalStyle } from 'styled-components';
+import styled, { keyframes, createGlobalStyle, css } from 'styled-components';
 import { motion, AnimatePresence } from 'framer-motion';
 import withAuth from "../utils/withauth";
 import useAuthAxios from "../utils/axiostoken";
 import { jwtDecode } from "jwt-decode";
 import logoImage from "./logo_eyepulse (1).png";
 import SecuritySettings from './SecuritySettings';
+import backgroundPic from "./pexels-jakubzerdzicki-16746378.jpg"; // YOUR BACKGROUND IMAGE
 
 import {
   FiUser, FiMail, FiShield, FiCamera, FiPlus, FiTrash2, FiEdit2, FiSave,
@@ -19,21 +20,45 @@ import {
   FiInfo, FiCopy, FiChevronLeft, FiChevronRight
 } from 'react-icons/fi';
 
-const profileBgImage = "/pexellllls.jpg";
+const coverBgImage = backgroundPic; // Facebook-style cover photo
 
 // ======================
-// GLOBAL FONTS
+// GLOBAL FONTS (moved to index.html)
 // ======================
 const GlobalStyle = createGlobalStyle`
-  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500;600&display=swap');
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    background: ${p => p.theme?.border || 'rgba(199, 168, 123, 0.08)'};
+    border-radius: 10px;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    background: ${p => p.theme?.accent || '#C7A87B'};
+    border-radius: 10px;
+  }
+  
+  ::selection {
+    background: rgba(199, 168, 123, 0.25);
+    color: #2E241F;
+  }
 `;
 
 // ======================
-// ANIMATIONS
+// ENHANCED ANIMATIONS
 // ======================
 const fadeInUp = keyframes`
-  from { opacity: 0; transform: translateY(30px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(35px); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
 `;
 
 const shimmer = keyframes`
@@ -43,7 +68,7 @@ const shimmer = keyframes`
 
 const pulse = keyframes`
   0% { box-shadow: 0 0 0 0 rgba(199, 168, 123, 0.4); }
-  70% { box-shadow: 0 0 0 8px rgba(199, 168, 123, 0); }
+  70% { box-shadow: 0 0 0 12px rgba(199, 168, 123, 0); }
   100% { box-shadow: 0 0 0 0 rgba(199, 168, 123, 0); }
 `;
 
@@ -53,17 +78,17 @@ const spin = keyframes`
 
 const float = keyframes`
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-6px); }
+  50% { transform: translateY(-8px); }
 `;
 
 // ======================
-// THEMES
+// THEMES (enhanced)
 // ======================
 const lightTheme = {
   background: '#F8F4EE',
-  surface: 'rgba(255,255,255,0.85)',
-  surfaceHover: 'rgba(255,255,255,0.95)',
-  surfaceGlass: 'rgba(255, 252, 249, 0.7)',
+  surface: 'rgba(255,255,255,0.88)',
+  surfaceHover: 'rgba(255,255,255,0.97)',
+  surfaceGlass: 'rgba(255, 252, 249, 0.72)',
   text: '#1C160E',
   textSecondary: '#8C7B68',
   textMuted: '#B5A592',
@@ -73,19 +98,21 @@ const lightTheme = {
   accentDark: '#A8885A',
   accentLight: '#EDE4D8',
   accentGold: '#D4AF7A',
-  inputBg: 'rgba(255,255,255,0.9)',
+  inputBg: 'rgba(255,255,255,0.92)',
   navBg: 'rgba(28, 22, 14, 0.92)',
   success: '#1A7A4A',
   error: '#C0392B',
   iconColor: '#C7A87B',
   divider: 'rgba(199, 168, 123, 0.12)',
+  shadow: '0 20px 35px -12px rgba(0,0,0,0.08), 0 0 0 1px rgba(199,168,123,0.05)',
+  shadowHover: '0 25px 40px -12px rgba(0,0,0,0.15), 0 0 0 1px rgba(199,168,123,0.15)',
 };
 
 const darkTheme = {
   background: '#13100C',
-  surface: 'rgba(30, 25, 18, 0.85)',
-  surfaceHover: 'rgba(40, 33, 24, 0.95)',
-  surfaceGlass: 'rgba(30, 25, 18, 0.7)',
+  surface: 'rgba(30, 25, 18, 0.88)',
+  surfaceHover: 'rgba(40, 33, 24, 0.97)',
+  surfaceGlass: 'rgba(30, 25, 18, 0.72)',
   text: '#F0EAE0',
   textSecondary: '#9A8A78',
   textMuted: '#6A5A4A',
@@ -95,16 +122,18 @@ const darkTheme = {
   accentDark: '#D4B98A',
   accentLight: '#2A2018',
   accentGold: '#D4AF7A',
-  inputBg: 'rgba(40, 33, 24, 0.9)',
-  navBg: 'rgba(10, 8, 5, 0.95)',
+  inputBg: 'rgba(40, 33, 24, 0.92)',
+  navBg: 'rgba(10, 8, 5, 0.96)',
   success: '#2ECC71',
   error: '#E74C3C',
   iconColor: '#C7A87B',
   divider: 'rgba(199, 168, 123, 0.08)',
+  shadow: '0 20px 35px -12px rgba(0,0,0,0.4), 0 0 0 1px rgba(199,168,123,0.05)',
+  shadowHover: '0 25px 40px -12px rgba(0,0,0,0.5), 0 0 0 1px rgba(199,168,123,0.15)',
 };
 
 // ======================
-// STYLED COMPONENTS
+// STYLED COMPONENTS - with transient props ($ prefix)
 // ======================
 
 const PageContainer = styled.div`
@@ -118,25 +147,34 @@ const PageContainer = styled.div`
     content: '';
     position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
-    background: ${p => p.isDark
-      ? 'radial-gradient(ellipse at 20% 20%, rgba(199,168,123,0.04) 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, rgba(199,168,123,0.03) 0%, transparent 60%)'
-      : 'radial-gradient(ellipse at 20% 20%, rgba(199,168,123,0.07) 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, rgba(232,219,200,0.1) 0%, transparent 60%)'
+    background: ${p => p.$isDark
+      ? 'radial-gradient(ellipse at 20% 20%, rgba(199,168,123,0.05) 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, rgba(199,168,123,0.03) 0%, transparent 60%)'
+      : 'radial-gradient(ellipse at 20% 20%, rgba(199,168,123,0.08) 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, rgba(232,219,200,0.12) 0%, transparent 60%)'
     };
+    pointer-events: none;
+    z-index: 0;
+  }
+  
+  &::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 300px;
+    background: radial-gradient(ellipse at 50% 0%, rgba(199,168,123,0.06), transparent 70%);
     pointer-events: none;
     z-index: 0;
   }
 `;
 
-// ── NAVBAR ──────────────────────────────────────────────
 const NavBar = styled.nav`
   position: fixed;
   top: 0; left: 0; right: 0;
   z-index: 1000;
   padding: 1rem 3rem;
   background: ${p => p.$scrolled ? p.theme.navBg : 'transparent'};
-  backdrop-filter: ${p => p.$scrolled ? 'blur(20px)' : 'none'};
-  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-  border-bottom: ${p => p.$scrolled ? `1px solid rgba(199, 168, 123, 0.15)` : 'none'};
+  backdrop-filter: ${p => p.$scrolled ? 'blur(24px)' : 'none'};
+  transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  border-bottom: ${p => p.$scrolled ? `1px solid rgba(199, 168, 123, 0.12)` : 'none'};
 
   @media (max-width: 768px) { padding: 0.8rem 1.5rem; }
 `;
@@ -158,7 +196,7 @@ const Logo = styled.div`
   img {
     height: 36px;
     width: auto;
-    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3));
+    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.2));
   }
 
   span {
@@ -191,14 +229,14 @@ const NavLink = styled.a`
   transition: all 0.3s ease;
   cursor: pointer;
 
-  &:hover { color: #D4B98A; }
+  &:hover { color: #D4B98A; letter-spacing: 2px; }
 `;
 
 const ThemeToggle = styled.button`
   background: rgba(255,255,255,0.06);
   border: 1px solid rgba(199, 168, 123, 0.3);
   border-radius: 2rem;
-  padding: 0.45rem 1rem;
+  padding: 0.45rem 1.2rem;
   cursor: pointer;
   color: rgba(255,255,255,0.75);
   font-size: 0.75rem;
@@ -208,152 +246,94 @@ const ThemeToggle = styled.button`
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  backdrop-filter: blur(4px);
 
   &:hover {
-    background: rgba(199, 168, 123, 0.15);
+    background: rgba(199, 168, 123, 0.2);
     color: #D4B98A;
-    border-color: rgba(199, 168, 123, 0.5);
+    border-color: rgba(199, 168, 123, 0.6);
+    transform: translateY(-1px);
   }
 `;
 
-// ── HERO HEADER ──────────────────────────────────────────────
-const HeroContainer = styled.div`
+const CoverContainer = styled.div`
   position: relative;
   width: 100%;
-  height: 520px;
+  height: 360px;
   overflow: hidden;
+  background: ${p => p.theme.surface};
+
+  @media (max-width: 768px) {
+    height: 240px;
+  }
 `;
 
-const HeroBgImage = styled.img`
+const CoverImage = styled.img`
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 30%;
+  object-position: center 35%;
   display: block;
+  transition: transform 0.5s ease, filter 0.5s ease;
+  
+  &:hover {
+    transform: scale(1.02);
+    filter: brightness(1.02);
+  }
 `;
 
-const HeroBgFallback = styled.div`
+const CoverFallback = styled.div`
   position: absolute;
   inset: 0;
   background: linear-gradient(135deg, #2A1F14 0%, #4A3728 40%, #1C1208 100%);
 `;
 
-const HeroOverlay = styled.div`
+const CoverOverlay = styled.div`
   position: absolute;
   inset: 0;
-  background: 
-    linear-gradient(to bottom, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.35) 60%, rgba(0,0,0,0.65) 100%),
-    linear-gradient(135deg, rgba(0,0,0,0.3) 0%, transparent 50%);
+  background: linear-gradient(to bottom, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.45) 80%);
 `;
 
-const HeroAccentLine = styled.div`
-  position: absolute;
-  bottom: 80px;
-  left: 3rem;
-  width: 60px;
-  height: 1px;
-  background: linear-gradient(90deg, #D4B98A, transparent);
-
-  @media (max-width: 768px) { left: 1.5rem; }
-`;
-
-const HeroContent = styled.div`
-  position: absolute;
-  bottom: 100px;
-  left: 3rem;
-  right: 3rem;
+const ProfileHeader = styled.div`
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 2rem;
+  position: relative;
+  transform: translateY(-80px);
   z-index: 2;
 
   @media (max-width: 768px) {
-    bottom: 70px;
-    left: 1.5rem;
-    right: 1.5rem;
-  }
-`;
-
-const HeroEyebrow = styled.div`
-  font-size: 0.7rem;
-  letter-spacing: 3px;
-  text-transform: uppercase;
-  color: #D4B98A;
-  margin-bottom: 0.75rem;
-  font-weight: 500;
-`;
-
-const HeroTitle = styled.h1`
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(2.2rem, 5vw, 3.8rem);
-  font-weight: 300;
-  line-height: 1.15;
-  color: #FFFFFF;
-  margin: 0 0 0.75rem 0;
-  letter-spacing: -0.5px;
-
-  em {
-    font-style: italic;
-    color: #E8D5B5;
-  }
-`;
-
-const HeroSubtitle = styled.p`
-  font-size: 0.9rem;
-  color: rgba(255,255,255,0.7);
-  margin: 0;
-  font-weight: 300;
-  max-width: 520px;
-  line-height: 1.7;
-
-  strong {
-    color: #E8D5B5;
-    font-weight: 500;
-  }
-`;
-
-const HeroFade = styled.div`
-  position: absolute;
-  bottom: 0;
-  left: 0; right: 0;
-  height: 120px;
-  background: linear-gradient(to bottom, transparent, ${p => p.bg});
-  pointer-events: none;
-`;
-
-// ── PAGE CONTENT ──────────────────────────────────────────────
-const ContentWrapper = styled.div`
-  position: relative;
-  z-index: 1;
-  margin-top: -60px;
-  padding: 0 2rem;
-
-  @media (max-width: 768px) {
+    transform: translateY(-55px);
     padding: 0 1rem;
-    margin-top: -40px;
   }
 `;
 
-const MainContent = styled.main`
-  max-width: 1400px;
-  margin: 0 auto;
-  padding-bottom: 6rem;
-  animation: ${fadeInUp} 0.7s ease both;
-  animation-delay: 0.1s;
-`;
-
-// ── PROFILE IDENTITY BAR ──────────────────────────────────────────────
 const IdentityBar = styled.div`
   display: flex;
   align-items: flex-end;
   gap: 2rem;
-  margin-bottom: 3rem;
   flex-wrap: wrap;
+  background: ${p => p.theme.surface};
+  backdrop-filter: blur(20px);
+  border-radius: 2rem;
+  padding: 1.75rem 2.5rem;
+  border: 1px solid ${p => p.theme.border};
+  box-shadow: ${p => p.theme.shadow};
+  transition: all 0.4s ease;
+
+  &:hover {
+    box-shadow: ${p => p.theme.shadowHover};
+    border-color: ${p => p.theme.borderHover};
+  }
 
   @media (max-width: 768px) {
     flex-direction: column;
     align-items: center;
     text-align: center;
-    gap: 1.25rem;
+    padding: 1.8rem;
+    gap: 1rem;
   }
 `;
 
@@ -361,22 +341,16 @@ const AvatarRing = styled.div`
   position: relative;
   cursor: pointer;
   flex-shrink: 0;
-`;
+  margin-top: -70px;
 
-const AvatarOuter = styled.div`
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  padding: 3px;
-  background: linear-gradient(135deg, #D4B98A, #8C6C40);
-  position: absolute;
-  inset: -5px;
-  z-index: 0;
+  @media (max-width: 768px) {
+    margin-top: -40px;
+  }
 `;
 
 const AvatarWrapper = styled.div`
-  width: 130px;
-  height: 130px;
+  width: 140px;
+  height: 140px;
   border-radius: 50%;
   background: linear-gradient(135deg, ${p => p.theme.accentLight}, ${p => p.theme.accent});
   display: flex;
@@ -385,20 +359,20 @@ const AvatarWrapper = styled.div`
   overflow: hidden;
   position: relative;
   z-index: 1;
-  border: 3px solid ${p => p.theme.accent};
-  box-shadow: 0 12px 40px rgba(0,0,0,0.2), 0 0 0 6px ${p => p.theme.background}, inset 0 1px 0 rgba(255,255,255,0.2);
+  border: 5px solid ${p => p.theme.background};
+  box-shadow: 0 15px 35px rgba(0,0,0,0.25), inset 0 2px 0 rgba(255,255,255,0.2);
   transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 
-  &:hover { transform: scale(1.04); }
+  &:hover { transform: scale(1.02); }
 
   img { width: 100%; height: 100%; object-fit: cover; }
-  svg { width: 52px; height: 52px; color: ${p => p.theme.accentDark}; }
+  svg { width: 56px; height: 56px; color: ${p => p.theme.accentDark}; }
 `;
 
 const AvatarOverlay = styled.div`
   position: absolute;
   inset: 0;
-  background: rgba(0,0,0,0.55);
+  background: rgba(0,0,0,0.6);
   border-radius: 50%;
   display: flex;
   flex-direction: column;
@@ -408,13 +382,14 @@ const AvatarOverlay = styled.div`
   opacity: 0;
   transition: opacity 0.3s ease;
   z-index: 2;
+  backdrop-filter: blur(4px);
 
   ${AvatarRing}:hover & { opacity: 1; }
 
   svg { color: white; }
   span {
     color: white;
-    font-size: 0.65rem;
+    font-size: 0.7rem;
     letter-spacing: 1px;
     text-transform: uppercase;
     font-weight: 600;
@@ -423,13 +398,12 @@ const AvatarOverlay = styled.div`
 
 const IdentityInfo = styled.div`
   flex: 1;
-  padding-bottom: 0.5rem;
 `;
 
 const IdentityName = styled.h2`
   font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(1.8rem, 3vw, 2.8rem);
-  font-weight: 400;
+  font-size: clamp(2rem, 3.5vw, 2.8rem);
+  font-weight: 500;
   color: ${p => p.theme.text};
   margin: 0 0 0.35rem 0;
   letter-spacing: -0.3px;
@@ -444,11 +418,26 @@ const IdentityMeta = styled.div`
   font-size: 0.85rem;
 `;
 
+const WelcomeMessage = styled.div`
+  margin-top: 0.9rem;
+  font-size: 0.9rem;
+  color: ${p => p.theme.textSecondary};
+  border-left: 3px solid ${p => p.theme.accent};
+  padding-left: 1rem;
+  background: ${p => p.theme.accentLight}30;
+  border-radius: 0 8px 8px 0;
+
+  strong {
+    color: ${p => p.theme.accentDark};
+    font-weight: 600;
+  }
+`;
+
 const Pill = styled.span`
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 0.3rem 0.9rem;
+  gap: 6px;
+  padding: 0.3rem 1rem;
   border-radius: 2rem;
   font-size: 0.7rem;
   font-weight: 600;
@@ -459,56 +448,76 @@ const Pill = styled.span`
     : `${p.theme.success}12`};
   color: ${p => p.variant === 'gold' ? p.theme.accentDark : p.theme.success};
   border: 1px solid ${p => p.variant === 'gold' ? `${p.theme.accent}40` : `${p.theme.success}30`};
+  backdrop-filter: blur(4px);
 `;
 
-// ── DIVIDER ──────────────────────────────────────────────
+const ContentWrapper = styled.div`
+  position: relative;
+  z-index: 1;
+  margin-top: 1rem;
+  padding: 0 2rem;
+
+  @media (max-width: 768px) {
+    padding: 0 1rem;
+  }
+`;
+
+const MainContent = styled.main`
+  max-width: 1400px;
+  margin: 0 auto;
+  padding-bottom: 5rem;
+  animation: ${css`${fadeInUp} 0.8s ease both`};
+  animation-delay: 0.1s;
+`;
+
 const GoldDivider = styled.div`
   height: 1px;
-  background: linear-gradient(90deg, transparent, ${p => p.theme.accent}60, transparent);
-  margin: 2.5rem 0;
+  background: linear-gradient(90deg, transparent, ${p => p.theme.accent}80, transparent);
+  margin: 2rem 0;
+  width: 100%;
 `;
 
-// ── STATS GRID ──────────────────────────────────────────────
 const StatsGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1.25rem;
+  gap: 1.5rem;
   margin-bottom: 3rem;
 `;
 
 const StatCard = styled(motion.div)`
   background: ${p => p.theme.surface};
   backdrop-filter: blur(12px);
-  border-radius: 1.5rem;
-  padding: 1.75rem 1.5rem;
+  border-radius: 1.75rem;
+  padding: 1.75rem;
   border: 1px solid ${p => p.theme.border};
   transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
   overflow: hidden;
 
-  &::after {
+  &::before {
     content: '';
     position: absolute;
     top: 0; left: 0; right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, ${p => p.theme.accent}50, transparent);
+    height: 3px;
+    background: linear-gradient(90deg, ${p => p.theme.accent}, ${p => p.theme.accentDark});
     opacity: 0;
     transition: opacity 0.3s ease;
   }
 
   &:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 20px 50px rgba(0,0,0,0.1), 0 0 0 1px ${p => p.theme.borderHover};
+    transform: translateY(-10px);
+    box-shadow: ${p => p.theme.shadowHover};
+    border-color: ${p => p.theme.borderHover};
     background: ${p => p.theme.surfaceHover};
 
-    &::after { opacity: 1; }
+    &::before { opacity: 1; }
   }
 `;
 
 const StatIconBox = styled.div`
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
   background: linear-gradient(135deg, ${p => p.theme.accentLight}, rgba(199,168,123,0.1));
   border: 1px solid ${p => p.theme.border};
   display: flex;
@@ -516,11 +525,17 @@ const StatIconBox = styled.div`
   justify-content: center;
   margin-bottom: 1.25rem;
   color: ${p => p.theme.accent};
+  transition: all 0.3s ease;
+  
+  ${StatCard}:hover & {
+    transform: scale(1.05) rotate(2deg);
+    background: linear-gradient(135deg, ${p => p.theme.accentLight}, rgba(199,168,123,0.25));
+  }
 `;
 
 const StatValue = styled.div`
   font-family: 'Cormorant Garamond', serif;
-  font-size: 2.5rem;
+  font-size: 2.8rem;
   font-weight: 500;
   color: ${p => p.theme.text};
   line-height: 1;
@@ -531,7 +546,7 @@ const StatLabel = styled.div`
   font-size: 0.7rem;
   color: ${p => p.theme.textMuted};
   text-transform: uppercase;
-  letter-spacing: 1.2px;
+  letter-spacing: 1.5px;
   font-weight: 600;
 `;
 
@@ -545,19 +560,20 @@ const StatTrend = styled.div`
   font-weight: 500;
 `;
 
-// ── SECTION CARDS ──────────────────────────────────────────────
 const SectionCard = styled.div`
   background: ${p => p.theme.surface};
   backdrop-filter: blur(12px);
-  border-radius: 1.5rem;
-  padding: 2.25rem;
-  margin-bottom: 1.75rem;
+  border-radius: 1.75rem;
+  padding: 2rem 2.25rem;
+  margin-bottom: 2rem;
   border: 1px solid ${p => p.theme.border};
-  transition: all 0.3s ease;
+  transition: all 0.4s ease;
+  box-shadow: ${p => p.theme.shadow};
 
   &:hover {
     border-color: ${p => p.theme.borderHover};
-    box-shadow: 0 8px 40px rgba(0,0,0,0.06);
+    box-shadow: ${p => p.theme.shadowHover};
+    transform: translateY(-2px);
   }
 `;
 
@@ -565,7 +581,7 @@ const SectionHeader = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
+  margin-bottom: 1.75rem;
   padding-bottom: 1.25rem;
   border-bottom: 1px solid ${p => p.theme.divider};
   flex-wrap: wrap;
@@ -573,13 +589,13 @@ const SectionHeader = styled.div`
 
   h2 {
     font-family: 'Cormorant Garamond', serif;
-    font-size: 1.5rem;
+    font-size: 1.6rem;
     font-weight: 500;
     color: ${p => p.theme.text};
     margin: 0;
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.75rem;
     letter-spacing: 0.2px;
 
     svg { color: ${p => p.theme.accent}; }
@@ -588,7 +604,7 @@ const SectionHeader = styled.div`
 
 const InfoRow = styled.div`
   display: flex;
-  padding: 1.1rem 0;
+  padding: 1.2rem 0;
   border-bottom: 1px solid ${p => p.theme.divider};
   align-items: flex-start;
   transition: background 0.2s ease;
@@ -598,7 +614,7 @@ const InfoRow = styled.div`
 `;
 
 const InfoLabel = styled.div`
-  width: 180px;
+  width: 200px;
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.8px;
@@ -612,7 +628,7 @@ const InfoLabel = styled.div`
 
   svg { color: ${p => p.theme.accent}; }
 
-  @media (max-width: 640px) { width: 100%; margin-bottom: 0.5rem; }
+  @media (max-width: 640px) { width: 100%; margin-bottom: 0.75rem; }
 `;
 
 const InfoValue = styled.div`
@@ -620,7 +636,7 @@ const InfoValue = styled.div`
   color: ${p => p.theme.text};
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.9rem;
   flex-wrap: wrap;
   font-size: 0.9rem;
 `;
@@ -630,28 +646,29 @@ const GhostButton = styled.button`
   border: 1px solid ${p => p.theme.border};
   color: ${p => p.theme.textSecondary};
   cursor: pointer;
-  padding: 0.4rem 0.9rem;
+  padding: 0.45rem 1rem;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
   transition: all 0.25s ease;
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
 
   &:hover {
     color: ${p => p.theme.accent};
-    border-color: ${p => p.theme.accent}60;
-    background: ${p => p.theme.accentLight}50;
+    border-color: ${p => p.theme.accent}80;
+    background: ${p => p.theme.accentLight}40;
+    transform: translateY(-1px);
   }
 `;
 
 const Input = styled.input`
-  padding: 0.6rem 1rem;
+  padding: 0.7rem 1rem;
   border: 1px solid ${p => p.theme.border};
-  border-radius: 0.75rem;
+  border-radius: 0.9rem;
   font-size: 0.875rem;
   background: ${p => p.theme.inputBg};
   color: ${p => p.theme.text};
@@ -661,15 +678,15 @@ const Input = styled.input`
   &:focus {
     outline: none;
     border-color: ${p => p.theme.accent};
-    box-shadow: 0 0 0 3px ${p => p.theme.accent}18;
+    box-shadow: 0 0 0 4px ${p => p.theme.accent}20;
   }
 `;
 
 const GoldButton = styled.button`
-  padding: 0.55rem 1.4rem;
+  padding: 0.6rem 1.5rem;
   background: linear-gradient(135deg, #D4B98A 0%, #C7A87B 50%, #A8885A 100%);
   border: none;
-  border-radius: 0.75rem;
+  border-radius: 0.9rem;
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.8px;
@@ -684,8 +701,9 @@ const GoldButton = styled.button`
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(199,168,123,0.4);
+    box-shadow: 0 8px 24px rgba(199,168,123,0.45);
     background: linear-gradient(135deg, #DEC495 0%, #D4B98A 50%, #B8985A 100%);
+    letter-spacing: 1px;
   }
 
   &:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
@@ -700,27 +718,28 @@ const CancelBtn = styled(GoldButton)`
     background: ${p => p.theme.border};
     box-shadow: none;
     color: ${p => p.theme.text};
+    transform: translateY(-1px);
   }
 `;
 
-// ── CAMERAS ──────────────────────────────────────────────
 const CameraGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 1.25rem;
+  gap: 1.5rem;
 `;
 
 const CameraCard = styled(motion.div)`
   background: ${p => p.theme.surface};
-  border-radius: 1.25rem;
+  border-radius: 1.5rem;
   padding: 1.5rem;
   border: 1px solid ${p => p.theme.border};
   transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
+  backdrop-filter: blur(4px);
 
   &:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 16px 40px rgba(0,0,0,0.1);
+    transform: translateY(-8px);
+    box-shadow: ${p => p.theme.shadowHover};
     border-color: ${p => p.theme.borderHover};
   }
 `;
@@ -729,19 +748,20 @@ const CameraStatus = styled.span`
   position: absolute;
   top: 1.25rem;
   right: 1.25rem;
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: ${p => p.$online ? p.theme.success : p.theme.error};
-  animation: ${p => p.$online ? pulse : 'none'} 2.5s ease-in-out infinite;
+  animation: ${p => p.$online ? css`${pulse} 2.5s ease-in-out infinite` : 'none'};
+  box-shadow: 0 0 0 2px ${p => p.theme.surface};
 `;
 
 const CameraIconBox = styled.div`
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   background: linear-gradient(135deg, ${p => p.theme.accentLight}, rgba(199,168,123,0.1));
   border: 1px solid ${p => p.theme.border};
-  border-radius: 1rem;
+  border-radius: 1.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -751,7 +771,7 @@ const CameraIconBox = styled.div`
 
 const CameraName = styled.h3`
   font-family: 'Cormorant Garamond', serif;
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   font-weight: 500;
   color: ${p => p.theme.text};
   margin: 0 0 0.3rem 0;
@@ -768,7 +788,7 @@ const CameraLocation = styled.p`
 
 const CameraActions = styled.div`
   display: flex;
-  gap: 0.5rem;
+  gap: 0.7rem;
   margin-top: 1rem;
   padding-top: 0.875rem;
   border-top: 1px solid ${p => p.theme.divider};
@@ -777,22 +797,22 @@ const CameraActions = styled.div`
 const IconBtn = styled.button`
   background: none;
   border: none;
-  padding: 0.4rem 0.6rem;
+  padding: 0.4rem 0.75rem;
   cursor: pointer;
   color: ${p => p.theme.textMuted};
   transition: all 0.2s;
-  border-radius: 0.5rem;
+  border-radius: 0.6rem;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.3px;
   text-transform: uppercase;
 
   &:hover {
     color: ${p => p.danger ? p.theme.error : p.theme.accent};
-    background: ${p => p.danger ? `${p.theme.error}10` : p.theme.accentLight};
+    background: ${p => p.danger ? `${p.theme.error}10` : p.theme.accentLight}60;
   }
 `;
 
@@ -805,22 +825,25 @@ const AddCameraCard = styled(CameraCard)`
   justify-content: center;
   text-align: center;
   cursor: pointer;
-  min-height: 180px;
+  min-height: 210px;
   transition: all 0.3s ease;
 
   &:hover {
     border-color: ${p => p.theme.accent};
-    background: ${p => p.theme.accentLight}30;
-    transform: translateY(-4px);
+    background: ${p => p.theme.accentLight}20;
+    transform: translateY(-6px);
+  }
+  
+  ${CameraIconBox} {
+    animation: ${css`${float} 3s ease-in-out infinite`};
   }
 `;
 
-// ── MODAL ──────────────────────────────────────────────
 const ModalOverlay = styled.div`
   position: fixed;
   inset: 0;
-  background: rgba(10, 8, 5, 0.85);
-  backdrop-filter: blur(16px);
+  background: rgba(10, 8, 5, 0.8);
+  backdrop-filter: blur(20px);
   z-index: 2000;
   display: flex;
   align-items: center;
@@ -830,12 +853,12 @@ const ModalOverlay = styled.div`
 
 const ModalContainer = styled(motion.div)`
   background: ${p => p.theme.surface};
-  backdrop-filter: blur(20px);
+  backdrop-filter: blur(24px);
   border-radius: 2rem;
   width: 90%;
-  max-width: 480px;
+  max-width: 500px;
   padding: 2.5rem;
-  box-shadow: 0 30px 80px rgba(0,0,0,0.4);
+  box-shadow: 0 30px 60px rgba(0,0,0,0.4);
   border: 1px solid ${p => p.theme.border};
 `;
 
@@ -849,7 +872,7 @@ const ModalHeader = styled.div`
 
   h3 {
     font-family: 'Cormorant Garamond', serif;
-    font-size: 1.5rem;
+    font-size: 1.6rem;
     font-weight: 500;
     color: ${p => p.theme.text};
     margin: 0;
@@ -862,7 +885,6 @@ const ModalInput = styled(Input)`
   box-sizing: border-box;
 `;
 
-// ── FEEDBACK BANNER ──────────────────────────────────────────────
 const MessageBanner = styled(motion.div)`
   padding: 1rem 1.5rem;
   border-radius: 1rem;
@@ -875,10 +897,10 @@ const MessageBanner = styled(motion.div)`
   background: ${p => p.$type === 'success' ? `${p.theme.success}10` : `${p.theme.error}10`};
   color: ${p => p.$type === 'success' ? p.theme.success : p.theme.error};
   border: 1px solid ${p => p.$type === 'success' ? `${p.theme.success}30` : `${p.theme.error}30`};
-  border-left: 3px solid ${p => p.$type === 'success' ? p.theme.success : p.theme.error};
+  border-left: 4px solid ${p => p.$type === 'success' ? p.theme.success : p.theme.error};
+  backdrop-filter: blur(8px);
 `;
 
-// ── ACTIVITY (IMPROVED) ──────────────────────────────────────────────
 const ScrollableWrap = styled.div`
   position: relative;
 `;
@@ -887,44 +909,45 @@ const ScrollableActivityContainer = styled.div`
   overflow-x: auto;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: 0.5rem;
+  padding-bottom: 0.75rem;
 
-  &::-webkit-scrollbar { height: 4px; }
-  &::-webkit-scrollbar-track { background: ${p => p.theme.border}; border-radius: 2px; }
-  &::-webkit-scrollbar-thumb { background: ${p => p.theme.accent}60; border-radius: 2px; }
+  &::-webkit-scrollbar { height: 5px; }
+  &::-webkit-scrollbar-track { background: ${p => p.theme.border}; border-radius: 3px; }
+  &::-webkit-scrollbar-thumb { background: ${p => p.theme.accent}80; border-radius: 3px; }
 `;
 
 const ActivityRow = styled.div`
   display: flex;
-  gap: 1rem;
+  gap: 1.25rem;
   min-width: min-content;
 `;
 
 const ActivityItem = styled(motion.div)`
   flex: 0 0 auto;
-  width: 360px;
+  width: 380px;
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
-  padding: 1rem;
-  border-radius: 1rem;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  border-radius: 1.25rem;
   background: ${p => p.theme.surfaceHover};
   border: 1px solid ${p => p.theme.border};
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: pointer;
+  backdrop-filter: blur(4px);
 
   &:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 24px rgba(0,0,0,0.12);
+    transform: translateY(-6px);
+    box-shadow: ${p => p.theme.shadowHover};
     border-color: ${p => p.theme.borderHover};
   }
 `;
 
 const ActivityIconBox = styled.div`
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   background: ${p => p.theme.accentLight};
-  border-radius: 0.75rem;
+  border-radius: 1rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -937,16 +960,13 @@ const ActivityContent = styled.div`
 
   p {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: 0.85rem;
     color: ${p => p.theme.text};
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     font-weight: 500;
   }
 
   span {
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     color: ${p => p.theme.textMuted};
     display: block;
     margin-top: 0.2rem;
@@ -958,9 +978,9 @@ const ScrollBtn = styled.button`
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  ${p => p.$dir === 'left' ? 'left: -14px;' : 'right: -14px;'}
-  width: 32px;
-  height: 32px;
+  ${p => p.$dir === 'left' ? 'left: -16px;' : 'right: -16px;'}
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: ${p => p.theme.surface};
   border: 1px solid ${p => p.theme.border};
@@ -971,25 +991,26 @@ const ScrollBtn = styled.button`
   justify-content: center;
   z-index: 10;
   transition: all 0.2s;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  backdrop-filter: blur(8px);
 
   &:hover {
     background: ${p => p.theme.accent};
     color: white;
     transform: translateY(-50%) scale(1.1);
+    border-color: transparent;
   }
 
-  &:disabled { opacity: 0.3; cursor: not-allowed; }
+  &:disabled { opacity: 0.3; cursor: not-allowed; transform: translateY(-50%); }
 
   @media (max-width: 768px) { display: none; }
 `;
 
-// ── MISC ──────────────────────────────────────────────
 const TwoColumnGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
-  gap: 1.75rem;
-  margin-bottom: 1.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 2rem;
+  margin-bottom: 2rem;
 
   @media (max-width: 768px) { grid-template-columns: 1fr; }
 `;
@@ -997,7 +1018,7 @@ const TwoColumnGrid = styled.div`
 const CheckboxLabel = styled.label`
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
   cursor: pointer;
   font-size: 0.85rem;
   color: ${p => p.theme.textSecondary};
@@ -1013,24 +1034,9 @@ const CheckboxLabel = styled.label`
   }
 `;
 
-const SecurityBadge = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.85rem;
-  background: ${p => p.theme.success}10;
-  border-radius: 2rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: ${p => p.theme.success};
-  border: 1px solid ${p => p.theme.success}25;
-`;
-
 const ApiKeyCard = styled.div`
   background: ${p => p.theme.surfaceHover};
-  border-radius: 1rem;
+  border-radius: 1.25rem;
   padding: 1rem 1.25rem;
   width: 100%;
   border: 1px solid ${p => p.theme.border};
@@ -1039,8 +1045,8 @@ const ApiKeyCard = styled.div`
 const ApiKeyValue = styled.code`
   font-family: 'SF Mono', 'Fira Code', monospace;
   background: ${p => p.theme.inputBg};
-  padding: 0.4rem 0.75rem;
-  border-radius: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.75rem;
   font-size: 0.78rem;
   word-break: break-all;
   color: ${p => p.theme.textSecondary};
@@ -1050,18 +1056,19 @@ const ApiKeyValue = styled.code`
 `;
 
 const SubscriptionCard = styled.div`
-  background: linear-gradient(135deg, ${p => p.theme.accentLight} 0%, rgba(199,168,123,0.08) 100%);
-  border-radius: 1.25rem;
+  background: linear-gradient(135deg, ${p => p.theme.accentLight} 0%, rgba(199,168,123,0.06) 100%);
+  border-radius: 1.5rem;
   padding: 1.75rem;
   margin-top: 0.75rem;
   border: 1px solid ${p => p.theme.accent}25;
+  backdrop-filter: blur(4px);
 `;
 
 const PlanFeature = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
   font-size: 0.85rem;
   color: ${p => p.theme.textSecondary};
 `;
@@ -1075,12 +1082,12 @@ const LoadingSpinner = styled.div`
   gap: 1.5rem;
 
   div {
-    width: 36px;
-    height: 36px;
+    width: 42px;
+    height: 42px;
     border: 2px solid ${p => p.theme.border};
     border-top-color: ${p => p.theme.accent};
     border-radius: 50%;
-    animation: ${spin} 0.7s linear infinite;
+    animation: ${css`${spin} 0.8s linear infinite`};
   }
 
   span {
@@ -1248,7 +1255,7 @@ const ProfilePage = () => {
   const scroll = (dir) => {
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTo({
-        left: scrollContainerRef.current.scrollLeft + (dir === 'left' ? -300 : 300),
+        left: scrollContainerRef.current.scrollLeft + (dir === 'left' ? -320 : 320),
         behavior: 'smooth'
       });
       setTimeout(checkScrollButtons, 300);
@@ -1405,18 +1412,16 @@ const ProfilePage = () => {
   };
 
   const fetchSecurityStatus = async () => {
-  try {
-    const res = await axiosInstance.get('/api/security/preferences');
-    // Store in localStorage so SignIn knows what methods are available
-    localStorage.setItem('userHasPin', res.data.pinEnabled ? 'true' : 'false');
-    localStorage.setItem('userHasFacial', res.data.facialEnabled ? 'true' : 'false');
-    return res.data;
-  } catch (e) {
-    console.log('Security preferences not available');
-    return null;
-  }
-};
-
+    try {
+      const res = await axiosInstance.get('/api/security/preferences');
+      localStorage.setItem('userHasPin', res.data.pinEnabled ? 'true' : 'false');
+      localStorage.setItem('userHasFacial', res.data.facialEnabled ? 'true' : 'false');
+      return res.data;
+    } catch (e) {
+      console.log('Security preferences not available');
+      return null;
+    }
+  };
 
   const handleUpdateField = async (field, value) => {
     try {
@@ -1544,8 +1549,8 @@ const ProfilePage = () => {
 
   if (renderError) {
     return (
-      <PageContainer theme={theme} isDark={isDarkMode}>
-        <GlobalStyle />
+      <PageContainer theme={theme} $isDark={isDarkMode}>
+        <GlobalStyle theme={theme} />
         <div style={{
           display: 'flex',
           flexDirection: 'column',
@@ -1581,8 +1586,8 @@ const ProfilePage = () => {
 
   if (loading) {
     return (
-      <PageContainer theme={theme} isDark={isDarkMode}>
-        <GlobalStyle />
+      <PageContainer theme={theme} $isDark={isDarkMode}>
+        <GlobalStyle theme={theme} />
         <LoadingSpinner theme={theme}>
           <div />
           <span>Loading your profile…</span>
@@ -1595,80 +1600,48 @@ const ProfilePage = () => {
 
   try {
     return (
-    <PageContainer theme={theme} isDark={isDarkMode}>
-      <GlobalStyle />
+      <PageContainer theme={theme} $isDark={isDarkMode}>
+        <GlobalStyle theme={theme} />
 
-      {/* NAV */}
-      <NavBar $scrolled={scrolled} theme={theme}>
-        <NavContent>
-          <Logo onClick={() => navigate('/dashboard')}>
-            <img src={logoImage} alt="EyePulse" />
-            <span>EyePulse</span>
-          </Logo>
-          <NavLinks>
-            <NavLink onClick={() => navigate('/dashboard')}>Home</NavLink>
-            <NavLink onClick={() => navigate('/dashboard')}>Dashboard</NavLink>
-            <NavLink onClick={() => navigate('/chatpage')}>AI Chat</NavLink>
-            <ThemeToggle onClick={() => setIsDarkMode(!isDarkMode)}>
-              {isDarkMode ? <FiSun size={13} /> : <FiMoon size={13} />}
-              {isDarkMode ? 'Light' : 'Dark'}
-            </ThemeToggle>
-            <NavLink onClick={handleLogout} style={{ color: 'rgba(199,168,123,0.8)' }}>Sign Out</NavLink>
-          </NavLinks>
-        </NavContent>
-      </NavBar>
+        {/* NAV */}
+        <NavBar $scrolled={scrolled} theme={theme}>
+          <NavContent>
+            <Logo onClick={() => navigate('/dashboard')}>
+              <img src={logoImage} alt="EyePulse" />
+              <span>EyePulse</span>
+            </Logo>
+            <NavLinks>
+              <NavLink onClick={() => navigate('/dashboard')}>Home</NavLink>
+              <NavLink onClick={() => navigate('/dashboard')}>Dashboard</NavLink>
+              <NavLink onClick={() => navigate('/chatpage')}>AI Chat</NavLink>
+              <ThemeToggle onClick={() => setIsDarkMode(!isDarkMode)}>
+                {isDarkMode ? <FiSun size={13} /> : <FiMoon size={13} />}
+                {isDarkMode ? 'Light' : 'Dark'}
+              </ThemeToggle>
+              <NavLink onClick={handleLogout} style={{ color: 'rgba(199,168,123,0.8)' }}>Sign Out</NavLink>
+            </NavLinks>
+          </NavContent>
+        </NavBar>
 
-      {/* ── HERO with REAL <img> tag ── */}
-      <HeroContainer>
-        <HeroBgFallback />
+        {/* COVER PHOTO */}
+        <CoverContainer>
+          <CoverFallback />
+          <CoverImage
+            src={coverBgImage}
+            alt="Cover"
+            onLoad={() => setImageLoaded(true)}
+            onError={() => setImageError(true)}
+            style={{ opacity: imageLoaded && !imageError ? 1 : 0, transition: 'opacity 0.6s ease' }}
+          />
+          <CoverOverlay />
+        </CoverContainer>
 
-        <HeroBgImage
-          src={profileBgImage}
-          alt=""
-          aria-hidden="true"
-          onLoad={() => setImageLoaded(true)}
-          onError={() => setImageError(true)}
-          style={{ opacity: imageLoaded && !imageError ? 1 : 0, transition: 'opacity 0.6s ease' }}
-        />
-
-        <HeroOverlay />
-        <HeroAccentLine />
-
-        <HeroContent>
-          <HeroEyebrow>— Security Dashboard</HeroEyebrow>
-          <HeroTitle>
-            Welcome back,<br />
-            <em>{firstName}</em>
-          </HeroTitle>
-          <HeroSubtitle>
-            Your system is running optimally — <strong>{stats.activeCameras} cameras</strong> active
-            with <strong>{stats.thisWeek} detections</strong> this week.
-          </HeroSubtitle>
-        </HeroContent>
-
-        <HeroFade bg={theme.background} />
-      </HeroContainer>
-
-      <ContentWrapper>
-        <MainContent>
-          {/* FEEDBACK */}
-          <AnimatePresence>
-            {message && (
-              <MessageBanner
-                initial={{ opacity: 0, y: -15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }}
-                $type={message.type} theme={theme}
-              >
-                {message.type === 'success' ? <FiCheckCircle size={16} /> : <FiAlertCircle size={16} />}
-                {message.text}
-              </MessageBanner>
-            )}
-          </AnimatePresence>
-
-          {/* IDENTITY BAR */}
-          <IdentityBar>
+        {/* PROFILE HEADER */}
+        <ProfileHeader>
+          <IdentityBar theme={theme}>
             <AvatarRing onClick={() => fileInputRef.current?.click()}>
               <AvatarWrapper theme={theme}>
-                {user?.avatar ? <img src={user.avatar} alt={user.name} /> : <FiUser />}
+                {user?.avatar ? <img src={user.avatar} alt={user.name} /> : <FiUser size={52} />}
               </AvatarWrapper>
               <AvatarOverlay>
                 <FiUpload size={20} />
@@ -1693,549 +1666,507 @@ const ProfilePage = () => {
                   <FiCheckCircle size={10} /> Secure
                 </Pill>
               </IdentityMeta>
+              <WelcomeMessage theme={theme}>
+                <strong>{firstName}</strong>, your system is running optimally — <strong>{stats.activeCameras} cameras</strong> active
+                with <strong>{stats.thisWeek} detections</strong> this week.
+              </WelcomeMessage>
             </IdentityInfo>
           </IdentityBar>
+        </ProfileHeader>
 
-          {/* STATS */}
-          <StatsGrid>
-            {[
-              { icon: <FiVideo size={20} />, value: stats.totalVideos, label: 'Videos Analysed', trend: stats.videoTrend, trendText: 'from last month' },
-              { icon: <FiAlertCircle size={20} />, value: stats.totalDetections, label: 'Total Detections', trend: stats.detectionTrend, trendText: 'from last month' },
-              { icon: <FiCamera size={20} />, value: stats.activeCameras, label: 'Active Cameras', trend: null, trendText: 'All systems operational' },
-              { icon: <FiBarChart2 size={20} />, value: `${stats.accuracy}%`, label: 'Detection Accuracy', trend: stats.accuracyTrend, trendText: 'improvement' },
-            ].map((s, i) => (
-              <StatCard key={i} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }} theme={theme}>
-                <StatIconBox theme={theme}>{s.icon}</StatIconBox>
-                <StatValue theme={theme}>{s.value?.toLocaleString?.() ?? s.value}</StatValue>
-                <StatLabel theme={theme}>{s.label}</StatLabel>
-                <StatTrend $positive={!s.trend || s.trend > 0} theme={theme}>
-                  <FiTrendingUp size={11} />
-                  {s.trend !== null ? `${s.trend > 0 ? '+' : ''}${s.trend}% ${s.trendText}` : s.trendText}
-                </StatTrend>
-              </StatCard>
-            ))}
-          </StatsGrid>
+        <ContentWrapper>
+          <MainContent>
+            {/* FEEDBACK */}
+            <AnimatePresence>
+              {message && (
+                <MessageBanner
+                  initial={{ opacity: 0, y: -15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }}
+                  $type={message.type} theme={theme}
+                >
+                  {message.type === 'success' ? <FiCheckCircle size={16} /> : <FiAlertCircle size={16} />}
+                  {message.text}
+                </MessageBanner>
+              )}
+            </AnimatePresence>
 
-          <GoldDivider theme={theme} />
-
-          {/* TWO COL */}
-          <TwoColumnGrid>
-            {/* PERSONAL INFO */}
-            <SectionCard theme={theme}>
-              <SectionHeader theme={theme}>
-                <h2><FiUser /> Personal Information</h2>
-              </SectionHeader>
-
+            {/* STATS */}
+            <StatsGrid>
               {[
-                {
-                  field: 'name', label: 'Full Name', icon: <FiUser size={13} />,
-                  value: user?.name, type: 'text'
-                },
-                {
-                  field: 'email', label: 'Email Address', icon: <FiMail size={13} />,
-                  value: user?.email, type: 'email'
-                },
-              ].map(({ field, label, icon, value, type }) => (
-                <InfoRow key={field} theme={theme}>
-                  <InfoLabel theme={theme}>{icon} {label}</InfoLabel>
+                { icon: <FiVideo size={20} />, value: stats.totalVideos, label: 'Videos Analysed', trend: stats.videoTrend, trendText: 'from last month' },
+                { icon: <FiAlertCircle size={20} />, value: stats.totalDetections, label: 'Total Detections', trend: stats.detectionTrend, trendText: 'from last month' },
+                { icon: <FiCamera size={20} />, value: stats.activeCameras, label: 'Active Cameras', trend: null, trendText: 'All systems operational' },
+                { icon: <FiBarChart2 size={20} />, value: `${stats.accuracy}%`, label: 'Detection Accuracy', trend: stats.accuracyTrend, trendText: 'improvement' },
+              ].map((s, i) => (
+                <StatCard key={i} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08, type: 'spring', stiffness: 300 }} theme={theme}>
+                  <StatIconBox theme={theme}>{s.icon}</StatIconBox>
+                  <StatValue theme={theme}>{s.value?.toLocaleString?.() ?? s.value}</StatValue>
+                  <StatLabel theme={theme}>{s.label}</StatLabel>
+                  <StatTrend $positive={!s.trend || s.trend > 0} theme={theme}>
+                    <FiTrendingUp size={11} />
+                    {s.trend !== null ? `${s.trend > 0 ? '+' : ''}${s.trend}% ${s.trendText}` : s.trendText}
+                  </StatTrend>
+                </StatCard>
+              ))}
+            </StatsGrid>
+
+            <GoldDivider theme={theme} />
+
+            {/* TWO COLUMN GRID */}
+            <TwoColumnGrid>
+              {/* PERSONAL INFO */}
+              <SectionCard theme={theme}>
+                <SectionHeader theme={theme}>
+                  <h2><FiUser /> Personal Information</h2>
+                </SectionHeader>
+
+                {[
+                  { field: 'name', label: 'Full Name', icon: <FiUser size={13} />, value: user?.name, type: 'text' },
+                  { field: 'email', label: 'Email Address', icon: <FiMail size={13} />, value: user?.email, type: 'email' },
+                ].map(({ field, label, icon, value, type }) => (
+                  <InfoRow key={field} theme={theme}>
+                    <InfoLabel theme={theme}>{icon} {label}</InfoLabel>
+                    <InfoValue theme={theme}>
+                      {editingField === field ? (
+                        <>
+                          <Input type={type} value={editValue}
+                            onChange={e => setEditValue(e.target.value)}
+                            placeholder={value} autoFocus theme={theme} />
+                          <GoldButton onClick={() => handleUpdateField(field, editValue)}>
+                            <FiCheck size={13} /> Save
+                          </GoldButton>
+                          <CancelBtn onClick={() => { setEditingField(null); setEditValue(''); }} theme={theme}>
+                            <FiX size={13} /> Cancel
+                          </CancelBtn>
+                        </>
+                      ) : (
+                        <>
+                          <span>{value || 'Not set'}</span>
+                          <GhostButton onClick={() => { setEditingField(field); setEditValue(value || ''); }} theme={theme}>
+                            <FiEdit2 size={11} /> Edit
+                          </GhostButton>
+                        </>
+                      )}
+                    </InfoValue>
+                  </InfoRow>
+                ))}
+
+                <InfoRow theme={theme}>
+                  <InfoLabel theme={theme}><FiLock size={13} /> Security</InfoLabel>
                   <InfoValue theme={theme}>
-                    {editingField === field ? (
-                      <>
-                        <Input type={type} value={editValue}
-                          onChange={e => setEditValue(e.target.value)}
-                          placeholder={value} autoFocus theme={theme} />
-                        <GoldButton onClick={() => handleUpdateField(field, editValue)}>
-                          <FiCheck size={13} /> Save
-                        </GoldButton>
-                        <CancelBtn onClick={() => { setEditingField(null); setEditValue(''); }} theme={theme}>
-                          <FiX size={13} /> Cancel
-                        </CancelBtn>
-                      </>
-                    ) : (
-                      <>
-                        <span>{value || 'Not set'}</span>
-                        <GhostButton onClick={() => { setEditingField(field); setEditValue(value || ''); }} theme={theme}>
-                          <FiEdit2 size={11} /> Edit
-                        </GhostButton>
-                      </>
-                    )}
+                    <GhostButton onClick={() => navigate('/reset-password')} theme={theme}><FiKey size={11} /> Change Password</GhostButton>
+                    <GhostButton onClick={handleTwoFactorToggle} theme={theme}><FiShield size={11} /> {twoFactorEnabled ? 'Disable 2FA' : 'Enable 2FA'}</GhostButton>
                   </InfoValue>
                 </InfoRow>
-              ))}
+
+                <InfoRow theme={theme}>
+                  <InfoLabel theme={theme}><FiCalendar size={13} /> Member Since</InfoLabel>
+                  <InfoValue theme={theme}>{user?.memberSince || '2024'}</InfoValue>
+                </InfoRow>
+
+                <InfoRow theme={theme}>
+                  <InfoLabel theme={theme}><FiCpu size={13} /> API Usage</InfoLabel>
+                  <InfoValue theme={theme}>{stats.apiCalls?.toLocaleString() || 0} calls this month</InfoValue>
+                </InfoRow>
+              </SectionCard>
+
+              {/* RECENT ACTIVITY */}
+              <SectionCard theme={theme}>
+                <SectionHeader theme={theme}>
+                  <h2><FiClock /> Recent Activity</h2>
+                  <div style={{ display: 'flex', gap: '0.75rem' }}>
+                    <GhostButton onClick={fetchStatsAndActivity} theme={theme}>
+                      <FiRefreshCw size={11} /> Refresh
+                    </GhostButton>
+                    <GhostButton theme={theme}>
+                      <FiCalendar size={11} /> Filter
+                    </GhostButton>
+                  </div>
+                </SectionHeader>
+
+                <ScrollableWrap>
+                  <ScrollBtn $dir="left" onClick={() => scroll('left')} disabled={!canScrollLeft} theme={theme}>
+                    <FiChevronLeft size={16} />
+                  </ScrollBtn>
+
+                  <ScrollableActivityContainer ref={scrollContainerRef} onScroll={checkScrollButtons} theme={theme}>
+                    <ActivityRow>
+                      {recentActivity.length > 0 ? recentActivity.map((a, i) => (
+                        <ActivityItem 
+                          key={a._id || i} 
+                          theme={theme}
+                          initial={{ opacity: 0, scale: 0.95 }} 
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: Math.min(i * 0.04, 0.4) }}
+                          style={{ borderLeft: `4px solid ${getSeverityColor(a.score)}` }}>
+                          
+                          {/* Header */}
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                            <ActivityIconBox theme={theme} style={{ width: '40px', height: '40px' }}>
+                              {a.type === 'detection' ? (
+                                <FiAlertCircle size={18} color={getSeverityColor(a.score)} />
+                              ) : (
+                                <FiVideo size={18} color={theme.accent} />
+                              )}
+                            </ActivityIconBox>
+                            <span style={{ fontSize: '0.7rem', color: theme.textMuted, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                              <FiClock size={10} />
+                              {new Date(a.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </div>
+
+                          {/* Title & Description */}
+                          <div style={{ width: '100%' }}>
+                            <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: theme.text, fontFamily: 'DM Sans, sans-serif' }}>
+                              {a.action}
+                            </h4>
+                            <p style={{ margin: '0.5rem 0 0', fontSize: '0.8rem', color: theme.textSecondary, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                              {a.description}
+                            </p>
+                          </div>
+
+                          {/* Metadata Grid */}
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem', width: '100%', marginTop: '0.25rem', padding: '0.5rem 0', borderTop: `1px solid ${theme.divider}`, borderBottom: `1px solid ${theme.divider}` }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.7rem', color: theme.textMuted }}>
+                              <FiCamera size={10} />
+                              <span>{a.cameraName || 'Unknown Camera'}</span>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.7rem', color: theme.textMuted }}>
+                              <FiMapPin size={10} />
+                              <span>{a.location || 'Unknown Location'}</span>
+                            </div>
+                            {a.objectType && (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.7rem', color: theme.textMuted }}>
+                                <FiEye size={10} />
+                                <span>{a.objectType}</span>
+                              </div>
+                            )}
+                            {a.duration && (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.7rem', color: theme.textMuted }}>
+                                <FiClock size={10} />
+                                <span>{a.duration}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Footer */}
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', fontSize: '0.7rem' }}>
+                            {a.score && (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: `${getSeverityColor(a.score)}10`, padding: '0.2rem 0.6rem', borderRadius: '1rem' }}>
+                                <FiTrendingUp size={10} color={getSeverityColor(a.score)} />
+                                <span style={{ color: getSeverityColor(a.score), fontWeight: 500 }}>
+                                  {Math.round(a.score * 100)}% confidence
+                                </span>
+                              </div>
+                            )}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: theme.textMuted }}>
+                              <FiCalendar size={10} />
+                              {new Date(a.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
+                            </div>
+                          </div>
+                        </ActivityItem>
+                      )) : (
+                        <ActivityItem theme={theme} style={{ width: '100%', justifyContent: 'center', minWidth: '320px' }}>
+                          <ActivityIconBox theme={theme}><FiInfo size={16} /></ActivityIconBox>
+                          <ActivityContent theme={theme}>
+                            <p>No recent activity</p>
+                            <span>Your activity will appear here</span>
+                          </ActivityContent>
+                        </ActivityItem>
+                      )}
+                    </ActivityRow>
+                  </ScrollableActivityContainer>
+
+                  <ScrollBtn $dir="right" onClick={() => scroll('right')} disabled={!canScrollRight} theme={theme}>
+                    <FiChevronRight size={16} />
+                  </ScrollBtn>
+                </ScrollableWrap>
+              </SectionCard>
+            </TwoColumnGrid>
+
+            {/* CAMERAS SECTION */}
+            <SectionCard theme={theme}>
+              <SectionHeader theme={theme}>
+                <h2><FiCamera /> Cameras</h2>
+                <GoldButton onClick={() => setShowAddCameraModal(true)}>
+                  <FiPlus size={13} /> Add Camera
+                </GoldButton>
+              </SectionHeader>
+
+              <CameraGrid>
+                {cameras.length > 0 ? cameras.map((cam, i) => (
+                  <CameraCard key={cam._id || i} theme={theme}
+                    initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: i * 0.05 }}>
+                    <CameraStatus $online={cam.status === 'online'} theme={theme} />
+                    <CameraIconBox theme={theme}><FiCamera size={22} /></CameraIconBox>
+                    <CameraName theme={theme}>{cam.name}</CameraName>
+                    {cam.location && <CameraLocation theme={theme}><FiMapPin size={10} /> {cam.location}</CameraLocation>}
+                    {cam.lastActive && <CameraLocation theme={theme}><FiClock size={10} /> {new Date(cam.lastActive).toLocaleString()}</CameraLocation>}
+                    {cam.detections !== undefined && <CameraLocation theme={theme}><FiAlertCircle size={10} /> {cam.detections} detections</CameraLocation>}
+                    <CameraActions theme={theme}>
+                      <IconBtn danger onClick={() => handleDeleteCamera(cam._id)} theme={theme}><FiTrash2 size={13} /> Remove</IconBtn>
+                      <IconBtn theme={theme}><FiEye size={13} /> View</IconBtn>
+                      <IconBtn theme={theme}><FiShare2 size={13} /> Share</IconBtn>
+                    </CameraActions>
+                  </CameraCard>
+                )) : (
+                  <div style={{ textAlign: 'center', padding: '3rem', color: theme.textMuted, gridColumn: '1/-1' }}>
+                    <FiCamera size={48} style={{ marginBottom: '1rem', opacity: 0.3 }} />
+                    <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.2rem', margin: '0 0 0.5rem' }}>No cameras yet</p>
+                    <p style={{ fontSize: '0.85rem' }}>Connect your first camera to get started</p>
+                  </div>
+                )}
+
+                <AddCameraCard onClick={() => setShowAddCameraModal(true)} theme={theme}>
+                  <CameraIconBox theme={theme}>
+                    <FiPlus size={24} />
+                  </CameraIconBox>
+                  <CameraName theme={theme} style={{ fontFamily: 'Cormorant Garamond, serif' }}>Add Camera</CameraName>
+                  <CameraLocation theme={theme}>Connect a surveillance camera</CameraLocation>
+                </AddCameraCard>
+              </CameraGrid>
+            </SectionCard>
+
+            {/* SUBSCRIPTION & BILLING */}
+            <SectionCard theme={theme}>
+              <SectionHeader theme={theme}>
+                <h2><FiAward /> Subscription & Billing</h2>
+                <GhostButton onClick={() => navigate('/pricing')} theme={theme}>Upgrade Plan</GhostButton>
+              </SectionHeader>
+
+              <SubscriptionCard theme={theme}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+                  <div>
+                    <h3 style={{ margin: 0, fontFamily: 'Cormorant Garamond, serif', fontSize: '1.5rem', fontWeight: 500, color: theme.accentDark }}>
+                      {subscription?.plan === 'pro' ? 'Professional' : subscription?.plan === 'enterprise' ? 'Enterprise' : 'Free'} Plan
+                    </h3>
+                    <p style={{ margin: '0.25rem 0 0', fontSize: '0.8rem', color: theme.textMuted }}>
+                      {subscription?.plan === 'free' ? 'Upgrade to unlock more features' :
+                        subscription?.nextBillingDate ? `Next billing: ${new Date(subscription.nextBillingDate).toLocaleDateString()}` : 'Active subscription'}
+                    </p>
+                  </div>
+                  <div style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '2rem', fontWeight: 400, color: theme.text }}>
+                    {subscription?.plan === 'free' ? 'Free' : `$${subscription?.price}/mo`}
+                  </div>
+                </div>
+                {subscription?.features?.map((f, i) => (
+                  <PlanFeature key={i} theme={theme}><FiCheck size={13} color={theme.success} /> {f}</PlanFeature>
+                ))}
+              </SubscriptionCard>
+
+              {billingHistory.length > 0 && (
+                <>
+                  <h4 style={{ margin: '1.5rem 0 0.75rem', fontSize: '0.85rem', fontWeight: 600, letterSpacing: '0.8px', textTransform: 'uppercase', color: theme.textMuted }}>
+                    Billing History
+                  </h4>
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', fontSize: '0.82rem', borderCollapse: 'collapse' }}>
+                      <thead>
+                        <tr style={{ borderBottom: `1px solid ${theme.border}` }}>
+                          {['Date', 'Description', 'Amount', 'Status'].map(h => (
+                            <th key={h} style={{ textAlign: h === 'Amount' ? 'right' : h === 'Status' ? 'center' : 'left', padding: '0.75rem', fontWeight: 600, color: theme.textMuted, fontSize: '0.72rem', letterSpacing: '0.8px', textTransform: 'uppercase' }}>{h}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {billingHistory.map((b, i) => (
+                          <tr key={i} style={{ borderBottom: `1px solid ${theme.divider}` }}>
+                            <td style={{ padding: '0.75rem', color: theme.textSecondary }}>{new Date(b.date).toLocaleDateString()}</td>
+                            <td style={{ padding: '0.75rem', color: theme.text }}>{b.description}</td>
+                            <td style={{ textAlign: 'right', padding: '0.75rem', color: theme.text }}>${b.amount}</td>
+                            <td style={{ textAlign: 'center', padding: '0.75rem' }}>
+                              <span style={{ padding: '0.2rem 0.75rem', borderRadius: '2rem', fontSize: '0.68rem', fontWeight: 600, letterSpacing: '0.5px', textTransform: 'uppercase', background: b.status === 'paid' ? `${theme.success}12` : `${theme.error}12`, color: b.status === 'paid' ? theme.success : theme.error }}>
+                                {b.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </SectionCard>
+
+            {/* API ACCESS */}
+            <SectionCard theme={theme}>
+              <SectionHeader theme={theme}><h2><FiKey /> API Access</h2></SectionHeader>
 
               <InfoRow theme={theme}>
-                <InfoLabel theme={theme}><FiLock size={13} /> Security</InfoLabel>
+                <InfoLabel theme={theme}><FiKey size={13} /> API Key</InfoLabel>
                 <InfoValue theme={theme}>
-                  <GhostButton onClick={() => navigate('/reset-password')} theme={theme}><FiKey size={11} /> Change Password</GhostButton>
-                  <GhostButton onClick={handleTwoFactorToggle} theme={theme}><FiShield size={11} /> {twoFactorEnabled ? 'Disable 2FA' : 'Enable 2FA'}</GhostButton>
+                  {apiKey ? (
+                    <ApiKeyCard theme={theme}>
+                      <ApiKeyValue theme={theme}>{showApiKey ? apiKey : '•'.repeat(48)}</ApiKeyValue>
+                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <GhostButton onClick={() => setShowApiKey(!showApiKey)} theme={theme}>
+                          {showApiKey ? <FiEyeOff size={11} /> : <FiEye size={11} />} {showApiKey ? 'Hide' : 'Show'}
+                        </GhostButton>
+                        <GhostButton onClick={() => navigator.clipboard.writeText(apiKey)} theme={theme}><FiCopy size={11} /> Copy</GhostButton>
+                        <GhostButton onClick={handleGenerateApiKey} disabled={generatingApiKey} theme={theme}><FiRefreshCw size={11} /> Regenerate</GhostButton>
+                      </div>
+                      <p style={{ fontSize: '0.7rem', color: theme.textMuted, marginTop: '0.75rem', marginBottom: 0 }}>Keep your API key secure and never share it publicly.</p>
+                    </ApiKeyCard>
+                  ) : (
+                    <GoldButton onClick={handleGenerateApiKey} disabled={generatingApiKey}><FiKey size={13} /> Generate API Key</GoldButton>
+                  )}
                 </InfoValue>
               </InfoRow>
 
               <InfoRow theme={theme}>
-                <InfoLabel theme={theme}><FiCalendar size={13} /> Member Since</InfoLabel>
-                <InfoValue theme={theme}>{user?.memberSince || '2024'}</InfoValue>
+                <InfoLabel theme={theme}><FiGlobe size={13} /> Endpoint</InfoLabel>
+                <InfoValue theme={theme}>
+                  <code style={{ fontSize: '0.78rem', padding: '0.3rem 0.75rem', background: theme.accentLight, borderRadius: '0.75rem', color: theme.textSecondary, border: `1px solid ${theme.border}` }}>
+                    https://api.eyepulse.com/v1
+                  </code>
+                  <GhostButton onClick={() => navigator.clipboard.writeText('https://api.eyepulse.com/v1')} theme={theme}><FiCopy size={11} /> Copy</GhostButton>
+                </InfoValue>
+              </InfoRow>
+            </SectionCard>
+
+            {/* PREFERENCES & SECURITY */}
+            <SectionCard theme={theme}>
+              <SectionHeader theme={theme}>
+                <h2><FiSettings /> Preferences</h2>
+              </SectionHeader>
+
+              <SecuritySettings 
+                theme={theme} 
+                onSettingsChange={() => {
+                  fetchUserData();
+                }}
+              />
+
+              <GoldDivider theme={theme} />
+
+              <InfoRow theme={theme}>
+                <InfoLabel theme={theme}><FiBell size={13} /> Notifications</InfoLabel>
+                <InfoValue theme={theme}>
+                  {[['emailAlerts', 'Email Alerts'], ['pushNotifications', 'Push Notifications'], ['weeklyReport', 'Weekly Report'], ['securityAlerts', 'Security Alerts']].map(([key, label]) => (
+                    <CheckboxLabel key={key} theme={theme}>
+                      <input type="checkbox" checked={notificationSettings[key]} onChange={() => handleNotificationChange(key)} disabled={savingPreferences} />
+                      {label}
+                    </CheckboxLabel>
+                  ))}
+                </InfoValue>
               </InfoRow>
 
               <InfoRow theme={theme}>
-                <InfoLabel theme={theme}><FiCpu size={13} /> API Usage</InfoLabel>
-                <InfoValue theme={theme}>{stats.apiCalls?.toLocaleString() || 0} calls this month</InfoValue>
+                <InfoLabel theme={theme}><FiDatabase size={13} /> Data</InfoLabel>
+                <InfoValue theme={theme}>
+                  <GhostButton onClick={handleExportData} theme={theme}><FiDownload size={11} /> Export Data</GhostButton>
+                  <GhostButton onClick={() => navigate('/privacy')} theme={theme}>Privacy Settings</GhostButton>
+                </InfoValue>
+              </InfoRow>
+
+              <InfoRow theme={theme}>
+                <InfoLabel theme={theme}><FiHardDrive size={13} /> Storage</InfoLabel>
+                <InfoValue theme={theme}>
+                  <div style={{ width: '100%' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', fontSize: '0.82rem', color: theme.textSecondary }}>
+                      <span>{stats.storageUsed || 0} GB used</span>
+                      <span>{subscription?.plan === 'pro' ? '1000' : subscription?.plan === 'enterprise' ? '5000' : '100'} GB total</span>
+                    </div>
+                    <div style={{ width: '100%', height: '4px', background: theme.border, borderRadius: '4px', overflow: 'hidden' }}>
+                      <div style={{ width: `${((stats.storageUsed || 0) / (subscription?.plan === 'pro' ? 1000 : 100)) * 100}%`, height: '100%', background: `linear-gradient(90deg, ${theme.accentLight}, ${theme.accent})`, borderRadius: '4px', transition: 'width 0.6s ease' }} />
+                    </div>
+                  </div>
+                </InfoValue>
+              </InfoRow>
+
+              <InfoRow theme={theme}>
+                <InfoLabel theme={theme}><FiMonitor size={13} /> Display</InfoLabel>
+                <InfoValue theme={theme}>
+                  <GhostButton onClick={() => setIsDarkMode(!isDarkMode)} theme={theme}>
+                    {isDarkMode ? <FiSun size={11} /> : <FiMoon size={11} />} {isDarkMode ? 'Light Mode' : 'Dark Mode'}
+                  </GhostButton>
+                </InfoValue>
+              </InfoRow>
+
+              <InfoRow theme={theme}>
+                <InfoLabel theme={theme}><FiShield size={13} /> Sessions</InfoLabel>
+                <InfoValue theme={theme}>
+                  <div style={{ width: '100%' }}>
+                    <p style={{ margin: '0 0 0.75rem', fontSize: '0.82rem', color: theme.textSecondary }}>{sessionHistory.filter(s => s.active).length} active session(s)</p>
+                    {sessionHistory.filter(s => s.active).map(sess => (
+                      <div key={sess._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1rem', background: theme.surfaceHover, borderRadius: '1rem', marginBottom: '0.5rem', border: `1px solid ${theme.border}` }}>
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', fontWeight: 600, color: theme.text }}>
+                            {getDeviceIcon(sess.device)} {sess.device}
+                          </div>
+                          <div style={{ fontSize: '0.7rem', color: theme.textMuted, marginTop: '0.2rem' }}>{sess.location}</div>
+                        </div>
+                        <GhostButton onClick={() => handleRevokeSession(sess._id)} style={{ color: theme.error, borderColor: `${theme.error}30` }} theme={theme}><FiX size={11} /> Revoke</GhostButton>
+                      </div>
+                    ))}
+                  </div>
+                </InfoValue>
+              </InfoRow>
+
+              <InfoRow theme={theme}>
+                <InfoLabel theme={theme}><FiLogOut size={13} /> Session</InfoLabel>
+                <InfoValue theme={theme}>
+                  <GhostButton onClick={handleLogout} style={{ color: theme.error, borderColor: `${theme.error}30` }} theme={theme}><FiLogOut size={11} /> Sign Out</GhostButton>
+                </InfoValue>
               </InfoRow>
             </SectionCard>
 
-            {/* RECENT ACTIVITY - IMPROVED VERSION */}
-            <SectionCard theme={theme}>
-              <SectionHeader theme={theme}>
-                <h2><FiClock /> Recent Activity</h2>
-                <div style={{ display: 'flex', gap: '0.75rem' }}>
-                  <GhostButton onClick={fetchStatsAndActivity} theme={theme}>
-                    <FiRefreshCw size={11} /> Refresh
-                  </GhostButton>
-                  <GhostButton theme={theme}>
-                    <FiCalendar size={11} /> Filter
-                  </GhostButton>
-                </div>
-              </SectionHeader>
-
-              <ScrollableWrap>
-                <ScrollBtn $dir="left" onClick={() => scroll('left')} disabled={!canScrollLeft} theme={theme}>
-                  <FiChevronLeft size={16} />
-                </ScrollBtn>
-
-                <ScrollableActivityContainer ref={scrollContainerRef} onScroll={checkScrollButtons} theme={theme}>
-                  <ActivityRow>
-                    {recentActivity.length > 0 ? recentActivity.map((a, i) => (
-                      <ActivityItem 
-                        key={a._id || i} 
-                        theme={theme}
-                        initial={{ opacity: 0, scale: 0.95 }} 
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: Math.min(i * 0.04, 0.4) }}
-                        style={{ 
-                          borderLeft: `4px solid ${getSeverityColor(a.score)}`
-                        }}>
-                        
-                        {/* Header with icon and time */}
-                        <div style={{ 
-                          display: 'flex', 
-                          justifyContent: 'space-between', 
-                          alignItems: 'center',
-                          width: '100%'
-                        }}>
-                          <ActivityIconBox theme={theme} style={{ width: '36px', height: '36px' }}>
-                            {a.type === 'detection' ? (
-                              <FiAlertCircle size={18} color={getSeverityColor(a.score)} />
-                            ) : (
-                              <FiVideo size={18} color={theme.accent} />
-                            )}
-                          </ActivityIconBox>
-                          
-                          <span style={{ 
-                            fontSize: '0.7rem', 
-                            color: theme.textMuted,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.3rem'
-                          }}>
-                            <FiClock size={10} />
-                            {new Date(a.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                        </div>
-
-                        {/* Activity title/action */}
-                        <div style={{ width: '100%' }}>
-                          <h4 style={{ 
-                            margin: 0, 
-                            fontSize: '0.95rem', 
-                            fontWeight: 600, 
-                            color: theme.text,
-                            fontFamily: 'DM Sans, sans-serif'
-                          }}>
-                            {a.action}
-                          </h4>
-                          
-                          {/* Description */}
-                          <p style={{ 
-                            margin: '0.5rem 0 0', 
-                            fontSize: '0.8rem', 
-                            color: theme.textSecondary,
-                            lineHeight: 1.4,
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden'
-                          }}>
-                            {a.description}
-                          </p>
-                        </div>
-
-                        {/* Metadata grid */}
-                        <div style={{ 
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(2, 1fr)',
-                          gap: '0.5rem',
-                          width: '100%',
-                          marginTop: '0.25rem',
-                          padding: '0.5rem 0',
-                          borderTop: `1px solid ${theme.divider}`,
-                          borderBottom: `1px solid ${theme.divider}`
-                        }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.7rem', color: theme.textMuted }}>
-                            <FiCamera size={10} />
-                            <span>{a.cameraName || 'Unknown Camera'}</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.7rem', color: theme.textMuted }}>
-                            <FiMapPin size={10} />
-                            <span>{a.location || 'Unknown Location'}</span>
-                          </div>
-                          {a.objectType && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.7rem', color: theme.textMuted }}>
-                              <FiEye size={10} />
-                              <span>{a.objectType}</span>
-                            </div>
-                          )}
-                          {a.duration && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.7rem', color: theme.textMuted }}>
-                              <FiClock size={10} />
-                              <span>{a.duration}</span>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Footer with confidence and date */}
-                        <div style={{ 
-                          display: 'flex', 
-                          justifyContent: 'space-between', 
-                          alignItems: 'center',
-                          width: '100%',
-                          fontSize: '0.7rem'
-                        }}>
-                          {a.score && (
-                            <div style={{ 
-                              display: 'flex', 
-                              alignItems: 'center', 
-                              gap: '0.4rem',
-                              background: `${getSeverityColor(a.score)}10`,
-                              padding: '0.2rem 0.5rem',
-                              borderRadius: '1rem'
-                            }}>
-                              <FiTrendingUp size={10} color={getSeverityColor(a.score)} />
-                              <span style={{ color: getSeverityColor(a.score), fontWeight: 500 }}>
-                                {Math.round(a.score * 100)}% confidence
-                              </span>
-                            </div>
-                          )}
-                          
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: theme.textMuted }}>
-                            <FiCalendar size={10} />
-                            {new Date(a.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </div>
-                        </div>
-                      </ActivityItem>
-                    )) : (
-                      <ActivityItem theme={theme} style={{ width: '100%', justifyContent: 'center', minWidth: '300px' }}>
-                        <ActivityIconBox theme={theme}><FiInfo size={16} /></ActivityIconBox>
-                        <ActivityContent theme={theme}>
-                          <p>No recent activity</p>
-                          <span>Your activity will appear here</span>
-                        </ActivityContent>
-                      </ActivityItem>
-                    )}
-                  </ActivityRow>
-                </ScrollableActivityContainer>
-
-                <ScrollBtn $dir="right" onClick={() => scroll('right')} disabled={!canScrollRight} theme={theme}>
-                  <FiChevronRight size={16} />
-                </ScrollBtn>
-              </ScrollableWrap>
-            </SectionCard>
-          </TwoColumnGrid>
-
-          {/* CAMERAS */}
-          <SectionCard theme={theme}>
-            <SectionHeader theme={theme}>
-              <h2><FiCamera /> Cameras</h2>
-              <GoldButton onClick={() => setShowAddCameraModal(true)}>
-                <FiPlus size={13} /> Add Camera
-              </GoldButton>
-            </SectionHeader>
-
-            <CameraGrid>
-              {cameras.length > 0 ? cameras.map((cam, i) => (
-                <CameraCard key={cam._id || i} theme={theme}
-                  initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: i * 0.05 }}>
-                  <CameraStatus $online={cam.status === 'online'} theme={theme} />
-                  <CameraIconBox theme={theme}><FiCamera size={22} /></CameraIconBox>
-                  <CameraName theme={theme}>{cam.name}</CameraName>
-                  {cam.location && <CameraLocation theme={theme}><FiMapPin size={10} /> {cam.location}</CameraLocation>}
-                  {cam.lastActive && <CameraLocation theme={theme}><FiClock size={10} /> {new Date(cam.lastActive).toLocaleString()}</CameraLocation>}
-                  {cam.detections !== undefined && <CameraLocation theme={theme}><FiAlertCircle size={10} /> {cam.detections} detections</CameraLocation>}
-                  <CameraActions theme={theme}>
-                    <IconBtn danger onClick={() => handleDeleteCamera(cam._id)} theme={theme}><FiTrash2 size={13} /> Remove</IconBtn>
-                    <IconBtn theme={theme}><FiEye size={13} /> View</IconBtn>
-                    <IconBtn theme={theme}><FiShare2 size={13} /> Share</IconBtn>
-                  </CameraActions>
-                </CameraCard>
-              )) : (
-                <div style={{ textAlign: 'center', padding: '3rem', color: theme.textMuted, gridColumn: '1/-1' }}>
-                  <FiCamera size={48} style={{ marginBottom: '1rem', opacity: 0.3 }} />
-                  <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.2rem', margin: '0 0 0.5rem' }}>No cameras yet</p>
-                  <p style={{ fontSize: '0.85rem' }}>Connect your first camera to get started</p>
-                </div>
-              )}
-
-              <AddCameraCard onClick={() => setShowAddCameraModal(true)} theme={theme}>
-                <CameraIconBox theme={theme} style={{ animation: 'float 3s ease-in-out infinite' }}>
-                  <FiPlus size={24} />
-                </CameraIconBox>
-                <CameraName theme={theme} style={{ fontFamily: 'Cormorant Garamond, serif' }}>Add Camera</CameraName>
-                <CameraLocation theme={theme}>Connect a surveillance camera</CameraLocation>
-              </AddCameraCard>
-            </CameraGrid>
-          </SectionCard>
-
-          {/* SUBSCRIPTION */}
-          <SectionCard theme={theme}>
-            <SectionHeader theme={theme}>
-              <h2><FiAward /> Subscription & Billing</h2>
-              <GhostButton onClick={() => navigate('/pricing')} theme={theme}>Upgrade Plan</GhostButton>
-            </SectionHeader>
-
-            <SubscriptionCard theme={theme}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-                <div>
-                  <h3 style={{ margin: 0, fontFamily: 'Cormorant Garamond, serif', fontSize: '1.4rem', fontWeight: 500, color: theme.accentDark }}>
-                    {subscription?.plan === 'pro' ? 'Professional' : subscription?.plan === 'enterprise' ? 'Enterprise' : 'Free'} Plan
-                  </h3>
-                  <p style={{ margin: '0.25rem 0 0', fontSize: '0.8rem', color: theme.textMuted }}>
-                    {subscription?.plan === 'free' ? 'Upgrade to unlock more features' :
-                      subscription?.nextBillingDate ? `Next billing: ${new Date(subscription.nextBillingDate).toLocaleDateString()}` : 'Active subscription'}
-                  </p>
-                </div>
-                <div style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '2rem', fontWeight: 400, color: theme.text }}>
-                  {subscription?.plan === 'free' ? 'Free' : `$${subscription?.price}/mo`}
-                </div>
-              </div>
-              {subscription?.features?.map((f, i) => (
-                <PlanFeature key={i} theme={theme}><FiCheck size={13} color={theme.success} /> {f}</PlanFeature>
-              ))}
-            </SubscriptionCard>
-
-            {billingHistory.length > 0 && (
-              <>
-                <h4 style={{ margin: '1.5rem 0 0.75rem', fontSize: '0.85rem', fontWeight: 600, letterSpacing: '0.8px', textTransform: 'uppercase', color: theme.textMuted }}>
-                  Billing History
-                </h4>
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', fontSize: '0.82rem', borderCollapse: 'collapse' }}>
-                    <thead>
-                      <tr style={{ borderBottom: `1px solid ${theme.border}` }}>
-                        {['Date', 'Description', 'Amount', 'Status'].map(h => (
-                          <th key={h} style={{ textAlign: h === 'Amount' ? 'right' : h === 'Status' ? 'center' : 'left', padding: '0.75rem', fontWeight: 600, color: theme.textMuted, fontSize: '0.72rem', letterSpacing: '0.8px', textTransform: 'uppercase' }}>{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {billingHistory.map((b, i) => (
-                        <tr key={i} style={{ borderBottom: `1px solid ${theme.divider}` }}>
-                          <td style={{ padding: '0.75rem', color: theme.textSecondary }}>{new Date(b.date).toLocaleDateString()}</td>
-                          <td style={{ padding: '0.75rem', color: theme.text }}>{b.description}</td>
-                          <td style={{ textAlign: 'right', padding: '0.75rem', color: theme.text }}>${b.amount}</td>
-                          <td style={{ textAlign: 'center', padding: '0.75rem' }}>
-                            <span style={{ padding: '0.2rem 0.75rem', borderRadius: '2rem', fontSize: '0.68rem', fontWeight: 600, letterSpacing: '0.5px', textTransform: 'uppercase', background: b.status === 'paid' ? `${theme.success}12` : `${theme.error}12`, color: b.status === 'paid' ? theme.success : theme.error }}>
-                              {b.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-          </SectionCard>
-
-          {/* API ACCESS */}
-          <SectionCard theme={theme}>
-            <SectionHeader theme={theme}><h2><FiKey /> API Access</h2></SectionHeader>
-
-            <InfoRow theme={theme}>
-              <InfoLabel theme={theme}><FiKey size={13} /> API Key</InfoLabel>
-              <InfoValue theme={theme}>
-                {apiKey ? (
-                  <ApiKeyCard theme={theme}>
-                    <ApiKeyValue theme={theme}>{showApiKey ? apiKey : '•'.repeat(48)}</ApiKeyValue>
-                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <GhostButton onClick={() => setShowApiKey(!showApiKey)} theme={theme}>
-                        {showApiKey ? <FiEyeOff size={11} /> : <FiEye size={11} />} {showApiKey ? 'Hide' : 'Show'}
-                      </GhostButton>
-                      <GhostButton onClick={() => navigator.clipboard.writeText(apiKey)} theme={theme}><FiCopy size={11} /> Copy</GhostButton>
-                      <GhostButton onClick={handleGenerateApiKey} disabled={generatingApiKey} theme={theme}><FiRefreshCw size={11} /> Regenerate</GhostButton>
-                    </div>
-                    <p style={{ fontSize: '0.7rem', color: theme.textMuted, marginTop: '0.75rem', marginBottom: 0 }}>Keep your API key secure and never share it publicly.</p>
-                  </ApiKeyCard>
-                ) : (
-                  <GoldButton onClick={handleGenerateApiKey} disabled={generatingApiKey}><FiKey size={13} /> Generate API Key</GoldButton>
-                )}
-              </InfoValue>
-            </InfoRow>
-
-            <InfoRow theme={theme}>
-              <InfoLabel theme={theme}><FiGlobe size={13} /> Endpoint</InfoLabel>
-              <InfoValue theme={theme}>
-                <code style={{ fontSize: '0.78rem', padding: '0.3rem 0.75rem', background: theme.accentLight, borderRadius: '0.5rem', color: theme.textSecondary, border: `1px solid ${theme.border}` }}>
-                  https://api.eyepulse.com/v1
-                </code>
-                <GhostButton onClick={() => navigator.clipboard.writeText('https://api.eyepulse.com/v1')} theme={theme}><FiCopy size={11} /> Copy</GhostButton>
-              </InfoValue>
-            </InfoRow>
-          </SectionCard>
-
-          {/* PREFERENCES - UPDATED with Security Settings */}
-          <SectionCard theme={theme}>
-            <SectionHeader theme={theme}>
-              <h2><FiSettings /> Preferences</h2>
-            </SectionHeader>
-
-            {/* ========== SECURITY SETTINGS COMPONENT ========== */}
-            <SecuritySettings 
-              theme={theme} 
-              onSettingsChange={() => {
-                // Refresh user data after security changes
-                fetchUserData();
-              }}
-            />
-
-            <GoldDivider theme={theme} />
-
-            <InfoRow theme={theme}>
-              <InfoLabel theme={theme}><FiBell size={13} /> Notifications</InfoLabel>
-              <InfoValue theme={theme}>
-                {[['emailAlerts', 'Email Alerts'], ['pushNotifications', 'Push Notifications'], ['weeklyReport', 'Weekly Report'], ['securityAlerts', 'Security Alerts']].map(([key, label]) => (
-                  <CheckboxLabel key={key} theme={theme}>
-                    <input type="checkbox" checked={notificationSettings[key]} onChange={() => handleNotificationChange(key)} disabled={savingPreferences} />
-                    {label}
-                  </CheckboxLabel>
-                ))}
-              </InfoValue>
-            </InfoRow>
-
-            <InfoRow theme={theme}>
-              <InfoLabel theme={theme}><FiDatabase size={13} /> Data</InfoLabel>
-              <InfoValue theme={theme}>
-                <GhostButton onClick={handleExportData} theme={theme}><FiDownload size={11} /> Export Data</GhostButton>
-                <GhostButton onClick={() => navigate('/privacy')} theme={theme}>Privacy Settings</GhostButton>
-              </InfoValue>
-            </InfoRow>
-
-            <InfoRow theme={theme}>
-              <InfoLabel theme={theme}><FiHardDrive size={13} /> Storage</InfoLabel>
-              <InfoValue theme={theme}>
-                <div style={{ width: '100%' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', fontSize: '0.82rem', color: theme.textSecondary }}>
-                    <span>{stats.storageUsed || 0} GB used</span>
-                    <span>{subscription?.plan === 'pro' ? '1000' : subscription?.plan === 'enterprise' ? '5000' : '100'} GB total</span>
-                  </div>
-                  <div style={{ width: '100%', height: '4px', background: theme.border, borderRadius: '2px', overflow: 'hidden' }}>
-                    <div style={{ width: `${((stats.storageUsed || 0) / (subscription?.plan === 'pro' ? 1000 : 100)) * 100}%`, height: '100%', background: `linear-gradient(90deg, ${theme.accentLight}, ${theme.accent})`, borderRadius: '2px', transition: 'width 0.6s ease' }} />
-                  </div>
-                </div>
-              </InfoValue>
-            </InfoRow>
-
-            <InfoRow theme={theme}>
-              <InfoLabel theme={theme}><FiMonitor size={13} /> Display</InfoLabel>
-              <InfoValue theme={theme}>
-                <GhostButton onClick={() => setIsDarkMode(!isDarkMode)} theme={theme}>
-                  {isDarkMode ? <FiSun size={11} /> : <FiMoon size={11} />} {isDarkMode ? 'Light Mode' : 'Dark Mode'}
-                </GhostButton>
-              </InfoValue>
-            </InfoRow>
-
-            <InfoRow theme={theme}>
-              <InfoLabel theme={theme}><FiShield size={13} /> Sessions</InfoLabel>
-              <InfoValue theme={theme}>
-                <div style={{ width: '100%' }}>
-                  <p style={{ margin: '0 0 0.75rem', fontSize: '0.82rem', color: theme.textSecondary }}>{sessionHistory.filter(s => s.active).length} active session(s)</p>
-                  {sessionHistory.filter(s => s.active).map(sess => (
-                    <div key={sess._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1rem', background: theme.surfaceHover, borderRadius: '0.875rem', marginBottom: '0.5rem', border: `1px solid ${theme.border}` }}>
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', fontWeight: 600, color: theme.text }}>
-                          {getDeviceIcon(sess.device)} {sess.device}
-                        </div>
-                        <div style={{ fontSize: '0.7rem', color: theme.textMuted, marginTop: '0.2rem' }}>{sess.location}</div>
+            {/* SECURITY LOGS */}
+            {securityLogs.length > 0 && (
+              <SectionCard theme={theme}>
+                <SectionHeader theme={theme}>
+                  <h2><FiShieldOff /> Security Logs</h2>
+                  <GhostButton onClick={fetchSecurityLogs} theme={theme}><FiRefreshCw size={11} /> Refresh</GhostButton>
+                </SectionHeader>
+                <div style={{ maxHeight: '320px', overflowY: 'auto' }}>
+                  {securityLogs.slice(0, 10).map((log, i) => (
+                    <div key={i} style={{ padding: '0.875rem 0', borderBottom: `1px solid ${theme.divider}` }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
+                        <strong style={{ fontSize: '0.85rem', color: theme.text }}>{log.event}</strong>
+                        <span style={{ fontSize: '0.7rem', color: theme.textMuted }}>{new Date(log.timestamp).toLocaleString()}</span>
                       </div>
-                      <GhostButton onClick={() => handleRevokeSession(sess._id)} style={{ color: theme.error, borderColor: `${theme.error}30` }} theme={theme}><FiX size={11} /> Revoke</GhostButton>
+                      <div style={{ fontSize: '0.78rem', color: theme.textMuted }}>{log.details}</div>
                     </div>
                   ))}
                 </div>
-              </InfoValue>
-            </InfoRow>
+              </SectionCard>
+            )}
+          </MainContent>
+        </ContentWrapper>
 
-            <InfoRow theme={theme}>
-              <InfoLabel theme={theme}><FiLogOut size={13} /> Session</InfoLabel>
-              <InfoValue theme={theme}>
-                <GhostButton onClick={handleLogout} style={{ color: theme.error, borderColor: `${theme.error}30` }} theme={theme}><FiLogOut size={11} /> Sign Out</GhostButton>
-              </InfoValue>
-            </InfoRow>
-          </SectionCard>
+        {/* ADD CAMERA MODAL */}
+        <AnimatePresence>
+          {showAddCameraModal && (
+            <ModalOverlay onClick={() => setShowAddCameraModal(false)}>
+              <ModalContainer
+                initial={{ opacity: 0, scale: 0.93, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.93, y: 20 }}
+                transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                onClick={e => e.stopPropagation()}
+                theme={theme}
+              >
+                <ModalHeader theme={theme}>
+                  <h3>Add Camera</h3>
+                  <IconBtn onClick={() => setShowAddCameraModal(false)} theme={theme}><FiX size={20} /></IconBtn>
+                </ModalHeader>
 
-          {/* SECURITY LOGS */}
-          {securityLogs.length > 0 && (
-            <SectionCard theme={theme}>
-              <SectionHeader theme={theme}>
-                <h2><FiShieldOff /> Security Logs</h2>
-                <GhostButton onClick={fetchSecurityLogs} theme={theme}><FiRefreshCw size={11} /> Refresh</GhostButton>
-              </SectionHeader>
-              <div style={{ maxHeight: '320px', overflowY: 'auto' }}>
-                {securityLogs.slice(0, 10).map((log, i) => (
-                  <div key={i} style={{ padding: '0.875rem 0', borderBottom: `1px solid ${theme.divider}` }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-                      <strong style={{ fontSize: '0.85rem', color: theme.text }}>{log.event}</strong>
-                      <span style={{ fontSize: '0.7rem', color: theme.textMuted }}>{new Date(log.timestamp).toLocaleString()}</span>
-                    </div>
-                    <div style={{ fontSize: '0.78rem', color: theme.textMuted }}>{log.details}</div>
-                  </div>
-                ))}
-              </div>
-            </SectionCard>
+                {['Camera Name *', 'Location (Optional)', 'RTSP / IP Camera URL *'].map((placeholder, i) => {
+                  const key = ['name', 'location', 'url'][i];
+                  return (
+                    <ModalInput key={key} type="text" placeholder={placeholder}
+                      value={newCamera[key]} onChange={e => setNewCamera(p => ({ ...p, [key]: e.target.value }))} theme={theme} />
+                  );
+                })}
+
+                <GoldButton onClick={handleAddCamera} style={{ width: '100%', justifyContent: 'center', marginTop: '0.5rem', padding: '0.875rem' }}>
+                  <FiPlus size={15} /> Add Camera
+                </GoldButton>
+              </ModalContainer>
+            </ModalOverlay>
           )}
-        </MainContent>
-      </ContentWrapper>
-
-      {/* ADD CAMERA MODAL */}
-      <AnimatePresence>
-        {showAddCameraModal && (
-          <ModalOverlay onClick={() => setShowAddCameraModal(false)}>
-            <ModalContainer
-              initial={{ opacity: 0, scale: 0.93, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.93, y: 20 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              onClick={e => e.stopPropagation()}
-              theme={theme}
-            >
-              <ModalHeader theme={theme}>
-                <h3>Add Camera</h3>
-                <IconBtn onClick={() => setShowAddCameraModal(false)} theme={theme}><FiX size={20} /></IconBtn>
-              </ModalHeader>
-
-              {['Camera Name *', 'Location (Optional)', 'RTSP / IP Camera URL *'].map((placeholder, i) => {
-                const key = ['name', 'location', 'url'][i];
-                return (
-                  <ModalInput key={key} type="text" placeholder={placeholder}
-                    value={newCamera[key]} onChange={e => setNewCamera(p => ({ ...p, [key]: e.target.value }))} theme={theme} />
-                );
-              })}
-
-              <GoldButton onClick={handleAddCamera} style={{ width: '100%', justifyContent: 'center', marginTop: '0.5rem', padding: '0.875rem' }}>
-                <FiPlus size={15} /> Add Camera
-              </GoldButton>
-            </ModalContainer>
-          </ModalOverlay>
-        )}
-      </AnimatePresence>
-    </PageContainer>
+        </AnimatePresence>
+      </PageContainer>
     );
   } catch (error) {
     console.error('ProfilePage render error:', error);

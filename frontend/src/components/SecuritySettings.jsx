@@ -166,7 +166,7 @@ const Msg = styled.div`
 const CamWrap = styled.div`
   position: relative;
   width: 100%;
-  max-width: 380px;
+  max-width: 260px;
   aspect-ratio: 4/3;
   border-radius: 1rem;
   overflow: hidden;
@@ -251,12 +251,6 @@ const BtnRow = styled.div`
 const SpinningIcon = styled.span`
   display: inline-flex;
   ${css`animation: ${spin} 0.8s linear infinite;`}
-`;
-
-// Fix for animated container
-const AnimatedContainer = styled.div`
-  margin-top: 1.25rem;
-  ${css`animation: ${fadeIn} 0.25s ease;`}
 `;
 
 // ─────────────────────────────────────────────
@@ -498,7 +492,7 @@ const SecuritySettings = ({ theme, onSettingsChange }) => {
         </BtnRow>
 
         {showPin && (
-          <AnimatedContainer>
+          <div style={{ marginTop: '1.25rem', animation: `${fadeIn} 0.25s ease` }}>
             <p style={{ fontSize: '0.82rem', color: theme.textSecondary, margin: '0 0 0.75rem' }}>
               Enter a new 6-digit PIN
             </p>
@@ -549,7 +543,7 @@ const SecuritySettings = ({ theme, onSettingsChange }) => {
               </Btn>
               <Btn theme={theme} onClick={() => { setShowPin(false); setPinErr(''); }}>Cancel</Btn>
             </BtnRow>
-          </AnimatedContainer>
+          </div>
         )}
       </Section>
 
