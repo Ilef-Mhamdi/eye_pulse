@@ -25,10 +25,10 @@ const pulse = keyframes`
 const fadeIn = keyframes`from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); }`;
 
 // ─────────────────────────────────────────────
-// STYLED COMPONENTS
+// STYLED COMPONENTS (ALL keyframes wrapped with css``)
 // ─────────────────────────────────────────────
 const Wrap = styled.div`
-  animation: ${fadeIn} 0.3s ease;
+  ${css`animation: ${fadeIn} 0.3s ease;`}
 `;
 
 const Section = styled.div`
@@ -159,7 +159,7 @@ const Msg = styled.div`
   background: ${p => p.$type === 'success' ? `${p.theme.success}12` : p.$type === 'error' ? `${p.theme.error}12` : `${p.theme.accent}12`};
   color: ${p => p.$type === 'success' ? p.theme.success : p.$type === 'error' ? p.theme.error : p.theme.accent};
   border-left: 3px solid ${p => p.$type === 'success' ? p.theme.success : p.$type === 'error' ? p.theme.error : p.theme.accent};
-  animation: ${fadeIn} 0.25s ease;
+  ${css`animation: ${fadeIn} 0.25s ease;`}
 `;
 
 // Camera styles
@@ -204,7 +204,7 @@ const FaceGuide = styled.div`
   height: 175px;
   border-radius: 50% 50% 45% 45%;
   border: 2px dashed ${p => p.$active ? p.theme.accent : 'rgba(255,255,255,0.4)'};
-  animation: ${p => p.$active ? pulse : 'none'} 2s ease-in-out infinite;
+  ${p => p.$active && css`animation: ${pulse} 2s ease-in-out infinite;`}
   pointer-events: none;
 `;
 
@@ -251,6 +251,17 @@ const BtnRow = styled.div`
 const SpinningIcon = styled.span`
   display: inline-flex;
   ${css`animation: ${spin} 0.8s linear infinite;`}
+`;
+
+// New component for the PIN setup panel (replaces inline animation)
+const PinSetupPanel = styled.div`
+  margin-top: 1.25rem;
+  ${css`animation: ${fadeIn} 0.25s ease;`}
+`;
+
+// New component for the facial setup panel
+const FacialSetupPanel = styled.div`
+  margin-top: 1.25rem;
 `;
 
 // ─────────────────────────────────────────────
@@ -492,7 +503,7 @@ const SecuritySettings = ({ theme, onSettingsChange }) => {
         </BtnRow>
 
         {showPin && (
-          <div style={{ marginTop: '1.25rem', animation: `${fadeIn} 0.25s ease` }}>
+          <PinSetupPanel>
             <p style={{ fontSize: '0.82rem', color: theme.textSecondary, margin: '0 0 0.75rem' }}>
               Enter a new 6-digit PIN
             </p>
@@ -543,7 +554,7 @@ const SecuritySettings = ({ theme, onSettingsChange }) => {
               </Btn>
               <Btn theme={theme} onClick={() => { setShowPin(false); setPinErr(''); }}>Cancel</Btn>
             </BtnRow>
-          </div>
+          </PinSetupPanel>
         )}
       </Section>
 
@@ -583,7 +594,7 @@ const SecuritySettings = ({ theme, onSettingsChange }) => {
         </BtnRow>
 
         {showFacial && (
-          <div style={{ marginTop: '1.25rem' }}>
+          <FacialSetupPanel>
             <CamWrap $active={cameraOn} theme={theme}>
               <CamVideo ref={videoRef} autoPlay playsInline muted />
               {!cameraOn && (
@@ -630,7 +641,7 @@ const SecuritySettings = ({ theme, onSettingsChange }) => {
                 remove glasses/hat if possible, and hold still during capture (takes ~4 seconds).
               </span>
             </InfoBox>
-          </div>
+          </FacialSetupPanel>
         )}
       </Section>
     </Wrap>
