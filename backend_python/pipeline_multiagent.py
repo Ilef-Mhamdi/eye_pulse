@@ -647,28 +647,6 @@ class SegmentScoringAgent(BaseAgent):
             except Exception as e:
                 print(f"⚠️ VLM classification failed: {e}")
 
-<<<<<<< HEAD
-        # Decision: VLM > VideoMAE > score-based
-        if max_score < 0.30:
-            # Score très bas → Normal sans hésitation
-            final_class    = "Normal"
-            override_reason = f"low anomaly scores (max={max_score:.3f})"
-        elif video_mae_class != "Normal" and video_mae_conf >= 0.75:
-            # VideoMAE très confiant → priorité sur VLM (évite les hallucinations VLM)
-            final_class    = video_mae_class
-            override_reason = f"VideoMAE confident ({video_mae_conf:.2f})"
-        elif vlm_class and vlm_class != "Normal" and max_score >= 0.45:
-            # VLM seulement si le score confirme l'anomalie (évite faux positifs VLM)
-            final_class    = vlm_class
-            override_reason = f"VLM classification ({vlm_class}) confirmed by score={max_score:.3f}"
-        elif max_score >= 0.65:
-            # Score élevé mais pas de consensus → Anomaly générique
-            final_class    = video_mae_class if video_mae_class != "Normal" else "Anomaly"
-            override_reason = f"high anomaly score ({max_score:.3f})"
-        elif max_score >= 0.40:
-            # Score moyen → même si VideoMAE dit Normal, on passe à Anomaly
-            final_class    = video_mae_class if video_mae_class != "Normal" else "Anomaly"
-=======
         # Decision
         if max_score < 0.30:
             final_class = "Normal"
@@ -684,7 +662,6 @@ class SegmentScoringAgent(BaseAgent):
             override_reason = f"high anomaly score ({max_score:.3f})"
         elif max_score >= 0.40:
             final_class = video_mae_class if video_mae_class != "Normal" else "Anomaly"
->>>>>>> c8339b58007bff0e0b1081f01784a4a7c0586713
             override_reason = f"medium score ({max_score:.3f}), VideoMAE={video_mae_class}"
         else:
             final_class = "Normal"
@@ -779,10 +756,6 @@ class ClipPostprocessAgent(BaseAgent):
                 clip_classification = "Normal"
 
             # Determine risk level
-<<<<<<< HEAD
-            # Determine risk level — prend en compte la classe, pas juste le score
-=======
->>>>>>> c8339b58007bff0e0b1081f01784a4a7c0586713
             HIGH_RISK_CLASSES = {"Assault", "Shooting", "Explosion", "Arson", "Robbery"}
             MEDIUM_RISK_CLASSES = {"Vandalism", "Fighting", "Abuse", "Burglary", "Stealing", "Shoplifting", "Arrest"}
 
@@ -838,14 +811,9 @@ class ClipPostprocessAgent(BaseAgent):
                 "beforeContextSec": {"start": max(0.0, clip_start_sec - 3.0), "end": clip_start_sec},
                 "afterContextSec": {"start": clip_end_sec, "end": min(float(state.duration), clip_end_sec + 3.0)},
             }
-<<<<<<< HEAD
-            class_track_ids: dict = {}   # {"person": {1, 2, 3}, "car": {5}}
-            # Process all frames: YOLO detection + save
-=======
 
             # Process frames: YOLO detection only for top clips
             class_track_ids: dict = {}
->>>>>>> c8339b58007bff0e0b1081f01784a4a7c0586713
             for idx, frame in enumerate(clip_meta["frames"]):
                 frame_timestamp = float(clip_meta["timestamp"] + (idx / fps if fps > 0 else 0))
                 annotated_frame, frame_objects = self.deps.object_detector.detect_and_annotate(frame)
@@ -863,54 +831,18 @@ class ClipPostprocessAgent(BaseAgent):
                 if idx == 0:
                     preview_base64 = self.deps.encode_image(annotated_frame)
 
-<<<<<<< HEAD
-                frame_obj_count = len(frame_objects)
-
-                for obj in frame_objects:
-                    track_id = obj.get("trackId", -1)
-                    cls_name = str(obj.get("className", "unknown"))
-
-=======
                 # Collect object info
                 for obj in frame_objects:
                     track_id = obj.get("trackId", -1)
                     cls_name = str(obj.get("className", "unknown"))
->>>>>>> c8339b58007bff0e0b1081f01784a4a7c0586713
                     if track_id is not None and track_id != -1:
                         unique_track_ids.add(track_id)
                         if cls_name not in class_track_ids:
                             class_track_ids[cls_name] = set()
                         class_track_ids[cls_name].add(track_id)
-<<<<<<< HEAD
-
-                    bbox = obj.get("bbox") or [0.0, 0.0, 0.0, 0.0]
-                    bbox_norm = obj.get("bboxNormalized") or [0.0, 0.0, 0.0, 0.0]
-                    if not isinstance(bbox, list) or len(bbox) != 4:
-                        bbox = [0.0, 0.0, 0.0, 0.0]
-                    if not isinstance(bbox_norm, list) or len(bbox_norm) != 4:
-                        bbox_norm = [0.0, 0.0, 0.0, 0.0]
-
-                    bounding_boxes.append({
-                        "frameIndex": int(idx),
-                        "globalFrameIndex": int(clip_meta["start_frame"] + idx),
-                        "timestampSec": float(frame_timestamp),
-                        "classId": int(obj.get("classId", -1)),
-                        "className": cls_name,
-                        "confidence": float(obj.get("confidence", 0.0)),
-                        "trackId": int(obj.get("trackId", -1)),
-                        "bbox": [float(v) for v in bbox],
-                        "bboxNormalized": [float(v) for v in bbox_norm],
-                    })
-
-                object_detections.append(
-                    {
-                        "frameIndex": int(idx),
-                        "globalFrameIndex": int(clip_meta["start_frame"] + idx),
-=======
                     bounding_boxes.append({
                         "frameIndex": idx,
                         "globalFrameIndex": clip_meta["start_frame"] + idx,
->>>>>>> c8339b58007bff0e0b1081f01784a4a7c0586713
                         "timestampSec": frame_timestamp,
                         "classId": obj.get("classId", -1),
                         "className": cls_name,
@@ -927,18 +859,10 @@ class ClipPostprocessAgent(BaseAgent):
                     "objects": frame_objects,
                 })
 
-<<<<<<< HEAD
-            # ✅ Calculer les counts uniques APRÈS la boucle
-            object_class_counts = {cls: len(ids) for cls, ids in class_track_ids.items()}
-
-            # ✅ CAPTION: Generate once from first frame using structured BLIP
-            # Then generate full description using OpenRouter (no duplicate caption calls)
-=======
             object_class_counts = {cls: len(ids) for cls, ids in class_track_ids.items()}
             unique_track_count = len(unique_track_ids)
 
             # Structured vision (BLIP or VLM) for caption
->>>>>>> c8339b58007bff0e0b1081f01784a4a7c0586713
             structured_vision = {}
             try:
                 if first_frame is not None:
@@ -948,48 +872,7 @@ class ClipPostprocessAgent(BaseAgent):
                 print(f"⚠️ Caption generation failed: {e}")
                 caption = "surveillance scene"
 
-<<<<<<< HEAD
-            # ✅ Frame captions: only first 2 frames, reuse BLIP cache (very fast if already cached)
-            for idx, frame in enumerate(clip_meta["frames"][: self.config.frame_caption_sample_count]):
-                try:
-                    fc = self.deps.generate_caption(frame)
-                    frame_captions.append(
-                        {
-                            "frameIndex": int(idx),
-                            "globalFrameIndex": int(clip_meta["start_frame"] + idx),
-                            "timestampSec": float(
-                                clip_meta["timestamp"] + (idx / fps if fps > 0 else 0)
-                            ),
-                            "caption": fc,
-                        }
-                    )
-                except Exception:
-                    continue
-
-            # Calculate unique track count for this clip
-            unique_track_count = len(unique_track_ids)
-
-
-
-            # ===== ADD PER-TRACK THUMBNAILS =====
-            tracks_dir = os.path.join(folder, "tracks")
-            os.makedirs(tracks_dir, exist_ok=True)
-            
-            # Find first occurrence of each track from bounding_boxes
-            first_bbox_per_track = {}
-            for bb in bounding_boxes:
-                tid = bb.get("trackId", -1)
-                if tid >= 0 and tid not in first_bbox_per_track:
-                    first_bbox_per_track[tid] = bb
-            
-            # Save thumbnails
-            track_entries = []
-        
-
-            # ===== NEO4J WRITING =====
-=======
             # Generate detailed description with OpenRouter
->>>>>>> c8339b58007bff0e0b1081f01784a4a7c0586713
             try:
                 # Use VLM explanation if already available, else generate fresh
                 existing_vlm_explanation = clip_meta.get("anomaly_explanation", "")
@@ -1057,13 +940,7 @@ class ClipPostprocessAgent(BaseAgent):
                 "boundingBoxes": bounding_boxes,
                 "objectDetectionSummary": {"totalDetections": unique_track_count, "classes": object_class_counts},
                 "temporalContext": temporal_context_summary,
-<<<<<<< HEAD
-                "objectDetectorModel": (
-                    self.config.yolo_model if hasattr(self.deps.object_detector, "model") else None
-                ),
-=======
                 "objectDetectorModel": self.config.yolo_model,
->>>>>>> c8339b58007bff0e0b1081f01784a4a7c0586713
                 "previewBase64": preview_base64 if self.config.persist_preview_base64 else None,
                 "isAnomalousClip": bool(clip_meta["score"] >= segment_ctx.adaptive_threshold),
                 "gnn_scores": {
