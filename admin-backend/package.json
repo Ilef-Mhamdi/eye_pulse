@@ -14,15 +14,22 @@
     "axios": "^1.9.0",
     "bcrypt": "^6.0.0",
     "bcryptjs": "^3.0.2",
+    "bufferutil": "^4.1.0",
+    "canvas": "^3.2.3",
     "config": "^4.0.0",
     "cors": "^2.8.5",
     "crypto": "^1.0.1",
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
-    "jsonwebtoken": "^9.0.2",
+    "face-api.js": "^0.22.2",
+    "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.15.0",
     "multer": "^2.1.1",
-    "nodemailer": "^7.0.3"
+    "nodemailer": "^7.0.3",
+    "passport": "^0.7.0",
+    "passport-github2": "^0.1.12",
+    "passport-google-oauth20": "^2.0.0",
+    "utf-8-validate": "^6.0.6"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

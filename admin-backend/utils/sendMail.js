@@ -1,4 +1,3 @@
-
 /**
  * sendMail.js – Fonction utilitaire pour envoyer des emails via SMTP (Brevo)
  * 
@@ -15,24 +14,37 @@
 const nodemailer = require('nodemailer');
 
 const sendMail = async ({ to, subject, text, html }) => {
-  const transporter = nodemailer.createTransport({
-    host: 'smtp-relay.brevo.com',
-    port: 587, // Use 465 for SSL
-    secure: false, // True for 465, false for other ports
-    auth: {
-      user: '7516bb001@smtp-brevo.com', // Your Brevo email
-      pass: 'Y47HMxNK5DVT38gB', // SMTP key from Brevo
-    },
-  });
+  try {
+    console.log(`📧 Attempting to send email to: ${to}`);
+    console.log(`📋 Subject: ${subject}`);
+    console.log(`📝 HTML content length: ${html ? html.length : 0} characters`);
+    
+    const transporter = nodemailer.createTransport({
+      host: 'smtp-relay.brevo.com',
+      port: 587,
+      secure: false,
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      },
+    });
 
-  await transporter.sendMail({
-    from: '"AnomaLens" <no-reply@yourdomain.com>',
-    to,
-    subject,
-    text,
-    html,
-  });
+    const mailOptions = {
+      from: `"EyePulse" <${process.env.SMTP_FROM}>`,
+      to,
+      subject,
+      text,
+      html,
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`✅ Email sent successfully! Message ID: ${info.messageId}`);
+    return info;
+  } catch (error) {
+    console.error('❌ Error sending email:', error.message);
+    console.error('Error details:', error);
+    throw error;
+  }
 };
 
 module.exports = sendMail;
-

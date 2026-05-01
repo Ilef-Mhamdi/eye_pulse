@@ -1,0 +1,24 @@
+[33mc861a47[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m linkeidn added
+[33m08baa7f[m Linkedin and Github signin and signup
+[33m66d2482[m signup page import fix
+[33mcd861d3[m Reset password page and fixing the google signin and signup
+[33m692cdbf[m Move large files to Git LFS
+[33mf46bbd5[m 3D camera fixing in the landing page
+[33mf0ebc9c[m Still not complete Landing page
+[33m476d7e9[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m SignIn page redesigned
+[33m1551a59[m Signup opening from sign in page
+[33m04d5d46[m SignUp frontend
+[33mddeaa9e[m Admin dashboard
+[33mcc9a582[m Admin Dashboard frontend
+[33m46bb73c[m Implement complete Graph RAG system with Neo4j + Kafka
+[33m83550a7[m Chat History
+[33mfa97ba6[m sign in page fixed
+[33m6280bf6[m fixed frontend
+[33m95b36e0[m blank error fixed
+[33m1ad991b[m home fornt modif
+[33m8633c69[m profile update
+[33mc8196e4[m profile page frontend modifications
+[33m6c03e1a[m removed comment
+[33m7d73051[m added backend folder
+[33mc677ed0[m another commit
+[33mcdedbce[m origin commit

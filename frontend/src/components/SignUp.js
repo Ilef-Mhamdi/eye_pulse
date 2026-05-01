@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { useNavigate, Link } from 'react-router-dom';
 import logoImage from './logo_eyepulse (1).png';
@@ -69,7 +69,6 @@ const Card = styled.div`
   animation: ${slideUp} 0.55s cubic-bezier(0.16, 1, 0.3, 1);
 `;
 
-// Left side — Video panel (EXACTLY preserved)
 const VisualSide = styled.div`
   flex: 1.1;
   position: relative;
@@ -187,7 +186,6 @@ const StatusText = styled.span`
   font-weight: 500;
 `;
 
-// Right side — Form panel (optimized height to prevent scrolling)
 const FormSide = styled.div`
   flex: 0.9;
   padding: 2rem 2.5rem;
@@ -389,7 +387,6 @@ const SubmitButton = styled.button`
   }
 `;
 
-// Divider with elegant "OR"
 const Divider = styled.div`
   display: flex;
   align-items: center;
@@ -412,7 +409,6 @@ const Divider = styled.div`
   }
 `;
 
-// Social Buttons Container
 const SocialButtons = styled.div`
   display: flex;
   gap: 12px;
@@ -526,14 +522,11 @@ const StrengthIndicator = styled.div`
 const StrengthBar = styled.div`
   flex: 1;
   height: 2px;
-  background: ${({ active, color }) => active ? color : '#E8E0D5'};
+  background: ${({ $active, $color }) => $active ? $color : '#E8E0D5'};
   border-radius: 2px;
   transition: all 0.3s ease;
 `;
 
-// ======================
-// MODAL COMPONENTS
-// ======================
 const ModalOverlay = styled.div`
   position: fixed;
   top: 0;
@@ -682,7 +675,7 @@ const LastUpdated = styled.div`
 `;
 
 // ======================
-// SVG ICONS (Real logos, no emojis)
+// SVG ICONS
 // ======================
 const GoogleIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg">
@@ -696,15 +689,6 @@ const GoogleIcon = () => (
 const GithubIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg" fill="#1E1A17">
     <path d="M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.49.5.09.68-.21.68-.48 0-.24-.01-.88-.01-1.72-2.78.6-3.37-1.34-3.37-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02.8-.22 1.65-.33 2.5-.33.85 0 1.7.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.75 0 .27.18.58.69.48C19.13 20.17 22 16.42 22 12c0-5.52-4.48-10-10-10z" />
-  </svg>
-);
-
-const MicrosoftIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg">
-    <path d="M11.4 11.4H2.6V2.6h8.8v8.8zM2.6 21.4h8.8v-8.8H2.6v8.8zM21.4 11.4h-8.8V2.6h8.8v8.8zM21.4 21.4h-8.8v-8.8h8.8v8.8z" fill="#F25022" />
-    <path d="M21.4 21.4h-8.8v-8.8h8.8v8.8z" fill="#7FBA00" />
-    <path d="M21.4 11.4h-8.8V2.6h8.8v8.8z" fill="#00A4EF" />
-    <path d="M11.4 21.4H2.6v-8.8h8.8v8.8z" fill="#FFB900" />
   </svg>
 );
 
@@ -723,8 +707,37 @@ const SignUp = () => {
   const [message, setMessage] = useState(null);
   const [errors, setErrors] = useState({});
   const [passwordStrength, setPasswordStrength] = useState(0);
-  const [activeModal, setActiveModal] = useState(null); // 'terms' or 'privacy'
+  const [activeModal, setActiveModal] = useState(null);
   const navigate = useNavigate();
+
+  // Handle OAuth callback for signup
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const oauthToken = urlParams.get('oauth_token');
+    const oauthProvider = urlParams.get('oauth_provider');
+    const oauthError = urlParams.get('oauth_error');
+    
+    if (oauthError) {
+      setMessage({ 
+        type: 'error', 
+        text: `${oauthProvider || 'OAuth'} sign up failed. Please try again.` 
+      });
+      window.history.replaceState({}, '', window.location.pathname);
+      return;
+    }
+    
+    if (oauthToken) {
+      localStorage.setItem('authToken', oauthToken);
+      setMessage({ 
+        type: 'success', 
+        text: `Account created with ${oauthProvider}! Redirecting...` 
+      });
+      setTimeout(() => {
+        navigate('/processing');
+      }, 1500);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [navigate]);
 
   const calculatePasswordStrength = (password) => {
     let strength = 0;
@@ -824,19 +837,15 @@ const SignUp = () => {
     }
   };
 
-  // Social sign-in handlers (simulated - replace with actual OAuth)
-  const handleSocialSignUp = async (provider) => {
+  const handleSocialSignUp = (provider) => {
     setSocialLoading(provider);
-    setMessage(null);
     
-    // Simulate OAuth redirect/workflow
-    setTimeout(() => {
-      setSocialLoading(null);
-      setMessage({
-        type: 'success',
-        text: `Continue with ${provider} would redirect to OAuth flow.`
-      });
-    }, 800);
+    const oauthUrls = {
+      Google: 'http://localhost:5001/api/oauth/google',
+      GitHub: 'http://localhost:5001/api/oauth/github'
+    };
+    
+    window.location.href = oauthUrls[provider];
   };
 
   const getStrengthColor = () => {
@@ -856,7 +865,6 @@ const SignUp = () => {
   const openModal = (type) => setActiveModal(type);
   const closeModal = () => setActiveModal(null);
 
-  // Modal content components
   const TermsModal = () => (
     <ModalOverlay onClick={closeModal}>
       <ModalContainer onClick={(e) => e.stopPropagation()}>
@@ -1033,7 +1041,6 @@ const SignUp = () => {
   return (
     <Container>
       <Card>
-        {/* Left — Video Panel (EXACTLY preserved) */}
         <VisualSide>
           <StyledVideo autoPlay loop muted playsInline>
             <source src={cameraVideo} type="video/mp4" />
@@ -1058,7 +1065,6 @@ const SignUp = () => {
           </VisualContent>
         </VisualSide>
 
-        {/* Right — Form Panel */}
         <FormSide>
           <LogoLink to="/">
             <Logo src={logoImage} alt="EyePulse" />
@@ -1123,8 +1129,8 @@ const SignUp = () => {
                       {[...Array(4)].map((_, i) => (
                         <StrengthBar 
                           key={i} 
-                          active={i < passwordStrength}
-                          color={getStrengthColor()}
+                          $active={i < passwordStrength}
+                          $color={getStrengthColor()}
                         />
                       ))}
                     </StrengthIndicator>
@@ -1158,12 +1164,10 @@ const SignUp = () => {
             </SubmitButton>
           </Form>
 
-          {/* Elegant Divider */}
           <Divider>
             <span>Or continue with</span>
           </Divider>
 
-          {/* Social Buttons with official-looking logos */}
           <SocialButtons>
             <SocialButton 
               onClick={() => handleSocialSignUp('Google')}
@@ -1178,13 +1182,6 @@ const SignUp = () => {
             >
               <GithubIcon />
               <span>GitHub</span>
-            </SocialButton>
-            <SocialButton 
-              onClick={() => handleSocialSignUp('Microsoft')}
-              disabled={loading || socialLoading}
-            >
-              <MicrosoftIcon />
-              <span>Microsoft</span>
             </SocialButton>
           </SocialButtons>
 
@@ -1201,7 +1198,6 @@ const SignUp = () => {
         </FormSide>
       </Card>
 
-      {/* Modals */}
       {activeModal === 'terms' && <TermsModal />}
       {activeModal === 'privacy' && <PrivacyModal />}
     </Container>
