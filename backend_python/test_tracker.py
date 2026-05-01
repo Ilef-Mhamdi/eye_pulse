@@ -1,18 +1,17 @@
-from ultralytics import YOLO
+from PIL import Image
+from object_detect import ObjectDetector
 
-model = YOLO("yolov8s.pt")   
-results = model.track(
-    source="video.mp4",
-    persist=True,
-    tracker="custom_bytetrack.yaml"   
+detector = ObjectDetector(
+    model_name="yolov8s.pt",
+    conf=0.4,
+    allowed_class_ids=[0],  # person uniquement
 )
 
-for r in results:
-    boxes = r.boxes
-    if boxes is not None:
-        ids = boxes.id
-        classes = boxes.cls
-        confs = boxes.conf
+img = Image.open("test.jpg")
 
-        for i in range(len(ids)):
-            print(f"trackId={int(ids[i])} class={int(classes[i])} conf={float(confs[i]):.2f}")
+for i in range(5):
+    detections = detector.detect(img)
+
+    print(f"\nFrame {i+1}")
+    for d in detections:
+        print(f"ID={d['trackId']}, class={d['className']}")

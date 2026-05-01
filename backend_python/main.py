@@ -24,6 +24,7 @@ Votre architecture permet d’ajouter :
 from flask import Flask, request, jsonify, Response, stream_with_context, has_request_context
 from flask import send_from_directory
 from flask_cors import CORS, cross_origin
+import json
 import os
 import uuid
 import torch
@@ -100,7 +101,18 @@ FFPROBE = os.getenv("FFPROBE", DEFAULT_FFPROBE)
 
 # ====== Initialisation de l'application Flask ======
 app = Flask(__name__)
-CORS(app, resources={r"/*": {"origins": ["http://localhost:3000", "http://localhost:3001", "http://127.0.0.1:3000", "http://127.0.0.1:3001"]}})
+CORS(app, resources={
+    r"/*": {
+        "origins": [
+            "http://localhost:3000",
+            "http://localhost:3001",
+            "http://localhost:3003",  
+            "http://127.0.0.1:3000",
+            "http://127.0.0.1:3001",
+            "http://127.0.0.1:3003"   
+        ]
+    }
+})
 initialize_database()
 # ======Configuration des chemins ======
 UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", os.path.join(BASE_DIR, "uploads"))
@@ -139,8 +151,10 @@ OPENROUTER_MODELS = _env_models or [
 ]
 _env_vlm_scoring_models = [m.strip() for m in os.getenv("VLM_SCORING_MODELS", "").split(",") if m.strip()]
 VLM_SCORING_MODELS = _env_vlm_scoring_models or [
+    "mistralai/mistral-small-3.1-24b-instruct:free",
+    "google/gemma-3-12b-it:free",
+    "qwen/qwen2.5-vl-72b-instruct:free",
     "google/gemma-3-27b-it:free",
-    "nvidia/nemotron-nano-12b-v2-vl:free",
 ]
 VLM_SCORING_ENABLED = os.getenv("VLM_SCORING_ENABLED", "1") == "1"
 VLM_SCORING_MAX_FRAMES = max(1, int(os.getenv("VLM_SCORING_MAX_FRAMES", "3")))
@@ -173,8 +187,8 @@ LLM_EVIDENCE_MAX_FRAMES_PER_EVENT = int(os.getenv("LLM_EVIDENCE_MAX_FRAMES_PER_E
 LLM_MANUAL_IMAGE_URLS = int(os.getenv("LLM_MANUAL_IMAGE_URLS", "3"))
 MAX_USER_IMAGE_BYTES = int(os.getenv("MAX_USER_IMAGE_BYTES", "12000000"))
 YOLO_ENABLED = os.getenv("YOLO_ENABLED", "1") == "1"
-YOLO_MODEL = os.getenv("YOLO_MODEL", "yolov8n.pt")
-YOLO_CONF = float(os.getenv("YOLO_CONF", "0.5"))
+YOLO_MODEL = os.getenv("YOLO_MODEL", "yolov8s.pt")
+YOLO_CONF = float(os.getenv("YOLO_CONF", "0.30"))
 YOLO_IOU = float(os.getenv("YOLO_IOU", "0.5"))
 
 POSSIBLE_CLASSES = [
@@ -319,10 +333,8 @@ def _event_matches_video_name(event, target_video_name):
 object_detector = ObjectDetector(
     model_name=YOLO_MODEL,
     conf=YOLO_CONF,
-    iou=YOLO_IOU,
-    device=("cuda:0" if device == "cuda" else "cpu"),
-    tracker="custom_bytetrack.yaml",
-    enabled=YOLO_ENABLED,
+       allowed_class_ids=[0], 
+    enabled=True   # ✅ détecte TOUT
 )
 def _sanitize_caption_text(text: str) -> str:
     if not isinstance(text, str):
@@ -1725,34 +1737,27 @@ def upload_video():
     if not video.filename.lower().endswith(('.mp4', '.webm', '.mov', '.avi', '.mkv')):
         return jsonify({"error": "Unsupported video format. Use MP4, WebM, MOV, AVI, or MKV."}), 400
 
-    filename = video.filename.rsplit(".", 1)[0] + "_" + str(uuid.uuid4()) + ".mp4"
-    filepath = os.path.join(UPLOAD_FOLDER, filename)
-    #temp_filepath = os.path.join(UPLOAD_FOLDER, "temp_" + str(uuid.uuid4()) + video.filename.rsplit(".", 1)[-1])
     ext = video.filename.rsplit(".", 1)[-1].lower()
     safe_id = str(uuid.uuid4())
+    filename = video.filename.rsplit(".", 1)[0] + "_" + safe_id + ".mp4"
+    filepath = os.path.join(UPLOAD_FOLDER, filename)
     temp_filepath = os.path.join(UPLOAD_FOLDER, f"temp_{safe_id}.{ext}")
 
     video.save(temp_filepath)
+    object_detector.reset_tracker()
 
     try:
-       
-            
         print("TEMP:", temp_filepath, "exists=", os.path.exists(temp_filepath),
               "size=", os.path.getsize(temp_filepath) if os.path.exists(temp_filepath) else -1)
         print("OUT :", filepath)
-        print("FFMPEG:", FFMPEG)
-        print("FFPROBE:", FFPROBE)
 
         def run(cmd, label):
             print("RUN:", " ".join(cmd))
             r = subprocess.run(cmd, capture_output=True, text=True)
             if r.returncode != 0:
-                print(f"⚠️ {label} rc={r.returncode}")
-                print(f"⚠️ {label} stdout=\n{r.stdout}")
                 print(f"⚠️ {label} stderr=\n{r.stderr}")
             return r
 
-        # ✅ Si la source est WebM (VP8), on ré-encode directement en MP4/H.264
         if ext == "webm":
             result = run(
                 [FFMPEG, "-hide_banner", "-y",
@@ -1765,7 +1770,6 @@ def upload_video():
                 "reencode_webm"
             )
         else:
-            # (Optionnel) tentative de copy pour formats compatibles
             result = run(
                 [FFMPEG, "-hide_banner", "-y",
                  "-i", temp_filepath,
@@ -1773,9 +1777,7 @@ def upload_video():
                  filepath],
                 "metadata_copy"
             )
-
             if result.returncode != 0:
-                # Fallback re-encode safe
                 result = run(
                     [FFMPEG, "-hide_banner", "-y",
                      "-i", temp_filepath,
@@ -1788,46 +1790,37 @@ def upload_video():
                 )
 
         if result.returncode != 0:
-            # Nettoyage
-            if os.path.exists(temp_filepath):
-                os.remove(temp_filepath)
-            if os.path.exists(filepath):
-                os.remove(filepath)
-            return jsonify({"error": "Failed to process video file. It may be corrupted or unsupported."}), 500
+            if os.path.exists(temp_filepath): os.remove(temp_filepath)
+            if os.path.exists(filepath): os.remove(filepath)
+            return jsonify({"error": "Failed to process video file."}), 500
 
-        # Validate output video (ffprobe)
         probe = run(
             [FFPROBE, "-hide_banner", "-v", "error",
-             "-show_streams", "-select_streams", "v:0",
-             filepath],
+             "-show_streams", "-select_streams", "v:0", filepath],
             "ffprobe_validate"
         )
-
         if probe.returncode != 0 or not probe.stdout:
-            if os.path.exists(temp_filepath):
-                os.remove(temp_filepath)
-            if os.path.exists(filepath):
-                os.remove(filepath)
-            return jsonify({"error": "Processed video is invalid. Try a different file."}), 500
+            if os.path.exists(temp_filepath): os.remove(temp_filepath)
+            if os.path.exists(filepath): os.remove(filepath)
+            return jsonify({"error": "Processed video is invalid."}), 500
 
         if os.path.exists(temp_filepath):
             os.remove(temp_filepath)
 
     except Exception as e:
         print(f"⚠️ FFmpeg processing error: {str(e)}")
-        if os.path.exists(temp_filepath):
-            os.remove(temp_filepath)
-        if os.path.exists(filepath):
-            os.remove(filepath)
+        if os.path.exists(temp_filepath): os.remove(temp_filepath)
+        if os.path.exists(filepath): os.remove(filepath)
         return jsonify({"error": f"Video processing failed: {str(e)}"}), 500
 
-    video_url = f"/uploads/{filename}"
+    # ✅ Retourner immédiatement — le frontend appellera /stream_results
+    print(f"✅ Video saved: {filename}, ready for streaming")
     return jsonify({
         "filename": filename,
-        "video_url": video_url,
-        "message": "Video uploaded successfully"
+        "video_url": f"/uploads/{filename}",
     }), 200
 
+    
 @app.route('/uploads/<path:filename>')
 def serve_uploaded_videos(filename):
     return send_from_directory(UPLOAD_FOLDER, filename)
