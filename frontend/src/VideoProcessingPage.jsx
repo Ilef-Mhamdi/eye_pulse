@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import ChatWindow from "./components/ChatWindow";
 import withAuth from "./utils/withauth";
-import styled, { keyframes } from "styled-components";
+import styled, { keyframes, createGlobalStyle } from "styled-components";
 import logoImage from "./components/logo_eyepulse (1).png";
 import surveillanceVideo from "./components/surveillance cam.mp4";
 import { jwtDecode } from "jwt-decode";
@@ -21,30 +21,47 @@ import {
   FiX,
   FiEye,
   FiEyeOff,
-  FiImage
+  FiImage,
+  FiChevronDown,
+  FiChevronUp,
+  FiMessageSquare,
+  FiUpload,
+  FiPlay,
+  FiZap,
+  FiShield,
+  FiTrendingUp,
 } from "react-icons/fi";
 
 import p1 from "./components/p1.jpg";
 import p2 from "./components/p2.jpg";
 import p3 from "./components/p3.jpg";
 
-function useVideoSSE(backendUrl = 'http://localhost:5000') {
+// ─────────────────────────────────────────
+// SSE HOOK
+// ─────────────────────────────────────────
+function useVideoSSE(backendUrl = "http://localhost:5000") {
   const [clips, setClips] = useState([]);
   const [logs, setLogs] = useState([]);
   const esRef = useRef(null);
 
   useEffect(() => {
     esRef.current = new EventSource(`${backendUrl}/stream_results`);
-    
+
     esRef.current.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        console.log('SSE received:', data.type, data.clip_id, data.score);
-        
-        if (data.type === 'clip_scored' || data.type === 'clip_processed' || data.type === 'clip_result') {
-          const imageUrl = data.image_url || data.preview_base64 || 
-            (data.frame_paths && data.frame_paths[0] && normalizePublicAssetUrl(data.frame_paths[0]));
-          
+        if (
+          data.type === "clip_scored" ||
+          data.type === "clip_processed" ||
+          data.type === "clip_result"
+        ) {
+          const imageUrl =
+            data.image_url ||
+            data.preview_base64 ||
+            (data.frame_paths &&
+              data.frame_paths[0] &&
+              normalizePublicAssetUrl(data.frame_paths[0]));
+
           const updatedClip = {
             ...data,
             clip_id: data.clip_id,
@@ -57,87 +74,131 @@ function useVideoSSE(backendUrl = 'http://localhost:5000') {
             bounding_boxes: data.bounding_boxes || [],
             frame_captions: data.frame_captions || [],
           };
-          
-          setClips(prev => {
-            const exists = prev.find(c => c.clip_id === data.clip_id);
-            return exists 
-              ? prev.map(c => c.clip_id === data.clip_id ? updatedClip : c)
+
+          setClips((prev) => {
+            const exists = prev.find((c) => c.clip_id === data.clip_id);
+            return exists
+              ? prev.map((c) => (c.clip_id === data.clip_id ? updatedClip : c))
               : [...prev, updatedClip];
           });
-        } else if (data.type?.includes('log') || data.message) {
-          setLogs(prev => [...prev, `${new Date().toISOString()}: ${JSON.stringify(data)}`.slice(-1000)]);
+        } else if (data.type?.includes("log") || data.message) {
+          setLogs((prev) =>
+            [...prev, `${new Date().toISOString()}: ${JSON.stringify(data)}`].slice(-100)
+          );
         }
       } catch (e) {
-        console.error('SSE parse:', e, event.data);
-        setLogs(prev => [...prev, `Parse error: ${e.message}`]);
+        setLogs((prev) => [...prev, `Parse error: ${e.message}`]);
       }
     };
 
-    esRef.current.onerror = (e) => {
-      console.error('SSE error:', e);
-      setLogs(prev => [...prev, 'SSE connection lost - check Flask on port 5000']);
+    esRef.current.onerror = () => {
+      setLogs((prev) => [...prev, "SSE connection lost"]);
     };
 
     return () => esRef.current?.close();
   }, []);
 
-  return { clips, logs, appendLog: (msg) => setLogs(p => [...p, msg]) };
+  return { clips, logs, appendLog: (msg) => setLogs((p) => [...p, msg]) };
 }
 
+// ─────────────────────────────────────────
+// CONSTANTS
+// ─────────────────────────────────────────
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || "http://localhost:5000";
-
 const ANALYSIS_RESULTS_KEY = "eyepulse_analysis_results_v1";
 const VIDEO_UPLOAD_KEY = "eyepulse_current_video";
 
-// ======================
-// ELEGANT ANIMATIONS
-// ======================
-const fadeIn = keyframes`
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+// ─────────────────────────────────────────
+// GLOBAL STYLES
+// ─────────────────────────────────────────
+const GlobalStyle = createGlobalStyle`
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap');
+
+  :root {
+    --cream: #FEFCF9;
+    --cream-2: #F9F5EF;
+    --cream-3: #F2EBE0;
+    --gold: #C7A87B;
+    --gold-light: #E8DBC8;
+    --gold-dark: #8B6946;
+    --ink: #2E241F;
+    --ink-2: #5E4B38;
+    --ink-3: #9B8A74;
+    --ink-4: #B8A992;
+    --white: #FFFFFF;
+    --risk-high: #C0392B;
+    --risk-med: #D68910;
+    --risk-low: #1E8449;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background: var(--cream);
+    overflow-x: hidden;
+    color: var(--ink);
+  }
+
+  ::selection { background: rgba(199,168,123,0.25); color: var(--ink); }
+
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: var(--cream-3); }
+  ::-webkit-scrollbar-thumb { background: var(--gold); }
 `;
 
-const shimmer = keyframes`
-  0% { background-position: -200% center; }
-  100% { background-position: 200% center; }
+// ─────────────────────────────────────────
+// KEYFRAMES
+// ─────────────────────────────────────────
+const shimmerGold = keyframes`
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
 `;
 
-const glow = keyframes`
-  0% { box-shadow: 0 0 0 0 rgba(199, 168, 123, 0.2); }
-  70% { box-shadow: 0 0 0 6px rgba(199, 168, 123, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(199, 168, 123, 0); }
+const fadeUp = keyframes`
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0);    }
+`;
+
+const pulse = keyframes`
+  0%, 100% { box-shadow: 0 0 0 0   rgba(199,168,123,0); }
+  50%       { box-shadow: 0 0 0 8px rgba(199,168,123,0.18); }
 `;
 
 const spin = keyframes`
   to { transform: rotate(360deg); }
 `;
 
-// ======================
-// STYLED COMPONENTS - CLASSY EDITION
-// ======================
+const scanline = keyframes`
+  0%   { transform: translateY(-100%); opacity: 0.6; }
+  100% { transform: translateY(400%);  opacity: 0;   }
+`;
+
+// ─────────────────────────────────────────
+// BASE LAYOUT
+// ─────────────────────────────────────────
 const PageContainer = styled.div`
   min-height: 100vh;
-  background: linear-gradient(135deg, #FEFCF9 0%, #F9F5EF 100%);
-  font-family: 'Inter', 'Plus Jakarta Sans', system-ui, sans-serif;
+  background: var(--cream);
   position: relative;
   overflow-x: hidden;
 `;
 
+// ─────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────
 const NavBar = styled.nav`
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 0; left: 0; right: 0;
   z-index: 1000;
-  padding: 0.8rem 3rem;
-  background: ${props => props.$scrolled ? 'rgba(46, 36, 31, 0.92)' : 'rgba(46, 36, 31, 0.8)'};
-  backdrop-filter: blur(${props => props.$scrolled ? '16px' : '10px'});
-  transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
-  border-bottom: 1px solid rgba(199, 168, 123, 0.2);
- 
-  @media (max-width: 768px) {
-    padding: 0.8rem 1.5rem;
-  }
+  padding: 1.1rem 5rem;
+  background: ${(p) =>
+    p.$scrolled ? "rgba(46,36,31,0.97)" : "rgba(46,36,31,0.88)"};
+  backdrop-filter: blur(${(p) => (p.$scrolled ? "20px" : "12px")});
+  border-bottom: 1px solid rgba(199,168,123,0.18);
+  transition: all 0.4s cubic-bezier(0.4,0,0.2,1);
+
+  @media (max-width: 768px) { padding: 1rem 1.5rem; }
 `;
 
 const NavContent = styled.div`
@@ -146,580 +207,588 @@ const NavContent = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 2rem;
-  flex-wrap: wrap;
 `;
 
 const Logo = styled.div`
   display: flex;
   align-items: center;
   gap: 12px;
- 
-  img {
-    height: 38px;
-    width: auto;
-  }
- 
+  cursor: pointer;
+
+  img { height: 34px; width: auto; }
+
   span {
-    font-size: 1.3rem;
-    font-weight: 500;
-    background: linear-gradient(135deg, #F7EFE2 0%, #E8DBC8 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    letter-spacing: 0.5px;
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: 5px;
+    color: var(--cream);
   }
 `;
 
 const NavLinks = styled.div`
   display: flex;
-  gap: 2rem;
+  gap: 3rem;
   align-items: center;
- 
-  @media (max-width: 768px) {
-    display: none;
-  }
+
+  @media (max-width: 768px) { display: none; }
 `;
 
 const NavLink = styled.a`
-  color: #EFE8DF;
+  color: rgba(239,232,223,0.75);
   text-decoration: none;
-  font-size: 0.9rem;
-  font-weight: 500;
-  transition: all 0.3s ease;
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 2px;
   cursor: pointer;
-  position: relative;
-  letter-spacing: 0.3px;
- 
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -4px;
-    left: 0;
-    width: 0;
-    height: 2px;
-    background: linear-gradient(90deg, #E8DBC8, #F5EAD8);
-    transition: width 0.3s ease;
-  }
- 
-  &:hover {
-    color: #FDF7F0;
-   
-    &::after {
-      width: 100%;
-    }
-  }
+  transition: color 0.3s;
+
+  &:hover { color: var(--gold-light); }
 `;
 
+// ─────────────────────────────────────────
+// HERO
+// ─────────────────────────────────────────
 const HeroSection = styled.section`
   min-height: 100vh;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
   overflow: hidden;
-  padding: 80px 2rem 4rem;
-`;
-
-const HeroBackground = styled.div`
-  position: absolute;
-  inset: 0;
-  z-index: 0;
- 
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(46, 36, 31, 0.65) 0%, rgba(46, 36, 31, 0.45) 100%);
-    z-index: 1;
-  }
+  padding: 0 2rem;
 `;
 
 const HeroCarousel = styled.div`
   position: absolute;
   inset: 0;
-  display: flex;
 `;
 
 const CarouselSlide = styled.div`
   position: absolute;
   inset: 0;
-  opacity: ${props => props.$active ? 1 : 0};
-  transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
- 
+  opacity: ${(p) => (p.$active ? 1 : 0)};
+  transition: opacity 1.4s cubic-bezier(0.4,0,0.2,1);
+
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    filter: blur(2px) brightness(0.7);
-    transform: scale(1.05);
+    transform: scale(${(p) => (p.$active ? "1.02" : "1.07")});
     transition: transform 8s ease;
+    filter: brightness(0.45) saturate(0.7);
   }
- 
-  ${props => props.$active && `
-    img {
-      transform: scale(1);
-    }
-  `}
+`;
+
+const HeroOverlay = styled.div`
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(46,36,31,0.3) 0%, rgba(46,36,31,0.65) 100%),
+    linear-gradient(105deg, rgba(199,168,123,0.08) 0%, transparent 60%);
+  z-index: 1;
+`;
+
+/* thin diagonal decorative line */
+const HeroDiagonal = styled.div`
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -5%;
+    width: 1px;
+    height: 140%;
+    background: linear-gradient(to bottom, transparent, rgba(199,168,123,0.25), transparent);
+    transform: rotate(18deg);
+    transform-origin: top left;
+  }
 `;
 
 const HeroContent = styled.div`
   position: relative;
   z-index: 2;
   text-align: center;
-  max-width: 800px;
-  animation: ${fadeIn} 0.8s ease;
+  max-width: 860px;
+  animation: ${fadeUp} 0.9s ease both;
+`;
+
+const HeroEyebrow = styled.div`
+  display: inline-block;
+  font-size: 0.62rem;
+  letter-spacing: 4px;
+  color: var(--gold-light);
+  border: 1px solid rgba(199,168,123,0.3);
+  padding: 0.35rem 1.2rem;
+  margin-bottom: 1.8rem;
+  background: rgba(199,168,123,0.06);
 `;
 
 const HeroTitle = styled.h1`
-  font-size: 3.5rem;
-  font-weight: 600;
-  color: #FFFFFF;
-  margin-bottom: 1rem;
-  letter-spacing: -0.02em;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
- 
-  span {
-    background: linear-gradient(120deg, #F7EFE2, #E8DBC8, #F7EFE2);
+  font-family: 'Playfair Display', serif;
+  font-size: 5rem;
+  font-weight: 500;
+  color: #fff;
+  line-height: 1.08;
+  letter-spacing: -1px;
+  margin-bottom: 1.5rem;
+
+  .gold {
+    background: linear-gradient(120deg, #E8DBC8, #C7A87B, #E8DBC8);
     background-size: 200% auto;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    animation: ${shimmer} 6s linear infinite;
+    animation: ${shimmerGold} 5s linear infinite;
+    font-style: italic;
   }
- 
-  @media (max-width: 768px) {
-    font-size: 2.2rem;
-  }
+
+  @media (max-width: 768px) { font-size: 2.8rem; }
 `;
 
 const HeroSubtitle = styled.p`
-  font-size: 1.1rem;
-  color: rgba(255, 255, 255, 0.92);
-  margin-bottom: 2rem;
-  line-height: 1.6;
+  font-size: 1rem;
+  color: rgba(255,255,255,0.78);
+  line-height: 1.75;
+  max-width: 580px;
+  margin: 0 auto 2.5rem;
+  font-weight: 300;
 `;
 
 const HeroButton = styled.button`
-  padding: 1rem 2.5rem;
-  background: linear-gradient(135deg, #F2E8DC, #E8DBC8);
-  border: none;
-  border-radius: 3rem;
-  font-size: 1rem;
-  font-weight: 600;
-  color: #2E241F;
+  padding: 0.95rem 2.8rem;
+  background: transparent;
+  border: 1px solid rgba(232,219,200,0.6);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #fff;
   cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
- 
+  letter-spacing: 3px;
+  transition: all 0.35s ease;
+  text-transform: uppercase;
+
   &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
-    background: linear-gradient(135deg, #F5EDE2, #F0E2D2);
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--ink);
+    letter-spacing: 4px;
   }
 `;
 
 const CarouselDots = styled.div`
   position: absolute;
-  bottom: 2rem;
+  bottom: 2.5rem;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 0.8rem;
+  gap: 10px;
   z-index: 3;
 `;
 
 const Dot = styled.button`
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: ${props => props.$active ? '#F5EAD8' : 'rgba(245, 234, 216, 0.5)'};
+  width: ${(p) => (p.$active ? "24px" : "6px")};
+  height: 6px;
+  border-radius: 3px;
+  background: ${(p) => (p.$active ? "var(--gold)" : "rgba(232,219,200,0.35)")};
   border: none;
   cursor: pointer;
-  transition: all 0.3s ease;
- 
-  &:hover {
-    transform: scale(1.2);
-  }
+  transition: all 0.4s ease;
 `;
 
-const FeaturesSection = styled.section`
-  padding: 6rem 2rem;
-  background: #FFFFFF;
+// ─────────────────────────────────────────
+// SECTION CHROME
+// ─────────────────────────────────────────
+const Divider = styled.div`
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-light), rgba(199,168,123,0.4), var(--gold-light), transparent);
+`;
+
+const Section = styled.section`
+  padding: ${(p) => p.$tight ? "3rem 5rem" : "5rem 5rem"};
+  background: ${(p) => p.$dark ? "var(--ink)" : p.$alt ? "#FCFAF8" : "var(--white)"};
   position: relative;
- 
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 10%;
-    width: 80%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, #E8DBC8, #D9C6B0, #E8DBC8, transparent);
-  }
+
+  @media (max-width: 768px) { padding: 3rem 1.5rem; }
+`;
+
+const SectionEyebrow = styled.div`
+  font-size: 0.62rem;
+  letter-spacing: 3px;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 0.9rem;
+  font-weight: 500;
 `;
 
 const SectionTitle = styled.h2`
-  text-align: center;
-  font-size: 2.5rem;
+  font-family: 'Playfair Display', serif;
+  font-size: ${(p) => p.$lg ? "3rem" : "2.1rem"};
   font-weight: 500;
-  color: #2E241F;
-  margin-bottom: 1rem;
- 
-  @media (max-width: 768px) {
-    font-size: 1.8rem;
-  }
+  color: ${(p) => p.$light ? "var(--white)" : "var(--ink)"};
+  line-height: 1.18;
+  margin-bottom: ${(p) => p.$tight ? "0.6rem" : "1rem"};
+
+  span { color: var(--gold); }
+
+  @media (max-width: 768px) { font-size: 1.8rem; }
 `;
 
 const SectionSubtitle = styled.p`
-  text-align: center;
-  color: #9B8A74;
-  margin-bottom: 3rem;
-  font-size: 1rem;
+  color: ${(p) => p.$light ? "rgba(255,255,255,0.65)" : "var(--ink-3)"};
+  font-size: 0.9rem;
+  line-height: 1.7;
+  max-width: ${(p) => p.$wide ? "700px" : "500px"};
+  font-weight: 300;
 `;
 
-const CardsGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 2rem;
-  max-width: 1200px;
+const MaxWidth = styled.div`
+  max-width: 1300px;
   margin: 0 auto;
+`;
+
+// ─────────────────────────────────────────
+// FEATURES SECTION
+// ─────────────────────────────────────────
+const FeaturesGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border: 1px solid rgba(199,168,123,0.15);
+  margin-top: 3rem;
+
+  @media (max-width: 968px) { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 568px) { grid-template-columns: 1fr; }
 `;
 
 const FeatureCard = styled.div`
-  background: #FFFFFF;
-  border-radius: 1.5rem;
-  padding: 2rem;
-  text-align: center;
-  transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
-  border: 1px solid rgba(217, 198, 176, 0.25);
-  cursor: pointer;
- 
-  &:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.05);
-    border-color: rgba(199, 168, 123, 0.5);
-  }
-`;
+  padding: 2.4rem 2rem;
+  border-right: 1px solid rgba(199,168,123,0.15);
+  border-bottom: 1px solid rgba(199,168,123,0.15);
+  background: var(--white);
+  transition: all 0.35s ease;
+  cursor: default;
 
-const CardIcon = styled.div`
-  font-size: 2.5rem;
-  margin-bottom: 1rem;
-  display: inline-block;
-  color: #C7A87B;
+  &:nth-child(3n) { border-right: none; }
+
+  &:hover {
+    background: var(--cream);
+    
+    .card-icon { color: var(--gold); transform: translateY(-3px); }
+  }
+
+  .card-icon {
+    font-size: 1.4rem;
+    color: var(--ink-3);
+    margin-bottom: 1.2rem;
+    display: block;
+    transition: all 0.35s ease;
+  }
 `;
 
 const CardTitle = styled.h3`
-  font-size: 1.3rem;
-  font-weight: 600;
-  color: #2E241F;
-  margin-bottom: 0.75rem;
-`;
-
-const CardDescription = styled.p`
-  color: #9B8A74;
   font-size: 0.9rem;
-  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.2px;
 `;
 
+const CardDesc = styled.p`
+  font-size: 0.78rem;
+  color: var(--ink-3);
+  line-height: 1.65;
+  font-weight: 300;
+`;
+
+// ─────────────────────────────────────────
+// CTA SECTION
+// ─────────────────────────────────────────
 const CTASection = styled.section`
-  padding: 5rem 2rem;
-  background: linear-gradient(135deg, #FEFCF9 0%, #FAF5EE 100%);
+  padding: 6rem 5rem;
+  background: var(--ink);
   text-align: center;
   position: relative;
   overflow: hidden;
-`;
 
-const CTAContent = styled.div`
-  max-width: 700px;
-  margin: 0 auto;
-  position: relative;
-  z-index: 1;
-`;
-
-const CTATitle = styled.h2`
-  font-size: 2rem;
-  font-weight: 500;
-  color: #2E241F;
-  margin-bottom: 1rem;
-`;
-
-const CTAText = styled.p`
-  color: #6F5B47;
-  margin-bottom: 2rem;
-  font-size: 1rem;
-  line-height: 1.6;
-`;
-
-const CTAButton = styled.button`
-  padding: 1rem 2.5rem;
-  background: linear-gradient(135deg, #E8DBC8, #D9C6B0);
-  border: none;
-  border-radius: 3rem;
-  font-size: 1rem;
-  font-weight: 600;
-  color: #2E241F;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  margin: 0 0.5rem;
- 
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(199, 168, 123, 0.25);
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(199,168,123,0.07) 0%, transparent 70%);
+    pointer-events: none;
   }
+
+  @media (max-width: 768px) { padding: 4rem 1.5rem; }
 `;
 
-const SecondaryButton = styled(CTAButton)`
-  background: transparent;
-  border: 2px solid #D9C6B0;
- 
-  &:hover {
-    background: rgba(217, 198, 176, 0.1);
-  }
-`;
-
-const TrustSection = styled.section`
-  padding: 5rem 2rem;
-  background: #FFFFFF;
-  position: relative;
-`;
-
-const TrustContainer = styled.div`
-  max-width: 1200px;
-  margin: 0 auto;
+const CTAButtonGroup = styled.div`
   display: flex;
-  gap: 3rem;
-  align-items: flex-start;
-  flex-wrap: wrap;
-`;
-
-const TrustVideoWrapper = styled.div`
-  flex: 0.9;
-  min-width: 0;
-  display: flex;
+  gap: 1rem;
   justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 2.2rem;
+`;
+
+const CTAPrimary = styled.button`
+  padding: 1rem 2.5rem;
+  background: var(--gold);
+  border: none;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  transition: all 0.3s ease;
+
+  &:hover { background: var(--gold-light); letter-spacing: 3.5px; }
+`;
+
+const CTASecondary = styled.button`
+  padding: 1rem 2.5rem;
+  background: transparent;
+  border: 1px solid rgba(199,168,123,0.35);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: rgba(255,255,255,0.75);
+  cursor: pointer;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  transition: all 0.3s ease;
+
+  &:hover { border-color: var(--gold); color: var(--gold); }
+`;
+
+// ─────────────────────────────────────────
+// TRUST / VIDEO SECTION
+// ─────────────────────────────────────────
+const TrustGrid = styled.div`
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 5rem;
   align-items: center;
- 
+
+  @media (max-width: 968px) { grid-template-columns: 1fr; gap: 2.5rem; }
+`;
+
+const TrustVideoFrame = styled.div`
+  position: relative;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: 0 40px 80px -20px rgba(46,36,31,0.25);
+
   video {
     width: 100%;
-    height: auto;
-    display: block;
-    border-radius: 1.5rem;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    height: 100%;
     object-fit: cover;
+    display: block;
+    border-radius: 2px;
+  }
+
+  /* Scanline overlay for "live feed" feel */
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 25%;
+    background: linear-gradient(to bottom, rgba(199,168,123,0.06), transparent);
+    animation: ${scanline} 5s ease-in-out infinite;
+    pointer-events: none;
   }
 `;
 
-const TrustContent = styled.div`
-  flex: 1.1;
-`;
-
-const TrustBadge = styled.div`
-  display: inline-block;
-  padding: 0.35rem 1.1rem;
-  background: linear-gradient(135deg, #E8DBC8, #D9C6B0);
-  border-radius: 2rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: #2E241F;
-  margin-bottom: 1.5rem;
-  letter-spacing: 0.5px;
-`;
-
-const TrustTitle = styled.h2`
-  font-size: 2rem;
-  font-weight: 500;
-  color: #2E241F;
-  margin-bottom: 1rem;
-  line-height: 1.3;
- 
-  span {
-    color: #C7A87B;
-  }
-`;
-
-const TrustDescription = styled.p`
-  color: #6F5B47;
-  font-size: 1rem;
-  line-height: 1.7;
-  margin-bottom: 1.25rem;
-`;
-
-const TrustFeatures = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.8rem;
-  margin-top: 1.5rem;
-`;
-
-const TrustFeatureItem = styled.div`
+const LiveBadge = styled.div`
+  position: absolute;
+  top: 1rem; left: 1rem;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: #FEFCF9;
-  border-radius: 2rem;
-  border: 1px solid rgba(199, 168, 123, 0.25);
-  font-size: 0.8rem;
-  color: #5E4B38;
-  transition: all 0.2s ease;
- 
-  &:hover {
-    border-color: #C7A87B;
-    transform: translateY(-1px);
-  }
- 
-  svg {
-    width: 14px;
-    height: 14px;
-    stroke: #C7A87B;
+  gap: 6px;
+  padding: 4px 10px;
+  background: rgba(46,36,31,0.7);
+  border: 1px solid rgba(199,168,123,0.3);
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  color: var(--gold-light);
+  z-index: 2;
+
+  &::before {
+    content: '';
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: #E74C3C;
+    animation: ${pulse} 1.5s ease infinite;
   }
 `;
 
-const VideoUploadSection = styled.section`
-  padding: 5rem 2rem;
-  background: linear-gradient(135deg, #FFFFFF 0%, #FEFCF9 100%);
-  position: relative;
+const TrustFeatureList = styled.ul`
+  list-style: none;
+  margin-top: 1.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 `;
 
-const UploadContainer = styled.div`
-  max-width: 1000px;
+const TrustFeatureItem = styled.li`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  padding: 0.6rem 0;
+  border-bottom: 1px solid rgba(199,168,123,0.1);
+
+  svg { color: var(--gold); flex-shrink: 0; }
+`;
+
+const TrustBadge = styled.span`
+  display: inline-block;
+  font-size: 0.58rem;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--gold);
+  border: 1px solid rgba(199,168,123,0.3);
+  padding: 0.3rem 0.9rem;
+  background: rgba(199,168,123,0.06);
+  margin-bottom: 1.4rem;
+`;
+
+// ─────────────────────────────────────────
+// VIDEO UPLOAD SECTION
+// ─────────────────────────────────────────
+const UploadPanel = styled.div`
+  background: var(--white);
+  border: 1px solid rgba(199,168,123,0.2);
+  border-radius: 2px;
+  padding: 3rem;
+  max-width: 900px;
   margin: 0 auto;
-  background: #FFFFFF;
-  border-radius: 2rem;
-  padding: 2rem;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
-  border: 1px solid rgba(217, 198, 176, 0.3);
-  transition: all 0.3s ease;
- 
-  &:hover {
-    box-shadow: 0 12px 40px rgba(199, 168, 123, 0.08);
-  }
-`;
+  box-shadow: 0 20px 60px -20px rgba(46,36,31,0.08);
 
-const UploadTitle = styled.h3`
-  font-size: 1.5rem;
-  font-weight: 500;
-  color: #2E241F;
-  text-align: center;
-  margin-bottom: 0.5rem;
-`;
-
-const UploadSubtitle = styled.p`
-  text-align: center;
-  color: #9B8A74;
-  font-size: 0.9rem;
-  margin-bottom: 2rem;
+  @media (max-width: 768px) { padding: 2rem 1.5rem; }
 `;
 
 const DropZone = styled.div`
-  border: 2px dashed ${props => props.$isDragActive ? '#C7A87B' : '#E8DBC8'};
-  border-radius: 1.5rem;
-  padding: 2.5rem;
+  border: 1.5px dashed ${(p) => (p.$active ? "var(--gold)" : "rgba(199,168,123,0.35)")};
+  background: ${(p) => (p.$active ? "rgba(199,168,123,0.04)" : "var(--cream)")};
+  padding: 3rem 2rem;
   text-align: center;
-  background: ${props => props.$isDragActive ? 'rgba(232, 219, 200, 0.1)' : '#FEFCF9'};
-  transition: all 0.3s ease;
   cursor: pointer;
-  margin-bottom: 1.5rem;
- 
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+
   &:hover {
-    border-color: #C7A87B;
-    background: rgba(232, 219, 200, 0.05);
+    border-color: var(--gold);
+    background: rgba(199,168,123,0.03);
   }
 `;
 
-const UploadIcon = styled.div`
-  font-size: 3rem;
-  margin-bottom: 1rem;
-  color: #C7A87B;
+const UploadIconWrapper = styled.div`
+  width: 60px; height: 60px;
+  border: 1px solid rgba(199,168,123,0.3);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.2rem;
+  color: var(--gold);
+  font-size: 1.3rem;
+  background: rgba(199,168,123,0.06);
+  transition: all 0.3s ease;
+
+  ${DropZone}:hover & {
+    background: rgba(199,168,123,0.12);
+    transform: translateY(-3px);
+  }
 `;
 
-const UploadText = styled.p`
-  font-size: 0.95rem;
-  color: #5E4B38;
-  margin-bottom: 0.5rem;
+const UploadLabel = styled.p`
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  font-weight: 500;
+  margin-bottom: 0.4rem;
 `;
 
 const UploadHint = styled.p`
-  font-size: 0.75rem;
-  color: #B8A992;
+  font-size: 0.7rem;
+  color: var(--ink-4);
+  letter-spacing: 0.3px;
 `;
 
-const FileInput = styled.input`
-  display: none;
-`;
+const FileInput = styled.input`display: none;`;
 
-const ProgressBar = styled.div`
+const ProgressTrack = styled.div`
   width: 100%;
-  height: 4px;
-  background: #F0EAE2;
-  border-radius: 2px;
-  margin-top: 1rem;
+  height: 2px;
+  background: var(--cream-3);
+  margin-top: 1.2rem;
   overflow: hidden;
- 
+
   div {
-    width: ${props => props.$progress}%;
     height: 100%;
-    background: linear-gradient(90deg, #D9C6B0, #C7A87B);
+    width: ${(p) => p.$progress}%;
+    background: linear-gradient(90deg, var(--gold-light), var(--gold));
     transition: width 0.3s ease;
   }
 `;
 
-const VideoPreviewContainer = styled.div`
-  margin-top: 1.5rem;
-  border-radius: 1rem;
+const VideoPreview = styled.div`
+  margin-top: 1.8rem;
+  border-radius: 2px;
   overflow: hidden;
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: #f5f5f5;
+  background: var(--ink);
+
+  video {
+    width: 100%;
+    height: auto;
+    display: block;
+    max-height: 400px;
+    object-fit: contain;
+  }
 `;
 
-const VideoElement = styled.video`
-  max-width: 100%;
-  height: auto;
-  display: block;
-  border-radius: 1rem;
-`;
-
-const AnalysisButton = styled.button`
+const LaunchButton = styled.button`
   width: 100%;
-  margin-top: 1.5rem;
-  padding: 1rem;
-  background: linear-gradient(135deg, #E8DBC8, #D9C6B0);
+  margin-top: 1.8rem;
+  padding: 1.1rem;
+  background: var(--ink);
   border: none;
-  border-radius: 1rem;
-  font-size: 0.9rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  color: #2E241F;
+  color: var(--white);
   cursor: pointer;
-  transition: all 0.3s ease;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  transition: all 0.35s ease;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
- 
+  gap: 12px;
+
+  svg { font-size: 1rem; }
+
   &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(199, 168, 123, 0.3);
-  }
- 
-  svg {
-    width: 18px;
-    height: 18px;
-    stroke: #2E241F;
+    background: var(--gold);
+    color: var(--ink);
+    letter-spacing: 4px;
   }
 `;
 
+// ─────────────────────────────────────────
+// ANALYSIS MODAL
+// ─────────────────────────────────────────
 const AnalysisModal = styled(motion.div)`
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(46, 36, 31, 0.8);
-  backdrop-filter: blur(8px);
+  inset: 0;
+  background: rgba(46,36,31,0.85);
+  backdrop-filter: blur(10px);
   z-index: 2000;
   display: flex;
   align-items: center;
@@ -727,386 +796,698 @@ const AnalysisModal = styled(motion.div)`
   padding: 2rem;
 `;
 
-const ModalContainer = styled(motion.div)`
-  background: #FFFFFF;
-  border-radius: 1.5rem;
-  width: 90%;
+const ModalBox = styled(motion.div)`
+  background: var(--white);
+  width: 92%;
   max-width: 1200px;
-  height: 80vh;
+  height: 82vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(217, 198, 176, 0.3);
+  box-shadow: 0 40px 80px -20px rgba(0,0,0,0.35);
+  border: 1px solid rgba(199,168,123,0.2);
 `;
 
-const ModalHeader = styled.div`
+const ModalHead = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.2rem 1.5rem;
-  border-bottom: 1px solid rgba(217, 198, 176, 0.3);
+  padding: 1.1rem 1.8rem;
+  border-bottom: 1px solid rgba(199,168,123,0.18);
+  background: var(--cream);
 `;
 
 const ModalTitle = styled.h3`
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #2E241F;
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink);
   margin: 0;
+  letter-spacing: 0.3px;
 `;
 
-const CloseModalButton = styled.button`
+const ModalClose = styled.button`
   background: none;
   border: none;
-  font-size: 1.2rem;
+  font-size: 1rem;
   cursor: pointer;
-  color: #B8A992;
-  transition: color 0.3s ease;
-  padding: 0.5rem;
- 
-  &:hover {
-    color: #C7A87B;
-  }
+  color: var(--ink-4);
+  transition: color 0.2s;
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+
+  &:hover { color: var(--ink); background: var(--cream-3); }
 `;
 
-const ModalContent = styled.div`
+const ModalBody = styled.div`
   flex: 1;
   overflow-y: auto;
-  padding: 1.5rem;
-  background: #FEFCF9;
+  padding: 2rem;
+  background: var(--cream);
 `;
 
+// ─────────────────────────────────────────
+// CHAT BUBBLE
+// ─────────────────────────────────────────
 const ChatBubble = styled.button`
   position: fixed;
-  bottom: 2rem;
-  right: 2rem;
-  width: 56px;
-  height: 56px;
+  bottom: 2.5rem;
+  right: 2.5rem;
+  width: 54px; height: 54px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #E8DBC8, #D9C6B0);
-  border: none;
+  background: var(--ink);
+  border: 1px solid rgba(199,168,123,0.35);
   cursor: pointer;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 8px 30px rgba(46,36,31,0.25);
   z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.3s ease;
-  animation: ${glow} 2s infinite;
- 
+  animation: ${pulse} 3s ease infinite;
+
+  svg { color: var(--gold-light); font-size: 1.1rem; }
+
   &:hover {
-    transform: scale(1.05);
-    box-shadow: 0 8px 30px rgba(199, 168, 123, 0.4);
-  }
- 
-  svg {
-    width: 26px;
-    height: 26px;
-    stroke: #2E241F;
-    stroke-width: 1.5;
+    background: var(--gold);
+    transform: translateY(-3px);
+    svg { color: var(--ink); }
   }
 `;
 
-// ======================
-// CLASSY RESULTS SECTION STYLES - WITH FULL DESCRIPTIONS
-// ======================
+// ─────────────────────────────────────────
+// RESULTS SECTION
+// ─────────────────────────────────────────
 const ResultsSection = styled.section`
-  padding: 4rem 2rem;
-  background: linear-gradient(135deg, #FFFFFF 0%, #FEFCF9 100%);
+  padding: 5rem 5rem;
+  background: var(--cream);
   position: relative;
- 
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 10%;
-    width: 80%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, #E8DBC8, #D9C6B0, #E8DBC8, transparent);
-  }
-`;
 
-const ResultsInner = styled.div`
-  max-width: 1200px;
-  margin: 0 auto;
+  @media (max-width: 768px) { padding: 3rem 1.5rem; }
 `;
 
 const ResultsHeader = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 2.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(199,168,123,0.2);
+  flex-wrap: wrap;
+  gap: 1rem;
+`;
+
+const ClearBtn = styled.button`
+  padding: 0.45rem 1.1rem;
+  background: transparent;
+  border: 1px solid rgba(192,57,43,0.3);
+  border-radius: 2px;
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+  color: var(--risk-high);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+
+  &:hover { background: rgba(192,57,43,0.05); }
+`;
+
+const EmptyState = styled.div`
+  text-align: center;
+  padding: 5rem 2rem;
+  border: 1px dashed rgba(199,168,123,0.25);
+  background: var(--white);
+  color: var(--ink-4);
+
+  svg { font-size: 2.5rem; margin-bottom: 1.2rem; color: var(--gold-light); }
+  
+  p { font-size: 0.85rem; line-height: 1.7; }
+`;
+
+// Summary card
+const SummaryCard = styled.div`
+  background: var(--ink);
+  padding: 2.5rem 3rem;
+  margin-bottom: 2.5rem;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(199,168,123,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+`;
+
+const SummaryLabel = styled.div`
+  font-size: 0.58rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 1.5rem;
+  font-weight: 600;
+`;
+
+const SummaryStats = styled.div`
+  display: flex;
+  gap: 3rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.8rem;
+
+  @media (max-width: 568px) { gap: 1.5rem; }
+`;
+
+const StatBlock = styled.div``;
+
+const StatVal = styled.div`
+  font-family: 'Playfair Display', serif;
+  font-size: 2.8rem;
+  font-weight: 500;
+  color: ${(p) => p.$accent || "var(--white)"};
+  line-height: 1.1;
+`;
+
+const StatLbl = styled.div`
+  font-size: 0.62rem;
+  color: rgba(255,255,255,0.45);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-top: 4px;
+`;
+
+const SummaryNote = styled.p`
+  font-size: 0.78rem;
+  color: rgba(255,255,255,0.55);
+  line-height: 1.7;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  font-weight: 300;
+`;
+
+// Clip cards
+const ClipCard = styled.div`
+  background: var(--white);
+  border: 1px solid rgba(199,168,123,0.15);
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border-left: 3px solid ${(p) =>
+    p.$risk === "high" ? "var(--risk-high)" :
+    p.$risk === "medium" ? "var(--risk-med)" : "var(--gold)"};
+
+  &:hover {
+    transform: translateX(4px);
+    box-shadow: 0 8px 30px -10px rgba(46,36,31,0.1);
+    border-color: rgba(199,168,123,0.35);
+    border-left-color: ${(p) =>
+      p.$risk === "high" ? "var(--risk-high)" :
+      p.$risk === "medium" ? "var(--risk-med)" : "var(--gold)"};
+  }
+`;
+
+const ClipRow = styled.div`
+  display: flex;
+  gap: 1.2rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+`;
+
+const Thumb = styled.div`
+  flex: 0 0 110px;
+  height: 80px;
+  background: var(--cream-3);
+  overflow: hidden;
+  border-radius: 2px;
+  position: relative;
+
+  img { width: 100%; height: 100%; object-fit: cover; display: block; }
+`;
+
+const ClipMeta = styled.div`flex: 1;`;
+
+const ClipTitle = styled.div`
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 6px;
+`;
+
+const RiskChip = styled.span`
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  border-radius: 2px;
+  background: ${(p) =>
+    p.$risk === "high"   ? "rgba(192,57,43,0.1)"  :
+    p.$risk === "medium" ? "rgba(214,137,16,0.1)" : "rgba(30,132,73,0.1)"};
+  color: ${(p) =>
+    p.$risk === "high"   ? "var(--risk-high)"  :
+    p.$risk === "medium" ? "var(--risk-med)" : "var(--risk-low)"};
+`;
+
+const MetaRow = styled.div`
+  display: flex;
+  gap: 1rem;
+  margin-top: 6px;
+  flex-wrap: wrap;
+  font-size: 0.66rem;
+  color: var(--ink-3);
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+`;
+
+const TagRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0.75rem 0 0.5rem;
+`;
+
+const Tag = styled.span`
+  background: var(--cream-3);
+  color: var(--ink-2);
+  font-size: 0.65rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 2px;
+  letter-spacing: 0.3px;
+`;
+
+const ClipCaption = styled.div`
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  line-height: 1.5;
+  font-weight: 500;
+  margin-top: 0.5rem;
+`;
+
+const ClipDescription = styled.div`
+  font-size: 0.76rem;
+  color: var(--ink-2);
+  line-height: 1.65;
+  margin-top: 0.75rem;
+  padding: 0.9rem 1rem;
+  background: ${(p) =>
+    p.$score > 0.7 ? "rgba(192,57,43,0.04)" :
+    p.$score > 0.5 ? "rgba(214,137,16,0.04)" : "rgba(199,168,123,0.06)"};
+  border-top: 2px solid ${(p) =>
+    p.$score > 0.7 ? "var(--risk-high)" :
+    p.$score > 0.5 ? "var(--risk-med)" : "var(--gold)"};
+  font-weight: 300;
+
+  strong {
+    display: block;
+    font-size: 0.58rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+`;
+
+const ClipDivider = styled.div`
+  height: 1px;
+  background: rgba(199,168,123,0.12);
+  margin-top: 0.75rem;
+`;
+
+const DetectedLabel = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(199,168,123,0.2);
+  margin-bottom: 1.5rem;
+
+  span.bar {
+    display: inline-block;
+    width: 3px; height: 18px;
+    background: var(--gold);
+  }
+
+  span.count {
+    font-size: 0.65rem;
+    font-weight: 400;
+    color: var(--ink-4);
+    background: var(--cream-3);
+    padding: 2px 10px;
+    border-radius: 2px;
+    letter-spacing: 0.5px;
+  }
+`;
+
+// ─────────────────────────────────────────
+// HISTORY SECTION
+// ─────────────────────────────────────────
+const HistoryToggle = styled.div`
+  display: flex;
+  justify-content: center;
+  padding: 2rem;
+  background: var(--white);
+`;
+
+const ToggleBtn = styled.button`
+  padding: 0.9rem 2.8rem;
+  background: transparent;
+  border: 1px solid rgba(46,36,31,0.18);
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  &:hover {
+    background: var(--ink);
+    color: var(--white);
+    border-color: var(--ink);
+  }
+`;
+
+const HistorySection = styled.div`
+  padding: 0 5rem 5rem;
+  background: var(--white);
+  max-width: 100%;
+
+  @media (max-width: 768px) { padding: 0 1.5rem 3rem; }
+`;
+
+const HistoryInner = styled.div`max-width: 1300px; margin: 0 auto;`;
+
+const HistoryToolbar = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 2rem;
   flex-wrap: wrap;
   gap: 1rem;
- 
-  h2 {
-    margin: 0;
-    font-size: 1.8rem;
-    font-weight: 500;
-    color: #2E241F;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+`;
+
+const SearchInput = styled.div`
+  position: relative;
+
+  input {
+    padding: 0.65rem 2.2rem 0.65rem 1rem;
+    border: 1px solid rgba(199,168,123,0.25);
+    background: var(--cream);
+    font-size: 0.8rem;
+    width: 230px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+    font-family: 'DM Sans', sans-serif;
+
+    &:focus { border-color: var(--gold); }
+    &::placeholder { color: var(--ink-4); }
+  }
+
+  button {
+    position: absolute;
+    right: 8px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none;
+    cursor: pointer; color: var(--ink-4);
+    font-size: 0.85rem;
+    display: flex; align-items: center;
+
+    &:hover { color: var(--gold); }
   }
 `;
 
-const ClearResultsButton = styled.button`
-  padding: 0.5rem 1.2rem;
-  background: transparent;
-  border: 1.5px solid #FECDD3;
-  border-radius: 2rem;
-  font-size: 0.8rem;
-  color: #D92D20;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
- 
-  &:hover {
-    background: #FEF2F2;
-  }
-`;
-
-const EmptyResults = styled.div`
-  text-align: center;
-  padding: 4rem;
-  background: linear-gradient(135deg, #FEFCF9 0%, #FFFFFF 100%);
-  border-radius: 1.5rem;
-  color: #A89B88;
- 
-  svg {
-    font-size: 3rem;
-    margin-bottom: 1rem;
-    color: #E8DBC8;
-  }
-`;
-
-const SummaryCard = styled.div`
-  background: linear-gradient(135deg, #FFFFFF 0%, #FEFCF9 100%);
-  border-radius: 1.5rem;
-  padding: 1.8rem 2rem;
+const StatsGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: rgba(199,168,123,0.15);
+  border: 1px solid rgba(199,168,123,0.15);
   margin-bottom: 2rem;
-  border: 1px solid rgba(199, 168, 123, 0.2);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
-  position: relative;
-  overflow: hidden;
+
+  @media (max-width: 768px) { grid-template-columns: 1fr 1fr; }
 `;
 
-const SummaryTitle = styled.div`
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  color: #C7A87B;
-  margin-bottom: 1rem;
-  font-weight: 600;
-`;
+const StatCell = styled.div`
+  background: var(--white);
+  padding: 1.5rem;
+  text-align: center;
 
-const SummaryStats = styled.div`
-  display: flex;
-  gap: 2rem;
-  flex-wrap: wrap;
-  margin-bottom: 1.5rem;
-  
-  @media (max-width: 768px) {
-    gap: 1rem;
+  .val {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 500;
+    color: ${(p) => p.$accent || "var(--gold)"};
+    line-height: 1.2;
+  }
+  .lbl {
+    font-size: 0.6rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--ink-4);
+    margin-top: 4px;
   }
 `;
 
-const StatItem = styled.div`
-  flex: 1;
-  min-width: 120px;
+const FilterPanel = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.5rem;
+  padding: 1.5rem 2rem;
+  background: var(--cream);
+  border: 1px solid rgba(199,168,123,0.15);
+  margin-bottom: 2rem;
 `;
 
-const StatValue = styled.div`
-  font-size: 2.2rem;
-  font-weight: 600;
-  color: #2E241F;
-  line-height: 1.2;
-`;
-
-const StatLabel = styled.div`
-  font-size: 0.7rem;
-  color: #9B8A74;
-  margin-top: 0.25rem;
-  letter-spacing: 0.3px;
-`;
-
-const SummaryDescription = styled.p`
-  font-size: 0.85rem;
-  color: #5E4B38;
-  line-height: 1.6;
-  margin: 0;
-  padding-top: 1rem;
-  border-top: 1px solid rgba(199, 168, 123, 0.15);
-`;
-
-// CLASSY CLIP CARD - WITH FULL DESCRIPTION (NO TRUNCATION)
-const ClipCardContainer = styled.div`
-  background: #FFFFFF;
-  border-radius: 1rem;
-  padding: 1.25rem;
-  margin-bottom: 1rem;
-  border: 1px solid rgba(199, 168, 123, 0.15);
-  transition: all 0.3s ease;
-  cursor: pointer;
- 
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
-    border-color: rgba(199, 168, 123, 0.3);
-  }
-`;
-
-const ClipHeader = styled.div`
+const FilterGroup = styled.div`
   display: flex;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  align-items: flex-start;
-`;
-
-const ThumbnailWrapper = styled.div`
-  flex: 0 0 120px;
-  background: linear-gradient(135deg, #F0EAE2, #FAF7F2);
-  border-radius: 0.75rem;
-  overflow: hidden;
-  height: 90px;
-  position: relative;
-  
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-`;
-
-const ClipInfo = styled.div`
-  flex: 1;
-`;
-
-const ClipTitle = styled.div`
-  font-weight: 600;
-  color: #2E241F;
-  font-size: 0.9rem;
-  margin-bottom: 0.5rem;
-`;
-
-const RiskBadge = styled.span`
-  display: inline-block;
-  padding: 0.25rem 0.75rem;
-  border-radius: 2rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  background: ${props => {
-    if (props.$risk === 'high') return '#FEF2F2';
-    if (props.$risk === 'medium') return '#FFF4E6';
-    return '#ECFDF5';
-  }};
-  color: ${props => {
-    if (props.$risk === 'high') return '#D92D20';
-    if (props.$risk === 'medium') return '#E67E22';
-    return '#067647';
-  }};
-`;
-
-const MetadataRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
-  font-size: 0.7rem;
-  color: #8B765C;
-`;
-
-const MetadataItem = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-`;
-
-const ObjectTags = styled.div`
-  display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 0.5rem;
-  margin: 0.75rem 0;
+
+  label {
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--ink-4);
+    font-weight: 600;
+  }
+
+  select {
+    padding: 0.65rem 0.9rem;
+    border: 1px solid rgba(199,168,123,0.2);
+    background: var(--white);
+    font-size: 0.8rem;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+
+    &:focus { border-color: var(--gold); }
+  }
+
+  .range-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--gold);
+  }
 `;
 
-const ObjectTag = styled.span`
-  background: #F0EAE2;
-  font-size: 0.7rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 2rem;
-  color: #5E4B38;
+const VideoGroup = styled.div`margin-bottom: 2.5rem;`;
+
+const VideoGroupLabel = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 8px;
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+  padding: 4px 12px;
+  background: rgba(199,168,123,0.07);
+  border: 1px solid rgba(199,168,123,0.2);
+  margin-bottom: 1rem;
 `;
 
-const CaptionText = styled.div`
-  font-size: 0.8rem;
-  color: #6F5B47;
-  margin-top: 0.5rem;
-  line-height: 1.4;
+const HistoryGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
 `;
 
-// FULL DESCRIPTION - NO TRUNCATION, ELEGANT STYLING
-const DescriptionText = styled.div`
-  font-size: 0.8rem;
-  color: #4A3B2E;
-  margin-top: 0.75rem;
-  line-height: 1.6;
-  padding: 0.75rem;
-  background: rgba(199, 168, 123, 0.04);
-  border-radius: 0.75rem;
-  border-left: 3px solid ${props => {
-    if (props.$score > 0.7) return '#D92D20';
-    if (props.$score > 0.5) return '#E67E22';
-    return '#C7A87B';
-  }};
+const EventCard = styled.div`
+  background: var(--white);
+  border: 1px solid rgba(199,168,123,0.15);
+  border-left: 3px solid ${(p) => p.$color};
+  cursor: pointer;
+  transition: all 0.25s ease;
+
+  &:hover { 
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px -8px rgba(46,36,31,0.1);
+  }
 `;
 
-const Divider = styled.div`
-  margin-top: 0.75rem;
-  border-top: 1px dashed rgba(199, 168, 123, 0.2);
+const EventCardHead = styled.div`
+  padding: 1rem;
 `;
 
-// ======================
-// CAROUSEL IMAGES
-// ======================
+const EventName = styled.div`
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+
+  svg { flex-shrink: 0; margin-top: 2px; }
+`;
+
+const EventMeta = styled.div`
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.66rem;
+  color: var(--ink-3);
+  margin-top: 6px;
+`;
+
+const StatusChip = styled.span`
+  font-size: 0.6rem;
+  padding: 2px 8px;
+  font-weight: 600;
+  border-radius: 2px;
+  background: ${(p) =>
+    p.$s === "true_positive"  ? "rgba(30,132,73,0.1)"  :
+    p.$s === "false_positive" ? "rgba(192,57,43,0.1)" : "rgba(214,137,16,0.08)"};
+  color: ${(p) =>
+    p.$s === "true_positive"  ? "var(--risk-low)"  :
+    p.$s === "false_positive" ? "var(--risk-high)" : "var(--risk-med)"};
+`;
+
+const ObjectLine = styled.div`
+  font-size: 0.62rem;
+  color: var(--gold);
+  padding: 4px 1rem 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-top: 1px solid rgba(199,168,123,0.1);
+`;
+
+const EventExpanded = styled(motion.div)`
+  overflow: hidden;
+  padding: 0 1rem 1rem;
+  font-size: 0.76rem;
+  color: var(--ink-2);
+  border-top: 1px solid rgba(199,168,123,0.12);
+  padding-top: 0.8rem;
+  line-height: 1.65;
+  font-weight: 300;
+`;
+
+const EventActions = styled.div`
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 0.8rem;
+`;
+
+const ActionBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid rgba(199,168,123,0.25);
+  background: ${(p) => p.$primary ? "var(--gold)" : "var(--white)"};
+  color: ${(p) => p.$primary ? "var(--ink)" : "var(--ink-2)"};
+  font-size: 0.68rem;
+  font-weight: ${(p) => p.$primary ? "600" : "400"};
+  cursor: pointer;
+  border-radius: 2px;
+  letter-spacing: 0.3px;
+  transition: all 0.2s ease;
+  font-family: 'DM Sans', sans-serif;
+
+  &:hover {
+    background: ${(p) => p.$primary ? "var(--gold-light)" : "var(--cream)"};
+    border-color: var(--gold);
+  }
+`;
+
+const ReviewSelect = styled.select`
+  padding: 5px 10px;
+  border: 1px solid rgba(199,168,123,0.25);
+  background: var(--cream);
+  font-size: 0.72rem;
+  color: var(--ink);
+  border-radius: 2px;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  outline: none;
+
+  &:focus { border-color: var(--gold); }
+`;
+
+const LoadingSpinner = styled.div`
+  width: 24px; height: 24px;
+  border: 1.5px solid rgba(199,168,123,0.2);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: ${spin} 0.8s linear infinite;
+  margin: 0 auto 12px;
+`;
+
+// ─────────────────────────────────────────
+// CAROUSEL DATA
+// ─────────────────────────────────────────
 const carouselImages = [
   { url: p1, text: "AI-Powered Surveillance" },
   { url: p2, text: "Real-time Anomaly Detection" },
   { url: p3, text: "Intelligent Motion Analysis" },
 ];
 
-// ======================
-// FEATURES DATA
-// ======================
 const features = [
-  { icon: "◈", title: "Real-time Detection", description: "Instant anomaly detection with high precision and minimal latency" },
-  { icon: "◉", title: "AI-Powered Analysis", description: "Advanced machine learning models for accurate motion analysis" },
-  { icon: "◆", title: "Detailed Reports", description: "Comprehensive analytics and exportable insights" },
-  { icon: "⬖", title: "Secure Platform", description: "Enterprise-grade security for your surveillance data" },
-  { icon: "◔", title: "Fast Processing", description: "Optimized algorithms for rapid video analysis" },
-  { icon: "◬", title: "Multi-Platform", description: "Access your analysis from any device, anywhere" },
+  { icon: <FiZap />, title: "Real-time Detection", description: "Instant anomaly flagging with sub-100ms latency and 99.9% precision." },
+  { icon: <FiEye />, title: "AI-Powered Analysis", description: "Neural models trained on millions of scenarios for accurate motion analysis." },
+  { icon: <FiTrendingUp />, title: "Detailed Reports", description: "Comprehensive analytics, classification summaries, and exportable insights." },
+  { icon: <FiShield />, title: "Secure Platform", description: "Enterprise-grade encryption and data privacy for your surveillance assets." },
+  { icon: <FiZap />, title: "Fast Processing", description: "Optimized pipeline for rapid multi-segment video analysis." },
+  { icon: <FiVideo />, title: "Multi-Platform", description: "Access your intelligence dashboard from any device, anywhere, anytime." },
 ];
 
-// ======================
-// HELPER FUNCTIONS
-// ======================
+// ─────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────
 const normalizePublicAssetUrl = (pathOrUrl) => {
   if (!pathOrUrl || typeof pathOrUrl !== "string") return null;
   const value = pathOrUrl.trim();
   if (!value) return null;
-  
-  if (value.startsWith("data:image/")) {
-    return value;
-  }
-  
-  if (value.startsWith("http://") || value.startsWith("https://")) {
-    return value;
-  }
-  
+  if (value.startsWith("data:image/")) return value;
+  if (value.startsWith("http://") || value.startsWith("https://")) return value;
   let rel = value.replace(/\\/g, "/").replace(/^\.?\//, "");
   rel = rel.replace(/^backend_python\//, "");
   const outputIdx = rel.indexOf("output_clips/");
@@ -1149,6 +1530,9 @@ const resolveClipThumbnailSrc = (clip) => {
   return null;
 };
 
+// ─────────────────────────────────────────
+// MAIN COMPONENT
+// ─────────────────────────────────────────
 const VideoProcessingPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -1162,31 +1546,25 @@ const VideoProcessingPage = () => {
   const [isDragActive, setIsDragActive] = useState(false);
   const [pendingVideo, setPendingVideo] = useState(null);
   const [currentVideoId, setCurrentVideoId] = useState(null);
- 
+
   const [analysisResults, setAnalysisResults] = useState(() => {
     const urlParams = new URLSearchParams(window.location.search);
-    const videoParam = urlParams.get('video');
-    const timestampParam = urlParams.get('t');
-   
+    const videoParam = urlParams.get("video");
+    const timestampParam = urlParams.get("t");
     if (videoParam || timestampParam) {
-      console.log('New video upload detected, clearing cached results');
       localStorage.removeItem(ANALYSIS_RESULTS_KEY);
       return null;
     }
-   
     const stored = localStorage.getItem(ANALYSIS_RESULTS_KEY);
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
-        const storedVideoId = localStorage.getItem(VIDEO_UPLOAD_KEY);
-        const currentVideoIdSession = sessionStorage.getItem('current_video_id');
-       
+        const currentVideoIdSession = sessionStorage.getItem("current_video_id");
         if (parsed.videoId === currentVideoIdSession && parsed.timestamp) {
           const cacheAge = Date.now() - new Date(parsed.timestamp).getTime();
           if (cacheAge < 300000) {
-            console.log('Loading cached results from', parsed.timestamp);
             if (parsed.clips) {
-              parsed.clips = parsed.clips.map(clip => ({
+              parsed.clips = parsed.clips.map((clip) => ({
                 ...clip,
                 imageUrlResolved: resolveClipThumbnailSrc(clip) || clip.imageUrlResolved,
               }));
@@ -1194,10 +1572,8 @@ const VideoProcessingPage = () => {
             return parsed;
           }
         }
-        console.log('Cached results expired or from different video, ignoring');
         localStorage.removeItem(ANALYSIS_RESULTS_KEY);
       } catch (e) {
-        console.error('Failed to parse cached results:', e);
         localStorage.removeItem(ANALYSIS_RESULTS_KEY);
       }
     }
@@ -1208,9 +1584,9 @@ const VideoProcessingPage = () => {
   const [historyEvents, setHistoryEvents] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState(null);
-  const [historySearchTerm, setHistorySearchTerm] = useState('');
-  const [historyStatusFilter, setHistoryStatusFilter] = useState('all');
-  const [historyObjectFilter, setHistoryObjectFilter] = useState('all');
+  const [historySearchTerm, setHistorySearchTerm] = useState("");
+  const [historyStatusFilter, setHistoryStatusFilter] = useState("all");
+  const [historyObjectFilter, setHistoryObjectFilter] = useState("all");
   const [historyScoreThreshold, setHistoryScoreThreshold] = useState(0);
   const [expandedEventId, setExpandedEventId] = useState(null);
   const [copiedEventId, setCopiedEventId] = useState(null);
@@ -1218,9 +1594,11 @@ const VideoProcessingPage = () => {
   const [userRole, setUserRole] = useState(null);
   const [reviewStatusMap, setReviewStatusMap] = useState(() => {
     try {
-      const raw = localStorage.getItem('anomalens_clip_review_v1');
+      const raw = localStorage.getItem("anomalens_clip_review_v1");
       return raw ? JSON.parse(raw) : {};
-    } catch { return {}; }
+    } catch {
+      return {};
+    }
   });
 
   const [showChatPopup, setShowChatPopup] = useState(false);
@@ -1231,106 +1609,96 @@ const VideoProcessingPage = () => {
   const chatWindowRef = useRef(null);
   const axiosInstance = useAuthAxios();
 
-  const videoContextForChat = useMemo(() => ({
-    id: selectedVideo?.name || Date.now().toString(),
-    filename: selectedVideo?.name || (videoUrl ? "uploaded_video.mp4" : null),
-    videoUrl: videoUrl,
-    analysisResults: analysisResults,
-    duration: null,
-  }), [selectedVideo, videoUrl, analysisResults]);
+  const videoContextForChat = useMemo(
+    () => ({
+      id: selectedVideo?.name || Date.now().toString(),
+      filename: selectedVideo?.name || (videoUrl ? "uploaded_video.mp4" : null),
+      videoUrl: videoUrl,
+      analysisResults: analysisResults,
+      duration: null,
+    }),
+    [selectedVideo, videoUrl, analysisResults]
+  );
 
   const saveResults = useCallback((results) => {
     if (results && (results.clips?.length > 0 || results.logs?.length > 0)) {
-      const videoId = sessionStorage.getItem('current_video_id') || Date.now().toString();
-      const resultsWithMeta = {
-        ...results,
-        videoId: videoId,
-        timestamp: new Date().toISOString()
-      };
+      const videoId = sessionStorage.getItem("current_video_id") || Date.now().toString();
+      const resultsWithMeta = { ...results, videoId, timestamp: new Date().toISOString() };
       localStorage.setItem(ANALYSIS_RESULTS_KEY, JSON.stringify(resultsWithMeta));
       localStorage.setItem(VIDEO_UPLOAD_KEY, videoId);
       setAnalysisResults(resultsWithMeta);
     }
   }, []);
 
-  const handleResultsUpdate = useCallback((results) => {
-    console.log('Received results update in VideoProcessing:', results);
-    
-    if (results && results.clips) {
-      const processedClips = results.clips.map(clip => {
-        let imageUrlResolved = null;
-        
-        const rawPrev = clip.preview_base64 || clip.previewBase64;
-        if (rawPrev) {
-          imageUrlResolved = String(rawPrev).startsWith("data:image/")
-            ? rawPrev
-            : `data:image/jpeg;base64,${rawPrev}`;
-        }
-        else if (clip.image_url && String(clip.image_url).startsWith("data:image/")) {
-          imageUrlResolved = clip.image_url;
-        }
-        else if (clip.image_url) {
-          imageUrlResolved = normalizePublicAssetUrl(clip.image_url);
-        } 
-        else if (clip.imageUrl) {
-          imageUrlResolved = normalizePublicAssetUrl(clip.imageUrl);
-        } 
-        else if (clip.frame_paths && clip.frame_paths.length > 0) {
-          imageUrlResolved = normalizePublicAssetUrl(clip.frame_paths[0]);
-        }
-        else if (clip.frameUrls && clip.frameUrls.length > 0) {
-          imageUrlResolved = normalizePublicAssetUrl(clip.frameUrls[0]);
-        }
-        
-        const boundingBoxes = clip.bounding_boxes || clip.boundingBoxes || [];
-        const trackIds = boundingBoxes
-          .map(b => b.trackId || b.track_id)
-          .filter(id => id !== -1 && id !== undefined && id !== null);
-        const uniqueTrackIds = [...new Set(trackIds)];
-        
-        const objectDetectionSummary = clip.object_detection_summary || clip.objectDetectionSummary || {};
-        
-        const merged = {
-          ...clip,
-          id: clip.clip_id || clip.id,
-          preview_base64: clip.preview_base64 || clip.previewBase64,
-          imageUrlResolved,
-          trackIds: uniqueTrackIds,
-          objectDetectionSummary: objectDetectionSummary,
-          timestamp: clip.timestamp || clip.clipTimestampSec || 0,
-          start_frame: clip.start_frame || clip.startFrame,
-          end_frame: clip.end_frame || clip.endFrame,
-          score_source: clip.score_source || clip.scoreSource,
-          classification: clip.classification || clip.eventName || clip.segmentPredictedClass || "Unclassified",
-        };
-        return {
-          ...merged,
-          imageUrlResolved: resolveClipThumbnailSrc(merged) || merged.imageUrlResolved,
-        };
-      });
-      
-      saveResults({
-        ...results,
-        clips: processedClips,
-        classificationSummary: results.classificationSummary ?? null,
-        pipelineComplete: results.pipelineComplete ?? null,
-        timestamp: new Date().toISOString()
-      });
-    } else if (results === null) {
-      setAnalysisResults(null);
-      localStorage.removeItem(ANALYSIS_RESULTS_KEY);
-    }
-  }, [saveResults]);
+  const handleResultsUpdate = useCallback(
+    (results) => {
+      if (results && results.clips) {
+        const processedClips = results.clips.map((clip) => {
+          let imageUrlResolved = null;
+          const rawPrev = clip.preview_base64 || clip.previewBase64;
+          if (rawPrev) {
+            imageUrlResolved = String(rawPrev).startsWith("data:image/")
+              ? rawPrev
+              : `data:image/jpeg;base64,${rawPrev}`;
+          } else if (clip.image_url && String(clip.image_url).startsWith("data:image/")) {
+            imageUrlResolved = clip.image_url;
+          } else if (clip.image_url) {
+            imageUrlResolved = normalizePublicAssetUrl(clip.image_url);
+          } else if (clip.imageUrl) {
+            imageUrlResolved = normalizePublicAssetUrl(clip.imageUrl);
+          } else if (clip.frame_paths && clip.frame_paths.length > 0) {
+            imageUrlResolved = normalizePublicAssetUrl(clip.frame_paths[0]);
+          } else if (clip.frameUrls && clip.frameUrls.length > 0) {
+            imageUrlResolved = normalizePublicAssetUrl(clip.frameUrls[0]);
+          }
+          const boundingBoxes = clip.bounding_boxes || clip.boundingBoxes || [];
+          const trackIds = boundingBoxes
+            .map((b) => b.trackId || b.track_id)
+            .filter((id) => id !== -1 && id !== undefined && id !== null);
+          const uniqueTrackIds = [...new Set(trackIds)];
+          const objectDetectionSummary = clip.object_detection_summary || clip.objectDetectionSummary || {};
+          const merged = {
+            ...clip,
+            id: clip.clip_id || clip.id,
+            preview_base64: clip.preview_base64 || clip.previewBase64,
+            imageUrlResolved,
+            trackIds: uniqueTrackIds,
+            objectDetectionSummary,
+            timestamp: clip.timestamp || clip.clipTimestampSec || 0,
+            start_frame: clip.start_frame || clip.startFrame,
+            end_frame: clip.end_frame || clip.endFrame,
+            score_source: clip.score_source || clip.scoreSource,
+            classification: clip.classification || clip.eventName || clip.segmentPredictedClass || "Unclassified",
+          };
+          return {
+            ...merged,
+            imageUrlResolved: resolveClipThumbnailSrc(merged) || merged.imageUrlResolved,
+          };
+        });
+        saveResults({
+          ...results,
+          clips: processedClips,
+          classificationSummary: results.classificationSummary ?? null,
+          pipelineComplete: results.pipelineComplete ?? null,
+          timestamp: new Date().toISOString(),
+        });
+      } else if (results === null) {
+        setAnalysisResults(null);
+        localStorage.removeItem(ANALYSIS_RESULTS_KEY);
+      }
+    },
+    [saveResults]
+  );
 
   useEffect(() => {
     if (analysisResults && (analysisResults.clips?.length > 0 || analysisResults.logs?.length > 0)) {
       const resultsToStore = {
         ...analysisResults,
-        clips: analysisResults.clips.map(clip => ({
+        clips: analysisResults.clips.map((clip) => ({
           ...clip,
           imageUrlResolved: clip.imageUrlResolved,
-          preview_base64: clip.preview_base64
-        }))
+          preview_base64: clip.preview_base64,
+        })),
       };
       localStorage.setItem(ANALYSIS_RESULTS_KEY, JSON.stringify(resultsToStore));
     }
@@ -1338,32 +1706,32 @@ const VideoProcessingPage = () => {
 
   useEffect(() => {
     const handleNewAnalysis = () => {
-      console.log('New analysis started, generating new video ID');
       const newVideoId = Date.now().toString();
-      sessionStorage.setItem('current_video_id', newVideoId);
+      sessionStorage.setItem("current_video_id", newVideoId);
       localStorage.removeItem(ANALYSIS_RESULTS_KEY);
       setAnalysisResults(null);
       setCurrentVideoId(newVideoId);
     };
-   
-    window.addEventListener('new-analysis-start', handleNewAnalysis);
-    return () => window.removeEventListener('new-analysis-start', handleNewAnalysis);
+    window.addEventListener("new-analysis-start", handleNewAnalysis);
+    return () => window.removeEventListener("new-analysis-start", handleNewAnalysis);
   }, []);
 
   const fetchHistoryData = async () => {
     setHistoryLoading(true);
     setHistoryError(null);
     try {
-      const res = await axiosInstance.get('/api/historique');
+      const res = await axiosInstance.get("/api/historique");
       const sorted = res.data.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
       setHistoryEvents(sorted);
       try {
         const token = localStorage.getItem("authToken");
         const decoded = jwtDecode(token);
         setUserRole(decoded.role);
-      } catch { setUserRole(null); }
+      } catch {
+        setUserRole(null);
+      }
     } catch (err) {
-      setHistoryError('Failed to load detection history.');
+      setHistoryError("Failed to load detection history.");
     } finally {
       setHistoryLoading(false);
     }
@@ -1371,18 +1739,20 @@ const VideoProcessingPage = () => {
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentSlide(prev => (prev + 1) % carouselImages.length);
+      setCurrentSlide((prev) => (prev + 1) % carouselImages.length);
     }, 5000);
     return () => clearInterval(interval);
   }, []);
 
-  useEffect(() => { fetchHistoryData(); }, []);
+  useEffect(() => {
+    fetchHistoryData();
+  }, []);
 
   useEffect(() => {
     if (pendingVideo && chatWindowRef.current && chatWindowRef.current.handleSend) {
@@ -1395,36 +1765,29 @@ const VideoProcessingPage = () => {
     setAnalysisResults(null);
     localStorage.removeItem(ANALYSIS_RESULTS_KEY);
     localStorage.removeItem(VIDEO_UPLOAD_KEY);
-    sessionStorage.removeItem('current_video_id');
+    sessionStorage.removeItem("current_video_id");
   };
 
-  const formatTime = (seconds) => {
-    if (!seconds && seconds !== 0) return '00:00';
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const scrollToSection = (sectionId) => {
-    const section = document.getElementById(sectionId);
-    if (section) section.scrollIntoView({ behavior: 'smooth' });
+  const scrollToSection = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
   const handleFileSelect = (e) => {
     const file = e.target.files[0];
-    if (file && file.type.startsWith('video/')) processVideoFile(file);
+    if (file && file.type.startsWith("video/")) processVideoFile(file);
   };
 
   const processVideoFile = (file) => {
     const newVideoId = Date.now().toString();
-    sessionStorage.setItem('current_video_id', newVideoId);
+    sessionStorage.setItem("current_video_id", newVideoId);
     setCurrentVideoId(newVideoId);
     setSelectedVideo(file);
     setIsUploading(true);
     setUploadProgress(0);
     const url = URL.createObjectURL(file);
     setVideoUrl(url);
-   
+
     let progress = 0;
     const interval = setInterval(() => {
       progress += 10;
@@ -1433,19 +1796,13 @@ const VideoProcessingPage = () => {
         clearInterval(interval);
         setIsUploading(false);
         setShowAnalysisModal(true);
-       
         const sendVideo = () => {
           if (chatWindowRef.current && chatWindowRef.current.handleSend) {
-            chatWindowRef.current.handleSend({
-              video_url: url,
-              filename: file.name,
-              videoId: newVideoId
-            }, "video");
+            chatWindowRef.current.handleSend({ video_url: url, filename: file.name, videoId: newVideoId }, "video");
             return true;
           }
           return false;
         };
-       
         if (!sendVideo()) {
           setPendingVideo({ video_url: url, filename: file.name, videoId: newVideoId });
         }
@@ -1459,71 +1816,72 @@ const VideoProcessingPage = () => {
     e.preventDefault();
     setIsDragActive(false);
     const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith('video/')) processVideoFile(file);
+    if (file && file.type.startsWith("video/")) processVideoFile(file);
   };
+
   const openFileDialog = () => fileInputRef.current?.click();
- 
   const openChatPopup = () => setShowChatPopup(true);
   const closeChatPopup = () => setShowChatPopup(false);
- 
   const openAnalysisModal = () => setShowAnalysisModal(true);
   const closeAnalysisModal = () => setShowAnalysisModal(false);
 
   const formatFileSize = (bytes) => {
-    if (bytes === 0) return '0 Bytes';
+    if (bytes === 0) return "0 Bytes";
     const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const sizes = ["Bytes", "KB", "MB", "GB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
 
   const getSeverityColor = (score) => {
-    if (score > 0.7) return '#D92D20';
-    if (score > 0.5) return '#E67E22';
-    return '#067647';
+    if (score > 0.7) return "var(--risk-high)";
+    if (score > 0.5) return "var(--risk-med)";
+    return "var(--gold)";
   };
 
   const getReviewStatus = (event) => {
-    const key = String(event?.videoClipId || event?.clipId || event?._id || 'event');
-    return reviewStatusMap[key] || 'en_revue';
+    const key = String(event?.videoClipId || event?.clipId || event?._id || "event");
+    return reviewStatusMap[key] || "en_revue";
   };
 
   const setEventReviewStatus = (event, status, e) => {
     if (e) e.stopPropagation();
-    const key = String(event?.videoClipId || event?.clipId || event?._id || 'event');
+    const key = String(event?.videoClipId || event?.clipId || event?._id || "event");
     const newMap = { ...reviewStatusMap, [key]: status };
     setReviewStatusMap(newMap);
-    localStorage.setItem('anomalens_clip_review_v1', JSON.stringify(newMap));
+    localStorage.setItem("anomalens_clip_review_v1", JSON.stringify(newMap));
   };
 
   const getStatusLabel = (status) => {
-    switch(status) {
-      case 'true_positive': return 'True Positive';
-      case 'false_positive': return 'False Positive';
-      default: return 'Under Review';
+    switch (status) {
+      case "true_positive": return "True Positive";
+      case "false_positive": return "False Positive";
+      default: return "Under Review";
     }
   };
 
   const formatClipTime = (sec) => {
-    if (typeof sec !== 'number' || Number.isNaN(sec)) return 'n/a';
+    if (typeof sec !== "number" || Number.isNaN(sec)) return "n/a";
     const mins = Math.floor(sec / 60);
     const secs = sec - mins * 60;
-    return `${String(mins).padStart(2, '0')}:${secs.toFixed(2).padStart(5, '0')}`;
+    return `${String(mins).padStart(2, "0")}:${secs.toFixed(2).padStart(5, "0")}`;
   };
 
   const buildPromptForEvent = (event) => {
     const frameCaptions = Array.isArray(event.frameCaptions) ? event.frameCaptions.slice(0, 4) : [];
     return [
-      `videoName: ${event.videoName || 'n/a'}`,
-      `eventName: ${event.eventName || 'n/a'}`,
-      `classification: ${event.classification || 'n/a'}`,
+      `videoName: ${event.videoName || "n/a"}`,
+      `eventName: ${event.eventName || "n/a"}`,
+      `classification: ${event.classification || "n/a"}`,
       `score: ${Number(event.score || 0).toFixed(4)}`,
-      `caption: ${event.caption || 'n/a'}`,
-      `description: ${event.description || 'n/a'}`,
-      'frameCaptions:',
-      ...(frameCaptions.length ? frameCaptions.map(fc => `- t=${Number(fc?.timestampSec || 0).toFixed(2)}s | ${fc?.caption || 'n/a'}`) : ['- n/a']),
-      'Task: Analyse ce clip et dis si la scène est normale ou suspecte, avec justification courte.',
-    ].join('\n');
+      `caption: ${event.caption || "n/a"}`,
+      `description: ${event.description || "n/a"}`,
+      "frameCaptions:",
+      ...(frameCaptions.length
+        ? frameCaptions.map((fc) => `- t=${Number(fc?.timestampSec || 0).toFixed(2)}s | ${fc?.caption || "n/a"}`)
+        : ["- n/a"]),
+      "Task: Analyse ce clip et dis si la scène est normale ou suspecte, avec justification courte.",
+    ].join("\n");
   };
 
   const handleCopyPrompt = async (event, e) => {
@@ -1536,15 +1894,18 @@ const VideoProcessingPage = () => {
   };
 
   const handleClearHistory = async () => {
-    const ok = window.confirm('Delete all history events? This cannot be undone.');
+    const ok = window.confirm("Delete all history events? This cannot be undone.");
     if (!ok) return;
     try {
       setIsClearing(true);
-      await axiosInstance.delete('/api/historique');
+      await axiosInstance.delete("/api/historique");
       setExpandedEventId(null);
       await fetchHistoryData();
-    } catch { setHistoryError('Failed to clear history.'); }
-    finally { setIsClearing(false); }
+    } catch {
+      setHistoryError("Failed to clear history.");
+    } finally {
+      setIsClearing(false);
+    }
   };
 
   const handleEventClick = (event) => {
@@ -1552,125 +1913,101 @@ const VideoProcessingPage = () => {
     openChatPopup();
   };
 
-  // ======================
-  // RENDER CLIP CARD - WITH FULL DESCRIPTION (NO TRUNCATION)
-  // ======================
+  // ─── CLIP CARD ───────────────────────────
   const renderClipCard = (clip, idx) => {
     let clipId = clip.id || clip.clip_id || `segment_0_clip_${idx}`;
-    if (clipId && clipId.includes('_segment_')) {
+    if (clipId && clipId.includes("_segment_")) {
       const match = clipId.match(/segment_(\d+)_clip_(\d+)/);
-      if (match) {
-        clipId = `segment_${match[1]}_clip_${match[2]}`;
-      }
+      if (match) clipId = `segment_${match[1]}_clip_${match[2]}`;
     }
-    
+
     const imageSrc = resolveClipThumbnailSrc(clip);
     const trackIds = clip.trackIds || [];
     const objectClasses = clip.objectDetectionSummary?.classes || {};
-    const score = typeof clip.score === 'number' ? clip.score : (clip.score || 0);
-    
-    const getRiskLevel = (score) => {
-      if (score > 0.7) return 'high';
-      if (score > 0.5) return 'medium';
-      return 'low';
-    };
-    
-    const riskLevel = getRiskLevel(score);
+    const score = typeof clip.score === "number" ? clip.score : clip.score || 0;
+
+    const riskLevel = score > 0.7 ? "high" : score > 0.5 ? "medium" : "low";
     const objectList = Object.entries(objectClasses);
-    
+
     return (
-      <ClipCardContainer
+      <ClipCard
         key={clip.id || clip.clip_id || idx}
+        $risk={riskLevel}
         onClick={() => {
           if (chatWindowRef.current && chatWindowRef.current.handleClipClick) {
             chatWindowRef.current.handleClipClick(clip);
           }
         }}
       >
-        <ClipHeader>
-          <ThumbnailWrapper>
+        <ClipRow>
+          <Thumb>
             {imageSrc ? (
               <img
                 src={imageSrc}
-                alt={clip.classification || clip.eventName || 'Clip'}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                alt={clip.classification || "Clip"}
                 onError={(e) => {
-                  console.error('Failed to load image:', imageSrc);
-                  e.target.style.display = 'none';
-                  e.target.parentElement.innerHTML = '<div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #A89B88;"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M4 4L20 20M20 4L4 20" stroke="currentColor" strokeWidth="2"/></svg></div>';
+                  e.target.style.display = "none";
+                  e.target.parentElement.innerHTML =
+                    '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#B8A992;font-size:1.2rem;">⊘</div>';
                 }}
               />
             ) : (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#A89B88' }}>
-                <FiImage size={28} />
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "var(--ink-4)" }}>
+                <FiImage size={22} />
               </div>
             )}
-          </ThumbnailWrapper>
-          
-          <ClipInfo>
-            <ClipTitle>Clip {clipId}</ClipTitle>
-            <MetadataRow>
-              <MetadataItem><FiClock size={10} /> Time: {clip.timestamp?.toFixed(2) || clip.clipTimestampSec?.toFixed(2) || '0.00'}s</MetadataItem>
-              <MetadataItem>Frames: {clip.start_frame || clip.startFrame || 0}-{clip.end_frame || clip.endFrame || 0}</MetadataItem>
-            </MetadataRow>
-          </ClipInfo>
-        </ClipHeader>
+          </Thumb>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-          <RiskBadge $risk={riskLevel}>
-            {Math.round(score * 100)}% Confidence • {riskLevel === 'high' ? 'High Risk' : riskLevel === 'medium' ? 'Medium Risk' : 'Low Risk'}
-          </RiskBadge>
-          <MetadataItem style={{ fontSize: '0.65rem', color: '#A89B88' }}>
-            Source: {clip.score_source || clip.scoreSource || 'AI Model'}
-          </MetadataItem>
-        </div>
+          <ClipMeta>
+            <ClipTitle>Clip {clipId}</ClipTitle>
+            <RiskChip $risk={riskLevel}>
+              {Math.round(score * 100)}% — {riskLevel === "high" ? "High Risk" : riskLevel === "medium" ? "Medium Risk" : "Low Risk"}
+            </RiskChip>
+            <MetaRow>
+              <span><FiClock size={10} /> {clip.timestamp?.toFixed(2) || clip.clipTimestampSec?.toFixed(2) || "0.00"}s</span>
+              <span>Frames {clip.start_frame || clip.startFrame || 0}–{clip.end_frame || clip.endFrame || 0}</span>
+              <span style={{ color: "var(--ink-4)", fontSize: "0.62rem" }}>{clip.score_source || clip.scoreSource || "AI Model"}</span>
+            </MetaRow>
+          </ClipMeta>
+        </ClipRow>
 
         {trackIds.length > 0 && (
-          <MetadataRow style={{ marginBottom: '0.5rem' }}>
-            <MetadataItem>Tracked objects: {trackIds.slice(0, 3).map(id => `#${id}`).join(', ')}{trackIds.length > 3 && ` +${trackIds.length - 3}`}</MetadataItem>
-          </MetadataRow>
+          <MetaRow style={{ marginBottom: "0.5rem" }}>
+            <span>Tracked: {trackIds.slice(0, 3).map((id) => `#${id}`).join(", ")}{trackIds.length > 3 && ` +${trackIds.length - 3}`}</span>
+          </MetaRow>
         )}
 
         {objectList.length > 0 && (
-          <ObjectTags>
-            {objectList.slice(0, 6).map(([className, count]) => (
-              <ObjectTag key={className}>
-                {className}: {count}
-              </ObjectTag>
+          <TagRow>
+            {objectList.slice(0, 6).map(([cls, cnt]) => (
+              <Tag key={cls}>{cls}: {cnt}</Tag>
             ))}
-            {objectList.length > 6 && (
-              <ObjectTag>+{objectList.length - 6} more</ObjectTag>
-            )}
-          </ObjectTags>
+            {objectList.length > 6 && <Tag>+{objectList.length - 6}</Tag>}
+          </TagRow>
         )}
 
-        {/* CLASSIFICATION - Prominent */}
-        <CaptionText style={{ marginTop: '0.75rem' }}>
-          <strong style={{ color: score > 0.6 ? '#C7A87B' : '#2E241F', fontSize: '0.85rem' }}>
-            {clip.classification || clip.eventName || clip.segmentPredictedClass || 'Unclassified'}
+        <ClipCaption>
+          <strong style={{ color: score > 0.6 ? "var(--gold)" : "var(--ink)", fontWeight: 600 }}>
+            {clip.classification || clip.eventName || clip.segmentPredictedClass || "Unclassified"}
           </strong>
           {clip.caption && (
-            <span style={{ display: 'block', marginTop: '4px', fontSize: '0.8rem' }}>
-              {clip.caption}
-            </span>
+            <span style={{ display: "block", marginTop: 3, fontWeight: 300 }}>{clip.caption}</span>
           )}
-        </CaptionText>
+        </ClipCaption>
 
-        {/* FULL DESCRIPTION - NO TRUNCATION, ELEGANT STYLING */}
         {clip.description && (
-          <DescriptionText $score={score}>
-            <strong style={{ display: 'block', marginBottom: '6px', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#C7A87B' }}>
-              📋 Detailed Analysis
-            </strong>
+          <ClipDescription $score={score}>
+            <strong>Detailed Analysis</strong>
             {clip.description}
-          </DescriptionText>
+          </ClipDescription>
         )}
 
-        <Divider />
-      </ClipCardContainer>
+        <ClipDivider />
+      </ClipCard>
     );
   };
 
+  // ─── DERIVED STATE ────────────────────────
   const clips = analysisResults?.clips || [];
   const isResultClip = (c) =>
     c?.sourceEvent === "clip_result" ||
@@ -1681,16 +2018,20 @@ const VideoProcessingPage = () => {
     c?.imageUrlResolved;
   const displayClips = clips.filter(isResultClip);
 
-  const historyObjectOptions = Array.from(new Set(
-    historyEvents.flatMap(e => Object.keys(e?.objectDetectionSummary?.classes || e?.object_detection_summary?.classes || {}))
-  )).sort();
+  const historyObjectOptions = Array.from(
+    new Set(
+      historyEvents.flatMap((e) =>
+        Object.keys(e?.objectDetectionSummary?.classes || e?.object_detection_summary?.classes || {})
+      )
+    )
+  ).sort();
 
-  const filteredHistoryEvents = historyEvents.filter(event => {
+  const filteredHistoryEvents = historyEvents.filter((event) => {
     const score = Number(event?.score || 0);
     if (score < historyScoreThreshold) return false;
     const currentStatus = getReviewStatus(event);
-    if (historyStatusFilter !== 'all' && currentStatus !== historyStatusFilter) return false;
-    if (historyObjectFilter !== 'all') {
+    if (historyStatusFilter !== "all" && currentStatus !== historyStatusFilter) return false;
+    if (historyObjectFilter !== "all") {
       const classes = event?.objectDetectionSummary?.classes || event?.object_detection_summary?.classes || {};
       if (!Object.prototype.hasOwnProperty.call(classes, historyObjectFilter)) return false;
     }
@@ -1702,678 +2043,589 @@ const VideoProcessingPage = () => {
   });
 
   const groupedHistoryEvents = filteredHistoryEvents.reduce((acc, event) => {
-    const key = event.videoName || 'Unknown video';
+    const key = event.videoName || "Unknown video";
     if (!acc[key]) acc[key] = [];
     acc[key].push(event);
     return acc;
   }, {});
 
-  const highRiskCount = historyEvents.filter(e => Number(e.score) > 0.7).length;
+  const highRiskCount = historyEvents.filter((e) => Number(e.score) > 0.7).length;
   const avgScore = historyEvents.length
     ? Math.round((historyEvents.reduce((s, e) => s + Number(e.score || 0), 0) / historyEvents.length) * 100)
     : 0;
 
+  // ─────────────────────────────────────────
+  // RENDER
+  // ─────────────────────────────────────────
   return (
-    <PageContainer>
-      <NavBar $scrolled={scrolled}>
-        <NavContent>
-          <Logo>
-            <img src={logoImage} alt="EyePulse" />
-            <span>EyePulse</span>
-          </Logo>
-          <NavLinks>
-            <NavLink onClick={() => scrollToSection('hero')}>Home</NavLink>
-            <NavLink onClick={() => scrollToSection('features')}>Features</NavLink>
-            <NavLink onClick={() => scrollToSection('cta')}>Analysis</NavLink>
-            <NavLink onClick={() => navigate('/dashboard')}>Dashboard</NavLink>
-            <NavLink onClick={() => navigate('/profile')}>Profile</NavLink>
-            <NavLink onClick={() => navigate('/chatpage')}>AI Chat</NavLink>
-          </NavLinks>
-        </NavContent>
-      </NavBar>
+    <>
+      <GlobalStyle />
+      <PageContainer>
 
-      <HeroSection id="hero">
-        <HeroBackground>
+        {/* ── NAVIGATION ── */}
+        <NavBar $scrolled={scrolled}>
+          <NavContent>
+            <Logo onClick={() => scrollToSection("hero")}>
+              <img src={logoImage} alt="EyePulse" />
+              <span>EYEPULSE</span>
+            </Logo>
+            <NavLinks>
+              <NavLink onClick={() => scrollToSection("hero")}>HOME</NavLink>
+              <NavLink onClick={() => scrollToSection("features")}>FEATURES</NavLink>
+              <NavLink onClick={() => scrollToSection("upload")}>ANALYSIS</NavLink>
+              <NavLink onClick={() => navigate("/dashboard")}>DASHBOARD</NavLink>
+              <NavLink onClick={() => navigate("/profile")}>PROFILE</NavLink>
+              <NavLink onClick={() => navigate("/chatpage")}>AI CHAT</NavLink>
+            </NavLinks>
+          </NavContent>
+        </NavBar>
+
+        {/* ── HERO ── */}
+        <HeroSection id="hero">
           <HeroCarousel>
-            {carouselImages.map((image, index) => (
-              <CarouselSlide key={index} $active={currentSlide === index}>
+            {carouselImages.map((image, idx) => (
+              <CarouselSlide key={idx} $active={currentSlide === idx}>
                 <img src={image.url} alt={image.text} />
               </CarouselSlide>
             ))}
           </HeroCarousel>
+          <HeroOverlay />
+          <HeroDiagonal />
+
+          <HeroContent>
+            <HeroEyebrow>AI-POWERED SURVEILLANCE INTELLIGENCE</HeroEyebrow>
+            <HeroTitle>
+              Welcome to <br />
+              <span className="gold">EyePulse</span>
+            </HeroTitle>
+            <HeroSubtitle>
+              Advanced neural detection that sees what others miss. Real-time anomaly analysis with precision engineered for enterprise security.
+            </HeroSubtitle>
+            <HeroButton onClick={() => scrollToSection("upload")}>BEGIN ANALYSIS →</HeroButton>
+          </HeroContent>
+
           <CarouselDots>
             {carouselImages.map((_, idx) => (
               <Dot key={idx} $active={currentSlide === idx} onClick={() => setCurrentSlide(idx)} />
             ))}
           </CarouselDots>
-        </HeroBackground>
-        <HeroContent>
-          <HeroTitle>
-            Welcome to <span>EyePulse</span>
-          </HeroTitle>
-          <HeroSubtitle>
-            Advanced AI-powered surveillance intelligence. Detect anomalies in real-time with precision and confidence.
-          </HeroSubtitle>
-          <HeroButton onClick={() => scrollToSection('cta')}>Get Started</HeroButton>
-        </HeroContent>
-      </HeroSection>
+        </HeroSection>
 
-      <FeaturesSection id="features">
-        <SectionTitle>Powerful Features</SectionTitle>
-        <SectionSubtitle>Discover what makes EyePulse the ultimate surveillance intelligence platform</SectionSubtitle>
-        <CardsGrid>
-          {features.map((feature, index) => (
-            <FeatureCard key={index}>
-              <CardIcon>{feature.icon}</CardIcon>
-              <CardTitle>{feature.title}</CardTitle>
-              <CardDescription>{feature.description}</CardDescription>
-            </FeatureCard>
-          ))}
-        </CardsGrid>
-      </FeaturesSection>
-
-      <CTASection id="cta">
-        <CTAContent>
-          <CTATitle>Ready to transform your surveillance?</CTATitle>
-          <CTAText>
-            Upload your video and let our AI analyze it for anomalies, movements, and suspicious activities.
-          </CTAText>
-          <CTAButton onClick={() => scrollToSection('upload')}>Upload Video</CTAButton>
-          <SecondaryButton onClick={() => scrollToSection('features')}>Learn More</SecondaryButton>
-        </CTAContent>
-      </CTASection>
-
-      <TrustSection>
-        <TrustContainer>
-          <TrustVideoWrapper>
-            <video
-              ref={trustVideoRef}
-              src={surveillanceVideo}
-              autoPlay loop muted playsInline
-              style={{ width: 'auto', maxWidth: '100%', height: 'auto', maxHeight: '500px', display: 'block', margin: '0 auto' }}
-            />
-          </TrustVideoWrapper>
-          <TrustContent>
-            <TrustBadge>Trusted Security Solution</TrustBadge>
-            <TrustTitle>Your cameras, <span>intelligently monitored</span></TrustTitle>
-            <TrustDescription>
-              EyePulse transforms your existing surveillance cameras into intelligent security systems.
-              Our AI continuously analyzes your footage to detect unusual movements, unauthorized access,
-              and potential threats in real-time — just like a security expert watching 24/7.
-            </TrustDescription>
-            <TrustDescription>
-              From motion detection to object recognition, we ensure nothing goes unnoticed.
-              Get instant alerts, detailed analytics, and peace of mind knowing your property is
-              under constant AI surveillance.
-            </TrustDescription>
-            <TrustFeatures>
-              {["Real-time motion detection","Object & person tracking","Instant anomaly alerts","24/7 AI monitoring"].map((f, i) => (
-                <TrustFeatureItem key={i}>
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                  </svg>
-                  {f}
-                </TrustFeatureItem>
+        {/* ── FEATURES ── */}
+        <Divider />
+        <Section id="features" $alt>
+          <MaxWidth>
+            <SectionEyebrow>CAPABILITIES</SectionEyebrow>
+            <SectionTitle $lg>Powerful features</SectionTitle>
+            <SectionSubtitle $wide>
+              Discover what makes EyePulse the ultimate surveillance intelligence platform — built for professionals who demand precision.
+            </SectionSubtitle>
+            <FeaturesGrid>
+              {features.map((f, i) => (
+                <FeatureCard key={i}>
+                  <span className="card-icon">{f.icon}</span>
+                  <CardTitle>{f.title}</CardTitle>
+                  <CardDesc>{f.description}</CardDesc>
+                </FeatureCard>
               ))}
-            </TrustFeatures>
-          </TrustContent>
-        </TrustContainer>
-      </TrustSection>
+            </FeaturesGrid>
+          </MaxWidth>
+        </Section>
+        <Divider />
 
-      <VideoUploadSection id="upload">
-        <UploadContainer>
-          <UploadTitle>Video Analysis Studio</UploadTitle>
-          <UploadSubtitle>Select a video file and let EyePulse AI detect anomalies instantly</UploadSubtitle>
+        {/* ── CTA ── */}
+        <CTASection id="cta">
+          <MaxWidth>
+            <SectionEyebrow style={{ color: "rgba(199,168,123,0.6)" }}>GET STARTED</SectionEyebrow>
+            <SectionTitle $lg $light>
+              Transform your surveillance.<br />
+              <span>Start today.</span>
+            </SectionTitle>
+            <SectionSubtitle $light $wide>
+              Upload your video and let our AI analyse it for anomalies, movement patterns, and suspicious activities — instantly.
+            </SectionSubtitle>
+            <CTAButtonGroup>
+              <CTAPrimary onClick={() => scrollToSection("upload")}>UPLOAD VIDEO</CTAPrimary>
+              <CTASecondary onClick={() => scrollToSection("features")}>LEARN MORE</CTASecondary>
+            </CTAButtonGroup>
+          </MaxWidth>
+        </CTASection>
 
-          <DropZone
-            $isDragActive={isDragActive}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onClick={openFileDialog}
-          >
-            <UploadIcon>
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
-                <path d="M12 3V12M12 12L9 9M12 12L15 9" stroke="#C7A87B" strokeWidth="1.5" strokeLinecap="round"/>
-                <path d="M5 15L5 17C5 18.6569 6.34315 20 8 20H16C17.6569 20 19 18.6569 19 17V15" stroke="#C7A87B" strokeWidth="1.5"/>
-                <path d="M7 12L7 10C7 8.34315 8.34315 7 10 7H14C15.6569 7 17 8.34315 17 10V12" stroke="#C7A87B" strokeWidth="1.5"/>
-              </svg>
-            </UploadIcon>
-            <UploadText>{isDragActive ? 'Drop your video here' : 'Click or drag video file here'}</UploadText>
-            <UploadHint>Supports MP4, AVI, MOV, MKV (Max 500MB)</UploadHint>
-            <FileInput ref={fileInputRef} type="file" accept="video/*" onChange={handleFileSelect} />
-          </DropZone>
-
-          {selectedVideo && (
-            <>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', fontSize: '0.8rem', color: '#8B765C' }}>
-                <span>{selectedVideo.name}</span>
-                <span>{formatFileSize(selectedVideo.size)}</span>
-              </div>
-              {isUploading && <ProgressBar $progress={uploadProgress}><div /></ProgressBar>}
-            </>
-          )}
-
-          {videoUrl && !isUploading && (
-            <VideoPreviewContainer>
-              <VideoElement src={videoUrl} controls />
-            </VideoPreviewContainer>
-          )}
-
-          <AnalysisButton onClick={openAnalysisModal}>
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M21 12C21 13.1819 20.7672 14.3522 20.3149 15.4442C19.8626 16.5361 19.1997 17.5282 18.364 18.364C17.5282 19.1997 16.5361 19.8626 15.4442 20.3149C14.3522 20.7672 13.1819 21 12 21C10.8181 21 9.64778 20.7672 8.55585 20.3149C7.46392 19.8626 6.47177 19.1997 5.63604 18.364C4.80031 17.5282 4.13738 16.5361 3.68508 15.4442C3.23279 14.3522 3 13.1819 3 12" stroke="#2E241F" strokeWidth="1.5" strokeLinecap="round"/>
-              <path d="M12 3V12M12 12L9 9M12 12L15 9" stroke="#2E241F" strokeWidth="1.5" strokeLinecap="round"/>
-              <path d="M3 12H5M19 12H21" stroke="#2E241F" strokeWidth="1.5"/>
-            </svg>
-            Launch Analysis Dashboard
-          </AnalysisButton>
-        </UploadContainer>
-      </VideoUploadSection>
-
-      <ResultsSection>
-        <ResultsInner>
-          <ResultsHeader>
-            <h2>
-              <FiAlertTriangle color="#C7A87B" />
-              Analysis Results
-            </h2>
-            {analysisResults && (displayClips.length > 0) && (
-              <ClearResultsButton onClick={clearResults}>
-                <FiTrash2 size={14} />
-                Clear Results
-              </ClearResultsButton>
-            )}
-          </ResultsHeader>
-
-          {analysisResults && displayClips.length > 0 ? (
-            <>
-              <SummaryCard>
-                <div style={{
-                  position: 'absolute',
-                  top: 0,
-                  right: 0,
-                  width: '150px',
-                  height: '150px',
-                  background: 'radial-gradient(circle, rgba(199, 168, 123, 0.08) 0%, transparent 70%)',
-                  borderRadius: '50%',
-                  transform: 'translate(30%, -30%)'
-                }} />
-                
-                <SummaryTitle>Executive Summary</SummaryTitle>
-                
-                <SummaryStats>
-                  <StatItem>
-                    <StatValue>{displayClips.length}</StatValue>
-                    <StatLabel>Total Anomalies</StatLabel>
-                  </StatItem>
-                  <StatItem>
-                    <StatValue style={{ color: '#D92D20' }}>{displayClips.filter(c => c.score > 0.7).length}</StatValue>
-                    <StatLabel>High Risk</StatLabel>
-                  </StatItem>
-                  <StatItem>
-                    <StatValue style={{ color: '#E67E22' }}>{displayClips.filter(c => c.score > 0.5 && c.score <= 0.7).length}</StatValue>
-                    <StatLabel>Medium Risk</StatLabel>
-                  </StatItem>
-                  <StatItem>
-                    <StatValue style={{ color: '#C7A87B' }}>
-                      {displayClips.length > 0 ? Math.round(displayClips.reduce((sum, c) => sum + c.score, 0) / displayClips.length * 100) : 0}%
-                    </StatValue>
-                    <StatLabel>Avg Confidence</StatLabel>
-                  </StatItem>
-                </SummaryStats>
-                
-                <SummaryDescription>
-                  {analysisResults?.pipelineComplete ? (
-                    `✓ Analysis complete. Processed ${analysisResults.pipelineComplete.processed_clips || displayClips.length} clips across ${analysisResults.pipelineComplete.processed_segments || 1} segments. ${displayClips.filter(c => c.score > 0.7).length} high-risk events identified for immediate attention.`
-                  ) : analysisResults?.classificationSummary ? (
-                    `✓ Detected ${displayClips.length} events across ${analysisResults.classificationSummary.processed_segments || 1} segments. ${displayClips.filter(c => c.score > 0.7).length} events classified as high priority.`
-                  ) : (
-                    `✓ Successfully analyzed video footage. ${displayClips.length} events detected requiring attention. Review details below.`
-                  )}
-                </SummaryDescription>
-              </SummaryCard>
+        {/* ── TRUST / VIDEO ── */}
+        <Divider />
+        <Section>
+          <MaxWidth>
+            <TrustGrid>
+              <TrustVideoFrame>
+                <LiveBadge>LIVE FEED</LiveBadge>
+                <video
+                  ref={trustVideoRef}
+                  src={surveillanceVideo}
+                  autoPlay loop muted playsInline
+                  style={{ maxHeight: "520px" }}
+                />
+              </TrustVideoFrame>
 
               <div>
-                <div style={{ 
-                  fontWeight: '600', 
-                  marginBottom: '1.5rem', 
-                  color: '#2E241F', 
-                  fontSize: '1.2rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  borderBottom: '2px solid rgba(199, 168, 123, 0.3)',
-                  paddingBottom: '10px'
-                }}>
-                  <span style={{ 
-                    display: 'inline-block', 
-                    width: '4px', 
-                    height: '20px', 
-                    background: '#C7A87B', 
-                    borderRadius: '2px' 
-                  }} />
-                  Detected Events
-                  <span style={{ 
-                    fontSize: '0.7rem', 
-                    fontWeight: '400', 
-                    background: '#F0EAE2', 
-                    padding: '2px 10px', 
-                    borderRadius: '20px',
-                    color: '#5E4B38'
-                  }}>
-                    {displayClips.length} total
-                  </span>
-                </div>
-                
-                {displayClips.map((clip, idx) => renderClipCard(clip, idx))}
+                <TrustBadge>TRUSTED SECURITY SOLUTION</TrustBadge>
+                <SectionTitle>
+                  Your cameras,<br />
+                  <span>intelligently monitored</span>
+                </SectionTitle>
+                <SectionSubtitle style={{ marginTop: "1rem" }}>
+                  EyePulse transforms existing surveillance cameras into intelligent security systems. Our AI continuously analyses footage to detect unusual movements, unauthorised access, and potential threats — like a security expert watching 24/7.
+                </SectionSubtitle>
+                <TrustFeatureList>
+                  {[
+                    { icon: <FiEye size={14} />, text: "Real-time motion detection" },
+                    { icon: <FiShield size={14} />, text: "Object & person tracking" },
+                    { icon: <FiZap size={14} />, text: "Instant anomaly alerts" },
+                    { icon: <FiVideo size={14} />, text: "24/7 AI monitoring" },
+                  ].map((item, i) => (
+                    <TrustFeatureItem key={i}>
+                      {item.icon}
+                      {item.text}
+                    </TrustFeatureItem>
+                  ))}
+                </TrustFeatureList>
               </div>
-            </>
-          ) : (
-            <EmptyResults>
-              <FiVideo size={48} />
-              <p>No analysis results yet</p>
-              <p style={{ fontSize: '0.75rem', marginTop: '0.5rem', color: '#B8A992' }}>
-                Upload a video and launch analysis to see detection results
-              </p>
-            </EmptyResults>
-          )}
-        </ResultsInner>
-      </ResultsSection>
+            </TrustGrid>
+          </MaxWidth>
+        </Section>
+        <Divider />
 
-      <div style={{ padding: '2rem', textAlign: 'center' }}>
-        <button
-          onClick={() => setShowHistorySection(!showHistorySection)}
-          style={{
-            padding: '1rem 2.5rem',
-            background: 'linear-gradient(135deg, #E8DBC8, #D9C6B0)',
-            border: 'none',
-            borderRadius: '3rem',
-            fontSize: '1rem',
-            fontWeight: 600,
-            color: '#2E241F',
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '10px',
-          }}
-        >
-          <FiFilter size={18} />
-          {showHistorySection ? 'Hide Detection History' : 'Show Detection History'}
-        </button>
-      </div>
-
-      <AnimatePresence>
-        {showHistorySection && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            style={{ overflow: 'hidden', padding: '0 2rem 2rem 2rem' }}
-          >
-            <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
-                <h2 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 500, color: '#2E241F' }}>Detection History</h2>
-                <div style={{ display: 'flex', gap: '1rem' }}>
-                  <div style={{ position: 'relative' }}>
-                    <input
-                      type="text"
-                      placeholder="Search events..."
-                      value={historySearchTerm}
-                      onChange={(e) => setHistorySearchTerm(e.target.value)}
-                      style={{
-                        padding: '0.65rem 2.5rem 0.65rem 1rem',
-                        borderRadius: '2rem',
-                        border: '1.5px solid #F0EAE2',
-                        fontSize: '0.85rem',
-                        width: '220px',
-                      }}
-                    />
-                    <button onClick={() => setHistorySearchTerm('')} style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer' }}>
-                      {historySearchTerm ? <FiX size={14} /> : <FiSearch size={14} />}
-                    </button>
-                  </div>
-                  {userRole === 'admin' && (
-                    <button onClick={handleClearHistory} disabled={isClearing} style={{
-                      padding: '0.6rem 1.2rem',
-                      background: 'transparent',
-                      border: '1.5px solid #FECDD3',
-                      borderRadius: '2rem',
-                      fontSize: '0.8rem',
-                      color: '#D92D20',
-                      cursor: isClearing ? 'not-allowed' : 'pointer',
-                    }}>
-                      <FiTrash2 size={14} style={{ marginRight: '6px' }} />
-                      {isClearing ? 'Clearing...' : 'Clear All'}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {!historyLoading && !historyError && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-                  <div style={{ background: 'linear-gradient(135deg, #FEFCF9 0%, #FFFFFF 100%)', borderRadius: '1rem', padding: '1rem', textAlign: 'center', border: '1px solid rgba(199, 168, 123, 0.15)' }}>
-                    <div style={{ fontSize: '2rem', fontWeight: 700, color: '#C7A87B' }}>{historyEvents.length}</div>
-                    <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', color: '#A89B88' }}>Total Events</div>
-                  </div>
-                  <div style={{ background: 'linear-gradient(135deg, #FEFCF9 0%, #FFFFFF 100%)', borderRadius: '1rem', padding: '1rem', textAlign: 'center', border: '1px solid rgba(199, 168, 123, 0.15)' }}>
-                    <div style={{ fontSize: '2rem', fontWeight: 700, color: '#D92D20' }}>{highRiskCount}</div>
-                    <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', color: '#A89B88' }}>High Risk</div>
-                  </div>
-                  <div style={{ background: 'linear-gradient(135deg, #FEFCF9 0%, #FFFFFF 100%)', borderRadius: '1rem', padding: '1rem', textAlign: 'center', border: '1px solid rgba(199, 168, 123, 0.15)' }}>
-                    <div style={{ fontSize: '2rem', fontWeight: 700, color: '#C7A87B' }}>{avgScore}%</div>
-                    <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', color: '#A89B88' }}>Avg Confidence</div>
-                  </div>
-                  <div style={{ background: 'linear-gradient(135deg, #FEFCF9 0%, #FFFFFF 100%)', borderRadius: '1rem', padding: '1rem', textAlign: 'center', border: '1px solid rgba(199, 168, 123, 0.15)' }}>
-                    <div style={{ fontSize: '2rem', fontWeight: 700, color: '#C7A87B' }}>{filteredHistoryEvents.length}</div>
-                    <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', color: '#A89B88' }}>Showing</div>
-                  </div>
-                </div>
-              )}
-
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: '1.5rem',
-                background: '#FFFFFF',
-                borderRadius: '1.25rem',
-                padding: '1.5rem',
-                border: '1px solid rgba(217, 198, 176, 0.25)',
-                marginBottom: '2rem',
-              }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <label style={{ fontSize: '0.7rem', fontWeight: 600, color: '#A89B88', textTransform: 'uppercase' }}>Status</label>
-                  <select value={historyStatusFilter} onChange={(e) => setHistoryStatusFilter(e.target.value)} style={{
-                    padding: '0.7rem 1rem',
-                    borderRadius: '0.75rem',
-                    border: '1.5px solid #F0EAE2',
-                    background: '#FFFFFF',
-                    fontSize: '0.85rem',
-                  }}>
-                    <option value="all">All Incidents</option>
-                    <option value="en_revue">Under Review</option>
-                    <option value="true_positive">True Positive</option>
-                    <option value="false_positive">False Positive</option>
-                  </select>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <label style={{ fontSize: '0.7rem', fontWeight: 600, color: '#A89B88', textTransform: 'uppercase' }}>Detected Object</label>
-                  <select value={historyObjectFilter} onChange={(e) => setHistoryObjectFilter(e.target.value)} style={{
-                    padding: '0.7rem 1rem',
-                    borderRadius: '0.75rem',
-                    border: '1.5px solid #F0EAE2',
-                    background: '#FFFFFF',
-                    fontSize: '0.85rem',
-                  }}>
-                    <option value="all">All Objects</option>
-                    {historyObjectOptions.map(label => <option key={label} value={label}>{label}</option>)}
-                  </select>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', fontWeight: 600, color: '#A89B88' }}>
-                    <span>Min Confidence Score</span>
-                    <span style={{ color: '#C7A87B' }}>{Math.round(historyScoreThreshold * 100)}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.01"
-                    value={historyScoreThreshold}
-                    onChange={(e) => setHistoryScoreThreshold(parseFloat(e.target.value))}
-                    style={{ width: '100%', height: '4px', borderRadius: '2px' }}
-                  />
-                </div>
-              </div>
-
-              {historyLoading ? (
-                <div style={{ textAlign: 'center', padding: '3rem' }}>
-                  <div style={{ width: '28px', height: '28px', border: '2px solid #F0EAE2', borderTopColor: '#C7A87B', borderRadius: '50%', animation: `${spin} 0.8s linear infinite`, margin: '0 auto 12px' }} />
-                  <div style={{ fontSize: '0.8rem', color: '#A89B88' }}>Loading detection history...</div>
-                </div>
-              ) : historyError ? (
-                <div style={{ textAlign: 'center', padding: '3rem', background: '#FEFCF9', borderRadius: '1rem' }}>
-                  <FiAlertTriangle size={32} color="#C7A87B" />
-                  <p style={{ marginTop: '0.5rem', color: '#8B6946' }}>{historyError}</p>
-                  <button onClick={fetchHistoryData} style={{
-                    marginTop: '1rem',
-                    padding: '0.6rem 1.5rem',
-                    background: 'linear-gradient(135deg, #E8DBC8, #D9C6B0)',
-                    border: 'none',
-                    borderRadius: '2rem',
-                    cursor: 'pointer',
-                  }}>Try Again</button>
-                </div>
-              ) : filteredHistoryEvents.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '3rem', background: '#FEFCF9', borderRadius: '1rem' }}>
-                  <div style={{ fontSize: '2rem', color: '#E8DBC8' }}>◌</div>
-                  <p style={{ marginTop: '0.5rem', color: '#5E4B38', fontWeight: 500 }}>{historySearchTerm ? 'No matching events found' : 'No incidents detected'}</p>
-                </div>
-              ) : (
-                Object.entries(groupedHistoryEvents).map(([videoName, videoEvents]) => (
-                  <div key={videoName} style={{ marginBottom: '2rem' }}>
-                    <div style={{
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      color: '#C7A87B',
-                      background: 'rgba(199, 168, 123, 0.08)',
-                      borderRadius: '0.5rem',
-                      padding: '6px 12px',
-                      marginBottom: '1rem',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                    }}>
-                      <FiVideo size={13} />
-                      {videoName} ({videoEvents.length})
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
-                      {videoEvents.map(event => {
-                        const reviewStatus = getReviewStatus(event);
-                        const severityColor = getSeverityColor(event.score);
-                        const objectClasses = event?.objectDetectionSummary?.classes || event?.object_detection_summary?.classes || {};
-                        const objectSummary = Object.entries(objectClasses);
-                        const isExpanded = expandedEventId === event._id;
-
-                        return (
-                          <div key={event._id}>
-                            <div
-                              onClick={() => {
-                                if (isExpanded) {
-                                  setExpandedEventId(null);
-                                } else {
-                                  setExpandedEventId(event._id);
-                                }
-                              }}
-                              style={{
-                                background: '#FFFFFF',
-                                borderRadius: '0.875rem',
-                                padding: '1rem',
-                                cursor: 'pointer',
-                                borderLeft: `3px solid ${severityColor}`,
-                                borderTop: '1px solid rgba(217, 198, 176, 0.2)',
-                                borderRight: '1px solid rgba(217, 198, 176, 0.2)',
-                                borderBottom: '1px solid rgba(217, 198, 176, 0.2)',
-                                transition: 'all 0.3s ease',
-                              }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '8px' }}>
-                                <FiAlertTriangle size={13} color={severityColor} style={{ flexShrink: 0, marginTop: 2 }} />
-                                <div style={{ fontWeight: 600, flex: 1, color: '#2E241F', fontSize: '0.85rem' }}>{event.eventName}</div>
-                                <span style={{
-                                  fontSize: '0.62rem',
-                                  padding: '3px 8px',
-                                  borderRadius: '20px',
-                                  background: reviewStatus === 'true_positive' ? '#ECFDF5' : reviewStatus === 'false_positive' ? '#FEF2F2' : '#FEF9E6',
-                                  color: reviewStatus === 'true_positive' ? '#067647' : reviewStatus === 'false_positive' ? '#D92D20' : '#B45309',
-                                  fontWeight: 600,
-                                }}>{getStatusLabel(reviewStatus)}</span>
-                              </div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.7rem', color: '#9B8A74', marginBottom: '6px' }}>
-                                <span><span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: severityColor, marginRight: '4px' }} />Score: {(event.score * 100).toFixed(0)}%</span>
-                                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><FiClock size={11} />{formatClipTime(event.clipTimestampSec)}</span>
-                              </div>
-                              {objectSummary.length > 0 && (
-                                <div style={{ fontSize: '0.65rem', color: '#C7A87B', marginTop: '4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                  {objectSummary.map(([k, v]) => `${k}:${v}`).join(' · ')}
-                                </div>
-                              )}
-                            </div>
-                            {isExpanded && (
-                              <div style={{
-                                overflow: 'hidden',
-                                marginTop: '10px',
-                                padding: '12px',
-                                background: '#FEFCF9',
-                                borderLeft: `3px solid ${severityColor}`,
-                                fontSize: '0.78rem',
-                                color: '#5E4B38',
-                              }}>
-                                <div><strong>Description:</strong> {event.description || 'No description'}</div>
-                                {event.caption && <div style={{ marginTop: '8px' }}><strong>Caption:</strong> {event.caption}</div>}
-                                <div style={{ marginTop: '10px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                                  <select
-                                    value={reviewStatus}
-                                    onChange={(e) => setEventReviewStatus(event, e.target.value, e)}
-                                    onClick={(e) => e.stopPropagation()}
-                                    style={{
-                                      border: '1px solid rgba(199, 168, 123, 0.35)',
-                                      borderRadius: '0.5rem',
-                                      padding: '5px 10px',
-                                      fontSize: '0.75rem',
-                                    }}
-                                  >
-                                    <option value="en_revue">Under Review</option>
-                                    <option value="true_positive">True Positive</option>
-                                    <option value="false_positive">False Positive</option>
-                                  </select>
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleCopyPrompt(event, e);
-                                    }}
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '6px',
-                                      border: '1px solid rgba(199, 168, 123, 0.3)',
-                                      background: '#FFFFFF',
-                                      borderRadius: '0.5rem',
-                                      padding: '5px 10px',
-                                      cursor: 'pointer',
-                                      fontSize: '0.72rem',
-                                    }}
-                                  >
-                                    <FiCopy size={11} />
-                                    {copiedEventId === event._id ? 'Copied!' : 'Copy Prompt'}
-                                  </button>
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleEventClick(event);
-                                    }}
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '6px',
-                                      border: '1px solid rgba(199, 168, 123, 0.3)',
-                                      background: 'linear-gradient(135deg, #E8DBC8, #D9C6B0)',
-                                      borderRadius: '0.5rem',
-                                      padding: '5px 10px',
-                                      cursor: 'pointer',
-                                      fontSize: '0.72rem',
-                                      color: '#2E241F',
-                                      fontWeight: 600,
-                                    }}
-                                  >
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                      <path d="M21 15C21 15.5304 20.7893 16.0391 20.4142 16.4142C20.0391 16.7893 19.5304 17 19 17H7L3 21V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H19C19.5304 3 20.0391 3.21071 20.4142 3.58579C20.7893 3.96086 21 4.46957 21 5V15Z" />
-                                    </svg>
-                                    Chat about this
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))
-              )}
+        {/* ── VIDEO UPLOAD ── */}
+        <Section id="upload" $alt>
+          <MaxWidth>
+            <div style={{ textAlign: "center", marginBottom: "2.5rem" }}>
+              <SectionEyebrow>VIDEO ANALYSIS STUDIO</SectionEyebrow>
+              <SectionTitle $lg>Upload your footage</SectionTitle>
+              <SectionSubtitle $wide style={{ margin: "0.8rem auto 0" }}>
+                Select a video file and let EyePulse AI detect anomalies, track objects, and generate detailed intelligence reports.
+              </SectionSubtitle>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
-      <AnimatePresence>
-        {showAnalysisModal && (
-          <AnalysisModal
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            onClick={closeAnalysisModal}
-          >
-            <ModalContainer
-              initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }}
-              onClick={e => e.stopPropagation()}
+            <UploadPanel>
+              <DropZone
+                $active={isDragActive}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                onClick={openFileDialog}
+              >
+                <UploadIconWrapper>
+                  <FiUpload />
+                </UploadIconWrapper>
+                <UploadLabel>
+                  {isDragActive ? "Drop your video file here" : "Click or drag video file to upload"}
+                </UploadLabel>
+                <UploadHint>Supports MP4, AVI, MOV, MKV — Max 500MB</UploadHint>
+                <FileInput ref={fileInputRef} type="file" accept="video/*" onChange={handleFileSelect} />
+              </DropZone>
+
+              {selectedVideo && (
+                <div style={{ display: "flex", justifyContent: "space-between", marginTop: "1rem", fontSize: "0.74rem", color: "var(--ink-3)" }}>
+                  <span>{selectedVideo.name}</span>
+                  <span>{formatFileSize(selectedVideo.size)}</span>
+                </div>
+              )}
+
+              {isUploading && <ProgressTrack $progress={uploadProgress}><div /></ProgressTrack>}
+
+              {videoUrl && !isUploading && (
+                <VideoPreview>
+                  <video src={videoUrl} controls />
+                </VideoPreview>
+              )}
+
+              <LaunchButton onClick={openAnalysisModal}>
+                <FiPlay />
+                LAUNCH ANALYSIS DASHBOARD
+              </LaunchButton>
+            </UploadPanel>
+          </MaxWidth>
+        </Section>
+        <Divider />
+
+        {/* ── RESULTS ── */}
+        <ResultsSection>
+          <MaxWidth>
+            <ResultsHeader>
+              <div>
+                <SectionEyebrow>DETECTION OUTPUT</SectionEyebrow>
+                <SectionTitle>Analysis Results</SectionTitle>
+              </div>
+              {analysisResults && displayClips.length > 0 && (
+                <ClearBtn onClick={clearResults}>
+                  <FiTrash2 size={12} /> Clear Results
+                </ClearBtn>
+              )}
+            </ResultsHeader>
+
+            {analysisResults && displayClips.length > 0 ? (
+              <>
+                <SummaryCard>
+                  <SummaryLabel>Executive Summary</SummaryLabel>
+                  <SummaryStats>
+                    <StatBlock>
+                      <StatVal>{displayClips.length}</StatVal>
+                      <StatLbl>Total Anomalies</StatLbl>
+                    </StatBlock>
+                    <StatBlock>
+                      <StatVal $accent="var(--risk-high)">{displayClips.filter((c) => c.score > 0.7).length}</StatVal>
+                      <StatLbl>High Risk</StatLbl>
+                    </StatBlock>
+                    <StatBlock>
+                      <StatVal $accent="var(--risk-med)">{displayClips.filter((c) => c.score > 0.5 && c.score <= 0.7).length}</StatVal>
+                      <StatLbl>Medium Risk</StatLbl>
+                    </StatBlock>
+                    <StatBlock>
+                      <StatVal $accent="var(--gold)">
+                        {displayClips.length > 0
+                          ? Math.round((displayClips.reduce((s, c) => s + c.score, 0) / displayClips.length) * 100)
+                          : 0}%
+                      </StatVal>
+                      <StatLbl>Avg Confidence</StatLbl>
+                    </StatBlock>
+                  </SummaryStats>
+                  <SummaryNote>
+                    {analysisResults?.pipelineComplete
+                      ? `Analysis complete. Processed ${analysisResults.pipelineComplete.processed_clips || displayClips.length} clips across ${analysisResults.pipelineComplete.processed_segments || 1} segments. ${displayClips.filter((c) => c.score > 0.7).length} high-risk events identified.`
+                      : analysisResults?.classificationSummary
+                      ? `Detected ${displayClips.length} events across ${analysisResults.classificationSummary.processed_segments || 1} segments. ${displayClips.filter((c) => c.score > 0.7).length} classified as high priority.`
+                      : `Successfully analysed video footage. ${displayClips.length} events detected requiring attention.`}
+                  </SummaryNote>
+                </SummaryCard>
+
+                <DetectedLabel>
+                  <span className="bar" />
+                  Detected Events
+                  <span className="count">{displayClips.length} total</span>
+                </DetectedLabel>
+
+                {displayClips.map((clip, idx) => renderClipCard(clip, idx))}
+              </>
+            ) : (
+              <EmptyState>
+                <FiVideo size={40} />
+                <p style={{ fontWeight: 500, marginBottom: 6 }}>No analysis results yet</p>
+                <p>Upload a video and launch analysis to see AI detection results here.</p>
+              </EmptyState>
+            )}
+          </MaxWidth>
+        </ResultsSection>
+
+        <Divider />
+
+        {/* ── HISTORY TOGGLE ── */}
+        <HistoryToggle>
+          <ToggleBtn onClick={() => setShowHistorySection(!showHistorySection)}>
+            <FiFilter size={14} />
+            {showHistorySection ? "HIDE DETECTION HISTORY" : "SHOW DETECTION HISTORY"}
+            {showHistorySection ? <FiChevronUp size={14} /> : <FiChevronDown size={14} />}
+          </ToggleBtn>
+        </HistoryToggle>
+
+        {/* ── HISTORY SECTION ── */}
+        <AnimatePresence>
+          {showHistorySection && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              style={{ overflow: "hidden" }}
             >
-              <ModalHeader>
-                <ModalTitle>Analysis Dashboard</ModalTitle>
-                <CloseModalButton onClick={closeAnalysisModal}>✕</CloseModalButton>
-              </ModalHeader>
-              <ModalContent>
-                <ChatWindow
-                  ref={chatWindowRef}
-                  showLlmPanel={false}
-                  interfaceMode={location.pathname === "/dashboard" ? "dashboard" : "analysis"}
-                  externalSelectedEvent={null}
-                  showDetailedAnalysis={false}
-                  uploadedVideoUrl={videoUrl}
-                  onResultsUpdate={handleResultsUpdate}
-                  hideInput={true}
-                />
-              </ModalContent>
-            </ModalContainer>
-          </AnalysisModal>
-        )}
-      </AnimatePresence>
+              <HistorySection>
+                <HistoryInner>
+                  <HistoryToolbar>
+                    <div>
+                      <SectionEyebrow>INTELLIGENCE ARCHIVE</SectionEyebrow>
+                      <SectionTitle>Detection History</SectionTitle>
+                    </div>
+                    <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+                      <SearchInput>
+                        <input
+                          type="text"
+                          placeholder="Search events..."
+                          value={historySearchTerm}
+                          onChange={(e) => setHistorySearchTerm(e.target.value)}
+                        />
+                        <button onClick={() => setHistorySearchTerm("")}>
+                          {historySearchTerm ? <FiX size={13} /> : <FiSearch size={13} />}
+                        </button>
+                      </SearchInput>
+                      {userRole === "admin" && (
+                        <ClearBtn onClick={handleClearHistory} disabled={isClearing}>
+                          <FiTrash2 size={12} />
+                          {isClearing ? "Clearing…" : "Clear All"}
+                        </ClearBtn>
+                      )}
+                    </div>
+                  </HistoryToolbar>
 
-      {!showChatPopup && (
-        <ChatBubble onClick={openChatPopup}>
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M21 15C21 15.5304 20.7893 16.0391 20.4142 16.4142C20.0391 16.7893 19.5304 17 19 17H7L3 21V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H19C19.5304 3 20.0391 3.21071 20.4142 3.58579C20.7893 3.96086 21 4.46957 21 5V15Z" stroke="#2E241F" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M8 8H16M8 12H12" stroke="#2E241F" strokeWidth="1.5" strokeLinecap="round"/>
-          </svg>
-        </ChatBubble>
-      )}
+                  {/* Stats */}
+                  {!historyLoading && !historyError && (
+                    <StatsGrid>
+                      <StatCell>
+                        <div className="val">{historyEvents.length}</div>
+                        <div className="lbl">Total Events</div>
+                      </StatCell>
+                      <StatCell $accent="var(--risk-high)">
+                        <div className="val">{highRiskCount}</div>
+                        <div className="lbl">High Risk</div>
+                      </StatCell>
+                      <StatCell>
+                        <div className="val">{avgScore}%</div>
+                        <div className="lbl">Avg Confidence</div>
+                      </StatCell>
+                      <StatCell>
+                        <div className="val">{filteredHistoryEvents.length}</div>
+                        <div className="lbl">Showing</div>
+                      </StatCell>
+                    </StatsGrid>
+                  )}
 
-      <AnimatePresence>
-        {showChatPopup && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            style={{
-              position: 'fixed',
-              bottom: '5rem',
-              right: '2rem',
-              width: '400px',
-              height: '600px',
-              zIndex: 1001,
-              borderRadius: '24px',
-              overflow: 'hidden',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-            }}
-          >
-            <ElegantChatPopup
-              videoContext={videoContextForChat}
-              contextEvent={selectedHistoryEvent}
-              onClose={closeChatPopup}
-            />
-          </motion.div>
+                  {/* Filters */}
+                  <FilterPanel>
+                    <FilterGroup>
+                      <label>Status</label>
+                      <select value={historyStatusFilter} onChange={(e) => setHistoryStatusFilter(e.target.value)}>
+                        <option value="all">All Incidents</option>
+                        <option value="en_revue">Under Review</option>
+                        <option value="true_positive">True Positive</option>
+                        <option value="false_positive">False Positive</option>
+                      </select>
+                    </FilterGroup>
+                    <FilterGroup>
+                      <label>Detected Object</label>
+                      <select value={historyObjectFilter} onChange={(e) => setHistoryObjectFilter(e.target.value)}>
+                        <option value="all">All Objects</option>
+                        {historyObjectOptions.map((label) => (
+                          <option key={label} value={label}>{label}</option>
+                        ))}
+                      </select>
+                    </FilterGroup>
+                    <FilterGroup>
+                      <div className="range-header">
+                        <label>Min Confidence</label>
+                        <span style={{ fontSize: "0.75rem", color: "var(--gold)", fontWeight: 600 }}>
+                          {Math.round(historyScoreThreshold * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range" min="0" max="1" step="0.01"
+                        value={historyScoreThreshold}
+                        onChange={(e) => setHistoryScoreThreshold(parseFloat(e.target.value))}
+                      />
+                    </FilterGroup>
+                  </FilterPanel>
+
+                  {/* Content */}
+                  {historyLoading ? (
+                    <div style={{ textAlign: "center", padding: "4rem" }}>
+                      <LoadingSpinner />
+                      <div style={{ fontSize: "0.78rem", color: "var(--ink-4)", letterSpacing: "1px" }}>LOADING HISTORY…</div>
+                    </div>
+                  ) : historyError ? (
+                    <div style={{ textAlign: "center", padding: "4rem", background: "var(--cream)", border: "1px solid rgba(199,168,123,0.15)" }}>
+                      <FiAlertTriangle size={28} color="var(--gold)" />
+                      <p style={{ marginTop: "0.75rem", color: "var(--ink-2)", fontSize: "0.85rem" }}>{historyError}</p>
+                      <CTASecondary onClick={fetchHistoryData} style={{ marginTop: "1.2rem", padding: "0.7rem 1.8rem", fontSize: "0.68rem" }}>
+                        TRY AGAIN
+                      </CTASecondary>
+                    </div>
+                  ) : filteredHistoryEvents.length === 0 ? (
+                    <EmptyState>
+                      <FiVideo size={36} />
+                      <p style={{ fontWeight: 500, marginBottom: 4 }}>
+                        {historySearchTerm ? "No matching events found" : "No incidents detected"}
+                      </p>
+                      <p>Adjust your filters or run a new analysis.</p>
+                    </EmptyState>
+                  ) : (
+                    Object.entries(groupedHistoryEvents).map(([videoName, videoEvents]) => (
+                      <VideoGroup key={videoName}>
+                        <VideoGroupLabel>
+                          <FiVideo size={12} />
+                          {videoName} ({videoEvents.length})
+                        </VideoGroupLabel>
+                        <HistoryGrid>
+                          {videoEvents.map((event) => {
+                            const reviewStatus = getReviewStatus(event);
+                            const severityColor = getSeverityColor(event.score);
+                            const objectClasses =
+                              event?.objectDetectionSummary?.classes ||
+                              event?.object_detection_summary?.classes ||
+                              {};
+                            const objectSummary = Object.entries(objectClasses);
+                            const isExpanded = expandedEventId === event._id;
+
+                            return (
+                              <div key={event._id}>
+                                <EventCard
+                                  $color={severityColor}
+                                  onClick={() =>
+                                    setExpandedEventId(isExpanded ? null : event._id)
+                                  }
+                                >
+                                  <EventCardHead>
+                                    <EventName>
+                                      <FiAlertTriangle size={13} color={severityColor} />
+                                      {event.eventName}
+                                    </EventName>
+                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                      <StatusChip $s={reviewStatus}>{getStatusLabel(reviewStatus)}</StatusChip>
+                                    </div>
+                                    <EventMeta>
+                                      <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                        <span style={{ width: 6, height: 6, borderRadius: "50%", background: severityColor, display: "inline-block" }} />
+                                        {(event.score * 100).toFixed(0)}% confidence
+                                      </span>
+                                      <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                        <FiClock size={10} />
+                                        {formatClipTime(event.clipTimestampSec)}
+                                      </span>
+                                    </EventMeta>
+                                  </EventCardHead>
+
+                                  {objectSummary.length > 0 && (
+                                    <ObjectLine>
+                                      {objectSummary.map(([k, v]) => `${k}: ${v}`).join(" · ")}
+                                    </ObjectLine>
+                                  )}
+                                </EventCard>
+
+                                <AnimatePresence>
+                                  {isExpanded && (
+                                    <EventExpanded
+                                      initial={{ opacity: 0, height: 0 }}
+                                      animate={{ opacity: 1, height: "auto" }}
+                                      exit={{ opacity: 0, height: 0 }}
+                                      style={{ borderLeft: `3px solid ${severityColor}`, background: "var(--cream)" }}
+                                    >
+                                      <div><strong>Description:</strong> {event.description || "No description available."}</div>
+                                      {event.caption && (
+                                        <div style={{ marginTop: 6 }}><strong>Caption:</strong> {event.caption}</div>
+                                      )}
+                                      <EventActions>
+                                        <ReviewSelect
+                                          value={reviewStatus}
+                                          onChange={(e) => setEventReviewStatus(event, e.target.value, e)}
+                                          onClick={(e) => e.stopPropagation()}
+                                        >
+                                          <option value="en_revue">Under Review</option>
+                                          <option value="true_positive">True Positive</option>
+                                          <option value="false_positive">False Positive</option>
+                                        </ReviewSelect>
+                                        <ActionBtn
+                                          onClick={(e) => handleCopyPrompt(event, e)}
+                                        >
+                                          <FiCopy size={11} />
+                                          {copiedEventId === event._id ? "Copied!" : "Copy Prompt"}
+                                        </ActionBtn>
+                                        <ActionBtn
+                                          $primary
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleEventClick(event);
+                                          }}
+                                        >
+                                          <FiMessageSquare size={11} />
+                                          Chat about this
+                                        </ActionBtn>
+                                      </EventActions>
+                                    </EventExpanded>
+                                  )}
+                                </AnimatePresence>
+                              </div>
+                            );
+                          })}
+                        </HistoryGrid>
+                      </VideoGroup>
+                    ))
+                  )}
+                </HistoryInner>
+              </HistorySection>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* ── ANALYSIS MODAL ── */}
+        <AnimatePresence>
+          {showAnalysisModal && (
+            <AnalysisModal
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={closeAnalysisModal}
+            >
+              <ModalBox
+                initial={{ scale: 0.96, y: 16 }}
+                animate={{ scale: 1, y: 0 }}
+                exit={{ scale: 0.96, y: 16 }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <ModalHead>
+                  <ModalTitle>Analysis Dashboard</ModalTitle>
+                  <ModalClose onClick={closeAnalysisModal}>
+                    <FiX size={16} />
+                  </ModalClose>
+                </ModalHead>
+                <ModalBody>
+                  <ChatWindow
+                    ref={chatWindowRef}
+                    showLlmPanel={false}
+                    interfaceMode={location.pathname === "/dashboard" ? "dashboard" : "analysis"}
+                    externalSelectedEvent={null}
+                    showDetailedAnalysis={false}
+                    uploadedVideoUrl={videoUrl}
+                    onResultsUpdate={handleResultsUpdate}
+                    hideInput={true}
+                  />
+                </ModalBody>
+              </ModalBox>
+            </AnalysisModal>
+          )}
+        </AnimatePresence>
+
+        {/* ── CHAT BUBBLE ── */}
+        {!showChatPopup && (
+          <ChatBubble onClick={openChatPopup}>
+            <FiMessageSquare size={20} />
+          </ChatBubble>
         )}
-      </AnimatePresence>
-    </PageContainer>
+
+        {/* ── CHAT POPUP ── */}
+        <AnimatePresence>
+          {showChatPopup && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 16 }}
+              transition={{ duration: 0.22, ease: "easeOut" }}
+              style={{
+                position: "fixed",
+                bottom: "5rem",
+                right: "2.5rem",
+                width: "400px",
+                height: "600px",
+                zIndex: 1001,
+                overflow: "hidden",
+                boxShadow: "0 30px 60px -15px rgba(46,36,31,0.3)",
+                border: "1px solid rgba(199,168,123,0.2)",
+              }}
+            >
+              <ElegantChatPopup
+                videoContext={videoContextForChat}
+                contextEvent={selectedHistoryEvent}
+                onClose={closeChatPopup}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+      </PageContainer>
+    </>
   );
 };
 
