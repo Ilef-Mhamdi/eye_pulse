@@ -83,6 +83,7 @@ Dans `backend_python/` :
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
+pip install deep-sort-realtime
 python main.py
 ```
 

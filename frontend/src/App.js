@@ -11,6 +11,8 @@ import ChangePassword from './components/ChangePassword';
 import withAuth from './utils/withauth';
 import ErrorBoundary from './components/ErrorBoundary';
 import LandingPage from './LandingPage';
+import ContactUs from './ContactUs';
+
 const AdminDashboardProtected = withAuth(AdminDashboard, ['admin']);
 const VideoProcessingPageProtected = withAuth(VideoProcessingPage, ['admin', 'user']);
 
@@ -29,6 +31,7 @@ function App() {
         <Routes>
           {/* Make LandingPage the first page that opens */}
           <Route path="/" element={<LandingPage />} />
+          <Route path="/contact" element={<ContactUs />} />
           
           {/* Auth routes */}
           <Route path="/login" element={<SignIn />} />
