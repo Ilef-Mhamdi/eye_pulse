@@ -50,6 +50,7 @@ try:
     from dotenv import load_dotenv
 except Exception:
     load_dotenv = None
+from person_analyzer import PersonAnalyzer
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
@@ -138,7 +139,7 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 blip_processor = BlipProcessor.from_pretrained("Salesforce/blip-image-captioning-base")
 blip_model = BlipForConditionalGeneration.from_pretrained("Salesforce/blip-image-captioning-base").to(device)
 
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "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").strip()
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
 OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
 ANOMALY_MODEL_REF = os.getenv("ANOMALY_MODEL_REF", "abhi26/video-anomaly-detection")
 _env_models = [m.strip() for m in os.getenv("OPENROUTER_MODELS", "").split(",") if m.strip()]
@@ -335,6 +336,9 @@ object_detector = ObjectDetector(
        allowed_class_ids=[0],
     enabled=True   # ✅ détecte TOUT
 )
+person_analyzer = PersonAnalyzer()
+ENABLE_PERSON_ANALYSIS = os.getenv("ENABLE_PERSON_ANALYSIS", "1") == "1"
+
 def _sanitize_caption_text(text: str) -> str:
     if not isinstance(text, str):
         return "No caption"
@@ -617,9 +621,11 @@ Write ONLY the paragraph. Do not use bullet points, headers, labels, or any form
                     if content and isinstance(content, str):
                         result = content.strip()
                         # Validate it's a real paragraph (not an error message)
+                        # Around line where you check len(result) > 100
                         if len(result) > 100:
                             return result
-                    last_error = f"Response too short or empty from {model_name}"
+                        print(f"⚠️ Response too short from {model_name}: '{result[:200]}'")  # ADD THIS
+                        last_error = f"Response too short or empty from {model_name}"
                     continue
                 last_error = f"Unexpected response format from {model_name}"
                 continue
@@ -1713,15 +1719,12 @@ VIDEO_PIPELINE_ORCHESTRATOR = VideoPipelineOrchestrator(
         object_detector=object_detector,
     ),
 )
-# ======Pipeline principal segment par segment ======
+
+# ====== Pipeline principal segment par segment – simply pass through ======
 def run_pipeline_segment_by_segment(video_path, anomaly_model_path, output_dir=OUTPUT_CLIP_FOLDER,
                                    segment_duration_sec=30):
-    yield from VIDEO_PIPELINE_ORCHESTRATOR.run(
-        video_path=video_path,
-        anomaly_model_path=anomaly_model_path,
-        output_dir=output_dir,
-        segment_duration_sec=segment_duration_sec,
-    )
+    # The pipeline already includes person_analysis inside the clip_result events
+    yield from VIDEO_PIPELINE_ORCHESTRATOR.run(video_path, anomaly_model_path, output_dir, segment_duration_sec)
 
 @app.route("/", methods=["GET"])
 def home():
@@ -1895,6 +1898,7 @@ def stream_results():
     response.headers["Cache-Control"] = "no-cache"
     response.headers["X-Accel-Buffering"] = "no"
     return response
+
 def _safe_float(value, default=0.0):
     try:
         return float(value)
@@ -2244,6 +2248,6 @@ if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
         port=5000,
-        debug=True,
+        debug=False,
         threaded=True,
     )
