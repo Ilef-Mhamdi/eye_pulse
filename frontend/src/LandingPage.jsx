@@ -771,7 +771,8 @@ const LandingPage = () => {
               <NavLink>INTELLIGENCE</NavLink>
               <NavLink>PLATFORM</NavLink>
               <NavLink>INSIGHTS</NavLink>
-              <NavLink>CONTACT</NavLink>
+              <NavLink onClick={() => navigate('/contact')}>CONTACT</NavLink>
+
             </NavLinks>
             <NavButtons>
               <SignInButton onClick={() => navigate('/signin')}>SIGN IN</SignInButton>
@@ -913,7 +914,13 @@ const LandingPage = () => {
             </div>
             <FooterColumn><h4>Platform</h4><a>Capabilities</a><a>Pricing</a><a>Security</a><a>API</a></FooterColumn>
             <FooterColumn><h4>Solutions</h4><a>Enterprise</a><a>Government</a><a>Retail</a><a>Infrastructure</a></FooterColumn>
-            <FooterColumn><h4>Resources</h4><a>Documentation</a><a>Research</a><a>Blog</a><a>Contact</a></FooterColumn>
+            <FooterColumn>
+              <h4>Resources</h4>
+              <a>Documentation</a>
+              <a>Research</a>
+              <a>Blog</a>
+              <a onClick={() => navigate('/contact')}>Contact</a>
+            </FooterColumn>          
           </FooterGrid>
           <FooterBottom>© 2024 EYEPULSE — THE FUTURE OF SECURITY INTELLIGENCE</FooterBottom>
         </Footer>

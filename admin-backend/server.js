@@ -60,6 +60,10 @@ console.log('   ✅ /api/security routes registered');
 
 app.use('/uploads', express.static('uploads'));
 
+const contactRoutes = require('./routes/contact');
+app.use('/api/contact', contactRoutes);
+console.log('   ✅ /api/contact routes registered');
+
 // Simple test routes
 app.get('/api/simple-test', (req, res) => {
   console.log('✅ Simple test route was called!');
