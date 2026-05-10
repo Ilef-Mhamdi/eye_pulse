@@ -144,10 +144,10 @@ OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/ap
 ANOMALY_MODEL_REF = os.getenv("ANOMALY_MODEL_REF", "abhi26/video-anomaly-detection")
 _env_models = [m.strip() for m in os.getenv("OPENROUTER_MODELS", "").split(",") if m.strip()]
 OPENROUTER_MODELS = _env_models or [
-    "meta-llama/llama-3.3-70b-instruct:free",
-    "mistralai/mistral-small-3.1-24b-instruct:free",
-    "google/gemma-3-27b-it:free",
-    "nvidia/nemotron-nano-12b-v2-vl:free",
+    "mistralai/mistral-small-3.1-24b-instruct:free",   # most reliable free model
+    "google/gemma-3-27b-it:free",                       # good fallback
+    "meta-llama/llama-3.3-70b-instruct:free",           # when available
+    "qwen/qwen2.5-72b-instruct:free",                   # another solid option
 ]
 _env_vlm_scoring_models = [m.strip() for m in os.getenv("VLM_SCORING_MODELS", "").split(",") if m.strip()]
 VLM_SCORING_MODELS = _env_vlm_scoring_models or [
@@ -2242,7 +2242,14 @@ def handle_clip_parameters():
             'status': 'error',
             'message': f'Server error: {str(e)}'
         }), 500
-
+# Register evaluation routes
+try:
+    from evaluation_engine import register_evaluation_routes
+    register_evaluation_routes(app)
+    print("✅ Evaluation routes registered")
+except ImportError as e:
+    print(f"⚠️ Evaluation module not loaded: {e}")
+    
 if __name__ == "__main__":
     print("Starting server on http://0.0.0.0:5000")
     app.run(
