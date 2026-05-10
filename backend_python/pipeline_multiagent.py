@@ -5,6 +5,9 @@ from PIL import Image
 import torch
 import json
 from kafka import KafkaProducer
+from person_analyzer import PersonAnalyzer
+import cv2   # needed for pose action recognizer
+import numpy as np
 
 from blip import generate_structured_description
 from blip import get_caption as blip_get_caption
@@ -32,13 +35,10 @@ JsonDict = Dict[str, Any]
 def get_dominant_color_hex(image, colors=6):
     """Extract dominant color from PIL Image without extra dependencies"""
     try:
-        # Resize for speed
         small = image.copy()
         small.thumbnail((64, 64))
-        # Use quantization to reduce colors
         quantized = small.convert("P", palette=Image.ADAPTIVE, colors=colors)
         palette = quantized.getpalette()
-        # Get most frequent color index
         color_counts = sorted(quantized.getcolors(), reverse=True)
         if color_counts:
             idx = color_counts[0][1]
@@ -46,7 +46,7 @@ def get_dominant_color_hex(image, colors=6):
             return f"#{r:02x}{g:02x}{b:02x}"
     except Exception:
         pass
-    return "#808080"  # Default gray
+    return "#808080"
 
 @dataclass
 class PipelineAgentConfig:
@@ -112,7 +112,6 @@ class PipelineRuntimeState:
     vlm_scoring_active: bool
     vlm_failure_count: int
     attention_pool: Any = None
-    # GNN additions
     video_id: str = ""
     temporal_graph: Dict = None
     kafka_producer: Any = None
@@ -129,7 +128,6 @@ class SegmentContext:
     segment_summary_class: str
     representative_clips: List[JsonDict]
     adaptive_threshold: float = 0.5
-    # GNN additions
     segment_id: str = ""
     vision_score: float = 0.0
     temporal_score: float = 0.0
@@ -140,7 +138,6 @@ class SegmentContext:
 
 class BaseAgent:
     name = "base"
-
     def run(self, *args, **kwargs):
         raise NotImplementedError
 
@@ -167,7 +164,6 @@ class PipelineBootstrapAgent(BaseAgent):
         stride = int(parameters[0]["stride"])
         top_k = int(parameters[0]["top_k"])
 
-        # Force stride to be at least 4 for speed, but respect user if set higher
         if stride < 4:
             print(f"⚠️ Adjusting stride from {stride} to 4 for speed (still accurate). To keep original, set stride>=4 in DB.")
             stride = 4
@@ -196,7 +192,6 @@ class PipelineBootstrapAgent(BaseAgent):
         public_base_url = self.deps.get_public_backend_base_url()
         os.makedirs(video_output_dir, exist_ok=True)
 
-        # ===== KAFKA PRODUCER INITIALIZATION =====
         kafka_producer = None
         try:
             from kafka import KafkaProducer
@@ -207,26 +202,19 @@ class PipelineBootstrapAgent(BaseAgent):
             print("✅ Kafka producer initialized")
         except Exception as e:
             print(f"⚠️ Kafka producer failed: {e}")
-        # ===========================================
 
         video_info = frame_extractor.get_video_info(video_path)
         fps = video_info["fps"]
         total_frames = video_info["total_frames"]
         duration = total_frames / fps if fps > 0 else 0
         segment_length_frames = int(fps * segment_duration_sec)
-        total_segments = (
-            max(1, (total_frames + segment_length_frames - 1) // max(1, segment_length_frames))
-            if total_frames > 0
-            else 1
-        )
+        total_segments = max(1, (total_frames + segment_length_frames - 1) // max(1, segment_length_frames)) if total_frames > 0 else 1
 
         print("=== Video Info ===")
         print(f"📽️ FPS: {fps}, Total Frames: {total_frames}, Duration: {duration:.2f}s")
 
-        # Initialize classifier properly
         try:
             classifier = self.deps.guaranteed_classifier_cls(video_path, stride=stride)
-            # Check if model loaded successfully
             if hasattr(classifier, 'model_loaded') and not classifier.model_loaded:
                 print("⚠️ VideoMAE classifier not available, using fallback classification")
             else:
@@ -236,14 +224,13 @@ class PipelineBootstrapAgent(BaseAgent):
             classifier = None
 
         classification_results = {
-            "class": "Pending",  # Start as Pending until we get real classification
+            "class": "Pending",
             "confidence": "0%",
             "processed_frames": 0,
             "stride_used": stride,
             "segmentPredictedClass": "Pending",
         }
 
-        # Initialize temporal attention pooling module
         attention_pool = None
         try:
             from temporal_pooling import TemporalAttentionPooling
@@ -255,7 +242,6 @@ class PipelineBootstrapAgent(BaseAgent):
         except Exception as e:
             print(f"⚠️ Attention pooling init failed: {e} - using simple averaging")
 
-        # GNN: Generate video ID
         video_id = video_stem
 
         return PipelineRuntimeState(
@@ -299,27 +285,15 @@ class SegmentScoringAgent(BaseAgent):
         self.deps = deps
 
     def _compute_adaptive_threshold(self, all_scores, percentile=85):
-        """
-        Automatically determine threshold based on score distribution.
-        Args:
-            all_scores: List of all anomaly scores from current segment
-            percentile: Use Nth percentile as threshold (85 = top 15% are anomalies)
-        Returns:
-            adaptive_threshold: float between 0.3 and 0.8
-        """
         if not all_scores:
             return self.config.anomaly_threshold
-
         scores_tensor = torch.tensor(all_scores)
         threshold = torch.quantile(scores_tensor, percentile / 100.0).item()
-
         min_threshold = 0.3
         max_threshold = 0.8
         adaptive = max(min_threshold, min(max_threshold, threshold))
-
         if self.config.debug_pipeline:
             print(f"📊 Adaptive threshold: {adaptive:.3f} (original: {self.config.anomaly_threshold})")
-
         return adaptive
 
     def run(
@@ -333,21 +307,13 @@ class SegmentScoringAgent(BaseAgent):
         segment_index = segment_start // max(1, state.segment_length_frames)
         segment_id = f"segment_{segment_index}"
         
-        # Classify THIS segment
         if state.classifier is not None:
             try:
-                segment_classification = state.classifier.process_video(
-                    start_frame=segment_start
-                )
-                
+                segment_classification = state.classifier.process_video(start_frame=segment_start)
                 predicted_class = segment_classification.get('class', 'Pending')
                 raw_confidence = segment_classification.get('raw_confidence', 0)
-                
-                # Store classification for now, we'll override after we have anomaly scores
                 state.classification_results = segment_classification
-                
                 print(f"🏷️ Segment {segment_index} VideoMAE predicts: {predicted_class} ({raw_confidence:.2f})")
-                
             except Exception as exc:
                 print(f"⚠️ Per-segment classification failed at frame {segment_start}: {exc}")
                 state.classification_results = {
@@ -377,11 +343,9 @@ class SegmentScoringAgent(BaseAgent):
             "segmentClass": state.classification_results.get("class", "Normal"),
         }
 
-        # Extract clips with safety cap
         clips = []
         max_clips_per_segment = 100
         clip_count = 0
-
         try:
             for clip_frames, clip_start_time in state.frame_extractor.extract_clips(
                 state.video_path,
@@ -399,29 +363,19 @@ class SegmentScoringAgent(BaseAgent):
             return
 
         print(f"✅ Extracted {len(clips)} clips for segment")
-
-        yield {
-            "type": "clips_extracted",
-            "count": len(clips),
-            "segment_start": segment_start,
-            "segment_end": segment_end,
-        }
+        yield {"type": "clips_extracted", "count": len(clips), "segment_start": segment_start, "segment_end": segment_end}
 
         clips_metadata: List[JsonDict] = []
         all_scores = []
 
-        # --------------------------------------------------------------
-        # PHASE 1: Compute local model scores for all clips (fast)
-        # --------------------------------------------------------------
+        # PHASE 1: local model scores for all clips
         for i, (clip_frames, clip_start_time) in enumerate(clips):
             clip_start_frame = segment_start + (i * state.stride)
             clip_end_frame = clip_start_frame + state.clip_length
             clip_center_frame = clip_start_frame + (state.clip_length // 2)
             timestamp = clip_start_time
 
-            # Get per-frame embeddings
             embeddings_result = state.feature_extractor.get_batch_embeddings_per_frame(clip_frames)
-
             if hasattr(embeddings_result, 'pooler_output'):
                 embeddings_per_frame = embeddings_result.pooler_output
             elif hasattr(embeddings_result, 'last_hidden_state'):
@@ -431,7 +385,6 @@ class SegmentScoringAgent(BaseAgent):
             else:
                 embeddings_per_frame = torch.tensor(embeddings_result)
 
-            # Apply temporal attention pooling
             if state.attention_pool is not None and embeddings_per_frame.dim() == 2:
                 with torch.no_grad():
                     embeddings_batch = embeddings_per_frame.unsqueeze(0)
@@ -446,10 +399,7 @@ class SegmentScoringAgent(BaseAgent):
             clip_id = f"segment_{segment_index}_clip_{i}"
             video_clip_id = f"{state.video_stem}__{clip_id}"
 
-            # Compute anomaly score using local model only (fast)
             try:
-                from anomaly_detector import get_scorer
-                
                 score_result = self.deps.compute_anomaly_score(
                     state.anomaly_model,
                     clip_embedding=clip_embedding,
@@ -460,11 +410,10 @@ class SegmentScoringAgent(BaseAgent):
                         "clip_index": i,
                     },
                     temporal_graph=state.temporal_graph,
-                    frame_descriptions=[],          # skip frame desc for speed
+                    frame_descriptions=[],
                     timestamp=clip_start_time,
-                    vlm_description=None,            # no VLM yet
+                    vlm_description=None,
                 )
-
                 if isinstance(score_result, dict):
                     score = score_result["score"]
                     is_anomaly = score_result.get("is_anomaly", score > 0.75)
@@ -475,7 +424,6 @@ class SegmentScoringAgent(BaseAgent):
                     is_anomaly = score > 0.75
                     explanation = f"Score: {score:.3f}"
                     adaptive_threshold_used = 0.75
-
             except Exception as e:
                 print(f"❌ Score computation failed: {e}")
                 score = 0.5
@@ -515,31 +463,15 @@ class SegmentScoringAgent(BaseAgent):
                 "end_frame": clip_end_frame,
             }
 
-        yield {
-            "type": "clips_scored",
-            "count": len(clips_metadata),
-            "segment_start": segment_start,
-            "segment_end": segment_end,
-        }
+        yield {"type": "clips_scored", "count": len(clips_metadata), "segment_start": segment_start, "segment_end": segment_end}
 
-        # --------------------------------------------------------------
-        # PHASE 2: Select top_k candidate clips (based on local scores)
-        # --------------------------------------------------------------
         adaptive_threshold = self._compute_adaptive_threshold(all_scores)
-        candidate_clips = state.clip_selector.select_diverse_clips(
-            clips_metadata,
-            score_threshold=adaptive_threshold,   # use adaptive threshold
-        )
-        # Ensure we have at least top_k clips
+        candidate_clips = state.clip_selector.select_diverse_clips(clips_metadata, score_threshold=adaptive_threshold)
         candidate_clips = candidate_clips[:state.top_k]
+        print(f"📌 Selected {len(candidate_clips)} candidate clips for post-processing")
 
-        print(f"📌 Selected {len(candidate_clips)} candidate clips for post-processing (VLM / YOLO / descriptions)")
-
-        # --------------------------------------------------------------
-        # PHASE 3: Heavy processing (VLM, YOLO, captions) ONLY for candidates
-        # --------------------------------------------------------------
+        # PHASE 2: heavy processing only for candidates
         for clip_meta in candidate_clips:
-            # 3a: VLM scoring (if enabled) – only for these top clips
             vlm_score = None
             vlm_event_description = None
             if state.vlm_scoring_active and state.vlm_failure_count < self.config.vlm_scoring_fail_limit:
@@ -551,7 +483,7 @@ class SegmentScoringAgent(BaseAgent):
                     )
                     if vlm_score is not None:
                         vlm_score = max(0.0, min(1.0, vlm_score))
-                        clip_meta["score"] = vlm_score          # override with VLM score
+                        clip_meta["score"] = vlm_score
                         clip_meta["score_source"] = "vlm"
                         clip_meta["score_meta"]["vlm_model"] = vlm_meta.get("model", "unknown")
                         vlm_event_description = vlm_meta.get("event_description") or vlm_meta.get("reason")
@@ -562,10 +494,8 @@ class SegmentScoringAgent(BaseAgent):
                     print(f"⚠️ VLM scoring error for {clip_meta['id']}: {vlm_err}")
                     state.vlm_failure_count += 1
 
-            # 3b: Frame descriptions (BLIP) – only for top clips
             frame_descriptions = []
             if clip_meta["frames"]:
-                # only sample first and last frame for speed
                 indices = [0, len(clip_meta["frames"])-1] if len(clip_meta["frames"])>1 else [0]
                 for idx in indices:
                     try:
@@ -575,14 +505,11 @@ class SegmentScoringAgent(BaseAgent):
                         pass
             clip_meta["frame_descriptions"] = frame_descriptions
 
-        # --------------------------------------------------------------
-        # OVERRIDE CLASSIFICATION based on anomaly scores
-        # --------------------------------------------------------------
+        # Final classification override
         max_score = max([c["score"] for c in candidate_clips]) if candidate_clips else 0.0
         video_mae_class = state.classification_results.get('class', 'Normal')
         video_mae_conf  = state.classification_results.get('raw_confidence', 0.0)
 
-        # VLM classification (only on first candidate clip)
         vlm_class = None
         vlm_class_conf = 0.0
         if candidate_clips and self.config.openrouter_api_key:
@@ -596,7 +523,6 @@ class SegmentScoringAgent(BaseAgent):
                     buf = BytesIO()
                     representative_frame.convert("RGB").save(buf, format="JPEG")
                     frame_b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
-
                     POSSIBLE = [
                         "Abuse", "Arrest", "Arson", "Assault", "Burglary",
                         "Explosion", "Fighting", "Normal", "RoadAccident",
@@ -647,7 +573,6 @@ class SegmentScoringAgent(BaseAgent):
             except Exception as e:
                 print(f"⚠️ VLM classification failed: {e}")
 
-        # Decision
         if max_score < 0.30:
             final_class = "Normal"
             override_reason = f"low anomaly scores (max={max_score:.3f})"
@@ -672,9 +597,6 @@ class SegmentScoringAgent(BaseAgent):
         state.classification_results['override_reason'] = override_reason
         print(f"🎯 Final segment classification: {final_class} ({override_reason})")
 
-        # --------------------------------------------------------------
-        # Build final segment context (only with candidate clips as "top")
-        # --------------------------------------------------------------
         anomalous_clip_count = sum(1 for c in candidate_clips if c["score"] >= adaptive_threshold)
         segment_summary_class = "Normal" if anomalous_clip_count == 0 else final_class
 
@@ -683,10 +605,8 @@ class SegmentScoringAgent(BaseAgent):
         semantic_score = 0.9 if final_class != "Normal" else 0.1
         anomaly_score = vision_score * 0.4 + temporal_score * 0.3 + semantic_score * 0.3
 
-        # Build scene graph placeholder
         scene_graph = {"segment_id": segment_id, "objects": [], "relations": []}
 
-        # Add node to temporal graph
         node = {
             "id": segment_id,
             "start_frame": segment_start,
@@ -702,7 +622,6 @@ class SegmentScoringAgent(BaseAgent):
             "scene_graph": scene_graph
         }
         state.temporal_graph["nodes"].append(node)
-
         if len(state.temporal_graph["nodes"]) > 1:
             prev_node = state.temporal_graph["nodes"][-2]
             edge = {
@@ -740,6 +659,7 @@ class ClipPostprocessAgent(BaseAgent):
         self.config = config
         self.deps = deps
         self.graph_persister = None
+        self.person_analyzer = PersonAnalyzer()
 
     def run(
         self,
@@ -750,12 +670,12 @@ class ClipPostprocessAgent(BaseAgent):
         representative_clips: List[JsonDict] = []
 
         for clip_meta in segment_ctx.top_clips:
-            # Use segment class for classification
             clip_classification = segment_ctx.segment_predicted_class
-            if clip_meta["score"] < segment_ctx.adaptive_threshold:
+            if clip_meta["score"] < segment_ctx.adaptive_threshold and segment_ctx.segment_predicted_class == "Normal":
                 clip_classification = "Normal"
+            elif clip_meta["score"] < 0.3 and segment_ctx.segment_predicted_class != "Normal":
+                clip_classification = segment_ctx.segment_predicted_class
 
-            # Determine risk level
             HIGH_RISK_CLASSES = {"Assault", "Shooting", "Explosion", "Arson", "Robbery"}
             MEDIUM_RISK_CLASSES = {"Vandalism", "Fighting", "Abuse", "Burglary", "Stealing", "Shoplifting", "Arrest"}
 
@@ -775,7 +695,6 @@ class ClipPostprocessAgent(BaseAgent):
             folder = os.path.join(state.video_output_dir, clip_meta["id"])
             os.makedirs(folder, exist_ok=True)
 
-            # Save score information
             with open(os.path.join(folder, "score.txt"), "w") as f:
                 f.write(f"Anomaly score: {clip_meta['score']:.4f}\n")
                 f.write(f"Threshold used: {segment_ctx.adaptive_threshold:.4f}\n")
@@ -831,7 +750,6 @@ class ClipPostprocessAgent(BaseAgent):
                 if idx == 0:
                     preview_base64 = self.deps.encode_image(annotated_frame)
 
-                # Collect object info
                 for obj in frame_objects:
                     track_id = obj.get("trackId", -1)
                     cls_name = str(obj.get("className", "unknown"))
@@ -862,7 +780,27 @@ class ClipPostprocessAgent(BaseAgent):
             object_class_counts = {cls: len(ids) for cls, ids in class_track_ids.items()}
             unique_track_count = len(unique_track_ids)
 
-            # Structured vision (BLIP or VLM) for caption
+            # ===================== PERSON ANALYSIS =====================
+            person_analysis = {}
+            try:
+                if clip_meta["frames"] and len(clip_meta["frames"]) >= 5:
+                    # Convert PIL frames to numpy BGR for MediaPipe/face detection
+                    frame_arrays = []
+                    for f in clip_meta["frames"]:
+                        if hasattr(f, 'convert'):
+                            rgb = np.array(f.convert('RGB'))
+                            bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+                            frame_arrays.append(bgr)
+                        else:
+                            frame_arrays.append(f)
+                    person_analysis = self.person_analyzer.analyze_person_clip(frame_arrays)
+                    print(f"👤 Person analysis for {clip_meta['id']}: {person_analysis}")
+                else:
+                    print(f"⚠️ Not enough frames ({len(clip_meta['frames'])}) for person analysis")
+            except Exception as pa_err:
+                print(f"⚠️ Person analysis failed: {pa_err}")
+            # ===========================================================
+
             structured_vision = {}
             try:
                 if first_frame is not None:
@@ -872,9 +810,7 @@ class ClipPostprocessAgent(BaseAgent):
                 print(f"⚠️ Caption generation failed: {e}")
                 caption = "surveillance scene"
 
-            # Generate detailed description with OpenRouter
             try:
-                # Use VLM explanation if already available, else generate fresh
                 existing_vlm_explanation = clip_meta.get("anomaly_explanation", "")
                 if existing_vlm_explanation and len(existing_vlm_explanation) > 30 and "score:" not in existing_vlm_explanation.lower():
                     description = self.deps.generate_description(
@@ -899,7 +835,6 @@ class ClipPostprocessAgent(BaseAgent):
             except Exception as e:
                 description = caption
 
-            # Save event to Node backend
             event_payload = {
                 "clipId": clip_meta["id"],
                 "videoClipId": clip_meta.get("video_clip_id"),
@@ -950,6 +885,7 @@ class ClipPostprocessAgent(BaseAgent):
                     "anomaly_score": segment_ctx.anomaly_score,
                 },
                 "risk_level": risk_level,
+                "person_analysis": person_analysis,
             }
 
             self.deps.save_abnormal_event(
@@ -981,6 +917,7 @@ class ClipPostprocessAgent(BaseAgent):
                 "classification": clip_classification,
                 "fps": fps,
                 "temporal_context": temporal_context_summary,
+                "person_analysis": person_analysis,
             }
             representative_clips.append(representative)
 
@@ -1016,6 +953,7 @@ class ClipPostprocessAgent(BaseAgent):
                 "gnn_temporal_score": segment_ctx.temporal_score,
                 "gnn_semantic_score": segment_ctx.semantic_score,
                 "gnn_anomaly_score": segment_ctx.anomaly_score,
+                "person_analysis": person_analysis,
             }
 
         segment_ctx.representative_clips = representative_clips
@@ -1043,6 +981,8 @@ class ClipPostprocessAgent(BaseAgent):
             print(f"🏷️ Classification: {clip['classification']}")
             print(f"📝 Caption: {clip['caption']}")
             print(f"📋 Description:\n{clip['description']}")
+            if clip.get('person_analysis'):
+                print(f"👤 Person analysis: {clip['person_analysis']}")
             print("----------")
         print("\n====================\n")
 

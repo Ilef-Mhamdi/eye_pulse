@@ -20,3 +20,5 @@
 /frontend/public/models/ssd_mobilenetv1_model-shard1 filter=lfs diff=lfs merge=lfs -text
 /frontend/public/models/ssd_mobilenetv1_model-shard2 filter=lfs diff=lfs merge=lfs -text
 /frontend/src/components/ai.jpg filter=lfs diff=lfs merge=lfs -text
+/backend_python/age_net.caffemodel filter=lfs diff=lfs merge=lfs -text
+/frontend/src/components/background-pic.jpg filter=lfs diff=lfs merge=lfs -text
