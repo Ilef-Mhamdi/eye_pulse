@@ -1,6 +1,6 @@
-// AdminDashboard.jsx – Complete Command Center (Ultra‑Premium, 100% Real Data)
-// All stats & charts from your backend – no mock numbers.
-// Enhanced with rotating background pattern and centered harmony.
+// AdminDashboard.jsx – Ultra-Premium Command Center
+// Real data, no mock numbers. Enhanced with elegant layout, full CRUD, live charts, and classy aesthetics.
+// No white gap at top, harmonious spacing, animated background pattern.
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import styled, { keyframes, createGlobalStyle } from 'styled-components';
@@ -13,17 +13,13 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 import {
-  FiUsers, FiUserCheck, FiUserX, FiShield, FiActivity,
-  FiTrendingUp, FiClock, FiVideo, FiEye, FiBell, FiServer,
-  FiSearch, FiPlus, FiEdit2, FiTrash2, FiUserPlus, FiChevronRight,
-  FiBarChart2, FiPieChart, FiArrowUp, FiArrowDown,
-  FiLock, FiRefreshCw, FiSettings, FiLogOut, FiGrid, FiList,
-  FiMoreVertical, FiDownload, FiFilter, FiCalendar, FiAlertTriangle,
-  FiMessageSquare, FiZap, FiShield as FiShieldIcon, FiEye as FiEyeIcon,
-  FiCpu, FiHardDrive, FiWifi, FiX, FiPlay, FiUpload, FiCheckCircle, FiAlertCircle,
-  FiKey
+  FiUsers, FiUserCheck, FiUserX, FiShield, FiActivity, FiTrendingUp,
+  FiClock, FiVideo, FiEye, FiBell, FiSearch, FiPlus, FiEdit2,
+  FiTrash2, FiUserPlus, FiBarChart2, FiPieChart,
+  FiArrowUp, FiArrowDown, FiLock, FiRefreshCw, FiCalendar, FiAlertTriangle,
+  FiCpu, FiUpload, FiKey, FiShield as FiShieldSolid
 } from 'react-icons/fi';
-import { FaShieldAlt, FaCamera, FaChartLine, FaCrown, FaUserShield, FaChartPie, FaMicrochip, FaRegClock } from 'react-icons/fa';
+import { FaChartLine, FaRegClock, FaCamera, FaShieldAlt } from 'react-icons/fa';
 import logoImage from "./logo_eyepulse (1).png";
 import cc1 from "./cc1.jpg";
 import cc2 from "./cc2.jpg";
@@ -33,7 +29,7 @@ import cc3 from "./cc3.jpg";
 // GLOBAL STYLES & ANIMATIONS
 // ======================
 const GlobalStyle = createGlobalStyle`
-  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap');
 
   :root {
     --cream: #FEFCF9;
@@ -64,8 +60,11 @@ const GlobalStyle = createGlobalStyle`
     color: var(--ink);
   }
 
-  ::selection { background: rgba(199,168,123,0.25); color: var(--ink); }
+  html {
+    scroll-padding-top: 80px; /* prevents content from hiding under fixed navbar */
+  }
 
+  ::selection { background: rgba(199,168,123,0.25); color: var(--ink); }
   ::-webkit-scrollbar { width: 4px; }
   ::-webkit-scrollbar-track { background: var(--cream-3); }
   ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 4px; }
@@ -102,7 +101,7 @@ const modalFadeIn = keyframes`
 `;
 
 // ======================
-// BACKGROUND PATTERN (ResetPassword style)
+// BACKGROUND PATTERN (animated icons grid)
 // ======================
 const BackgroundPattern = styled.div`
   position: fixed;
@@ -110,7 +109,7 @@ const BackgroundPattern = styled.div`
   left: 0;
   right: 0;
   bottom: 0;
-  opacity: 0.05;
+  opacity: 0.04;
   pointer-events: none;
   overflow: hidden;
   z-index: 0;
@@ -138,7 +137,22 @@ const BackgroundPattern = styled.div`
 `;
 
 // ======================
-// NAVIGATION
+// TOP BAR (gold animated line)
+// ======================
+const TopBar = styled.div`
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-light), var(--gold-dark), var(--gold));
+  background-size: 200% 100%;
+  animation: ${shimmerGold} 3s linear infinite;
+  z-index: 1001;
+`;
+
+// ======================
+// NAVBAR (fixed, with blur)
 // ======================
 const NavBar = styled.nav`
   position: fixed;
@@ -146,25 +160,23 @@ const NavBar = styled.nav`
   left: 0;
   right: 0;
   z-index: 1000;
-  padding: 1rem 5rem;
+  padding: 1rem 2rem;
   background: ${props => props.$scrolled ? 'rgba(46, 36, 31, 0.98)' : 'rgba(46, 36, 31, 0.92)'};
   backdrop-filter: blur(16px);
   transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
   border-bottom: 1px solid rgba(199, 168, 123, 0.2);
- 
+
   @media (max-width: 768px) {
-    padding: 1rem 1.5rem;
+    padding: 0.8rem 1.5rem;
   }
 `;
 
 const NavContent = styled.div`
-  max-width: 1600px;
+  max-width: 1440px;
   margin: 0 auto;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 2rem;
-  flex-wrap: wrap;
 `;
 
 const Logo = styled.div`
@@ -172,12 +184,15 @@ const Logo = styled.div`
   align-items: center;
   gap: 12px;
   cursor: pointer;
- 
-  img { height: 36px; width: auto; }
- 
+
+  img {
+    height: 32px;
+    width: auto;
+  }
+
   span {
     font-family: 'Playfair Display', serif;
-    font-size: 1rem;
+    font-size: 0.9rem;
     font-weight: 400;
     letter-spacing: 4px;
     color: var(--cream);
@@ -186,10 +201,12 @@ const Logo = styled.div`
 
 const NavLinks = styled.div`
   display: flex;
-  gap: 3rem;
+  gap: 2.5rem;
   align-items: center;
- 
-  @media (max-width: 768px) { display: none; }
+
+  @media (max-width: 768px) {
+    display: none;
+  }
 `;
 
 const NavLink = styled.a`
@@ -200,21 +217,24 @@ const NavLink = styled.a`
   letter-spacing: 2px;
   cursor: pointer;
   transition: color 0.3s ease;
- 
-  &:hover { color: var(--gold-light); }
+
+  &:hover {
+    color: var(--gold-light);
+  }
 `;
 
 // ======================
-// HERO CAROUSEL
+// HERO SECTION (no gap)
 // ======================
 const HeroSection = styled.section`
-  min-height: 65vh;
+  min-height: 70vh;
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  margin-top: 70px;
+  margin-top: 0; /* removed margin-top, gap fixed */
+  padding-top: 70px; /* compensates for fixed navbar */
 `;
 
 const HeroCarousel = styled.div`
@@ -226,7 +246,7 @@ const CarouselSlide = styled.div`
   position: absolute;
   inset: 0;
   opacity: ${p => p.$active ? 1 : 0};
-  transition: opacity 1.4s cubic-bezier(0.4,0,0.2,1);
+  transition: opacity 1.4s cubic-bezier(0.4, 0, 0.2, 1);
 
   img {
     width: 100%;
@@ -241,7 +261,7 @@ const CarouselSlide = styled.div`
 const HeroOverlay = styled.div`
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(46,36,31,0.4) 0%, rgba(46,36,31,0.75) 100%);
+  background: linear-gradient(to bottom, rgba(46, 36, 31, 0.4) 0%, rgba(46, 36, 31, 0.75) 100%);
   z-index: 1;
 `;
 
@@ -249,29 +269,29 @@ const HeroContent = styled.div`
   position: relative;
   z-index: 2;
   text-align: center;
-  max-width: 860px;
+  max-width: 800px;
   animation: ${fadeInUp} 0.9s ease both;
 `;
 
 const HeroEyebrow = styled.div`
   display: inline-block;
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   letter-spacing: 4px;
   color: var(--gold-light);
-  border: 1px solid rgba(199,168,123,0.3);
+  border: 1px solid rgba(199, 168, 123, 0.3);
   padding: 0.35rem 1.2rem;
   margin-bottom: 1.8rem;
-  background: rgba(199,168,123,0.06);
+  background: rgba(199, 168, 123, 0.06);
 `;
 
 const HeroTitle = styled.h1`
   font-family: 'Playfair Display', serif;
-  font-size: 4.2rem;
+  font-size: 3.8rem;
   font-weight: 500;
   color: #fff;
   line-height: 1.08;
   letter-spacing: -1px;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
 
   .gold {
     background: linear-gradient(120deg, #E8DBC8, #C7A87B, #E8DBC8);
@@ -283,15 +303,17 @@ const HeroTitle = styled.h1`
     font-style: italic;
   }
 
-  @media (max-width: 768px) { font-size: 2.5rem; }
+  @media (max-width: 768px) {
+    font-size: 2.5rem;
+  }
 `;
 
 const HeroSubtitle = styled.p`
-  font-size: 1rem;
-  color: rgba(255,255,255,0.78);
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.8);
   line-height: 1.75;
-  max-width: 580px;
-  margin: 0 auto 2.5rem;
+  max-width: 550px;
+  margin: 0 auto;
   font-weight: 300;
 `;
 
@@ -309,71 +331,67 @@ const Dot = styled.button`
   width: ${p => p.$active ? "24px" : "6px"};
   height: 6px;
   border-radius: 3px;
-  background: ${p => p.$active ? "var(--gold)" : "rgba(232,219,200,0.35)"};
+  background: ${p => p.$active ? "var(--gold)" : "rgba(232, 219, 200, 0.35)"};
   border: none;
   cursor: pointer;
   transition: all 0.4s ease;
 `;
 
 // ======================
-// PAGE CONTAINER & MAIN WRAPPER
+// LAYOUT COMPONENTS
 // ======================
-const PageContainer = styled.div`
-  min-height: 100vh;
-  background: var(--cream);
-  position: relative;
-  overflow-x: hidden;
-`;
-
-const TopBar = styled.div`
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, var(--gold), var(--gold-light), var(--gold-dark), var(--gold));
-  background-size: 200% 100%;
-  animation: ${shimmerGold} 3s linear infinite;
-  z-index: 1001;
-`;
-
-const MainWrapper = styled.div`
-  max-width: 1600px;
+const MaxWidth = styled.div`
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 0rem 3rem 3rem 3rem;
+  padding: 0 2rem;
   position: relative;
   z-index: 1;
-  
+
   @media (max-width: 768px) {
-    padding: 0rem 1.5rem 1.5rem 1.5rem;
+    padding: 0 1.5rem;
   }
 `;
 
-// Background floating emojis (ultra-subtle)
-const BlurredEmoji = styled(motion.div)`
-  position: absolute;
-  font-size: 2.5rem;
-  filter: blur(6px);
-  opacity: 0.04;
-  pointer-events: none;
-  user-select: none;
-  z-index: 0;
-  white-space: nowrap;
+const Section = styled.section`
+  margin-bottom: 3rem;
+`;
+
+const SectionTitle = styled.h2`
+  font-family: 'Playfair Display', serif;
+  font-size: 1.8rem;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.3px;
+
+  span {
+    color: var(--gold);
+    font-style: italic;
+  }
+`;
+
+const SectionSubtitle = styled.p`
+  color: var(--ink-3);
+  font-size: 0.85rem;
+  margin-bottom: 2rem;
+  border-left: 2px solid var(--gold);
+  padding-left: 1rem;
+  font-weight: 400;
 `;
 
 // ======================
-// STATS GRID
+// STATS CARDS
 // ======================
 const StatsGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 1.5rem;
   margin-bottom: 2.5rem;
-  
+
   @media (max-width: 1024px) {
     grid-template-columns: repeat(2, 1fr);
   }
-  
+
   @media (max-width: 640px) {
     grid-template-columns: 1fr;
   }
@@ -381,14 +399,14 @@ const StatsGrid = styled.div`
 
 const StatCard = styled(motion.div)`
   background: var(--white);
-  border-radius: 16px;
+  border-radius: 24px;
   padding: 1.5rem;
   border: 1px solid rgba(199, 168, 123, 0.15);
   transition: all 0.3s ease;
   position: relative;
   overflow: hidden;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
-  
+
   &::after {
     content: '';
     position: absolute;
@@ -396,69 +414,70 @@ const StatCard = styled(motion.div)`
     left: 0;
     width: 0;
     height: 3px;
-    background: var(--gold);
+    background: linear-gradient(90deg, var(--gold), var(--gold-light));
     transition: width 0.3s ease;
   }
-  
+
   &:hover {
     transform: translateY(-4px);
-    box-shadow: 0 20px 30px -12px rgba(46,36,31,0.12);
+    box-shadow: 0 20px 30px -12px rgba(46, 36, 31, 0.15);
     border-color: rgba(199, 168, 123, 0.3);
-    
-    &::after { width: 100%; }
+    &::after {
+      width: 100%;
+    }
   }
-`;
 
-const StatIconWrapper = styled.div`
-  width: 48px;
-  height: 48px;
-  background: linear-gradient(135deg, var(--cream-3), var(--cream-2));
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 1rem;
-  
-  svg {
-    font-size: 1.3rem;
-    color: var(--gold-dark);
+  .icon {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, var(--cream-3), var(--cream-2));
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+
+    svg {
+      font-size: 1.3rem;
+      color: var(--gold-dark);
+    }
   }
-`;
 
-const StatNumber = styled.div`
-  font-family: 'Playfair Display', serif;
-  font-size: 2.2rem;
-  font-weight: 500;
-  color: var(--ink);
-  margin-bottom: 0.2rem;
-  letter-spacing: -0.5px;
-`;
+  .number {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 0.2rem;
+    letter-spacing: -0.5px;
+  }
 
-const StatLabel = styled.div`
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
-  color: var(--ink-3);
-  font-weight: 600;
-`;
+  .label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--ink-3);
+    font-weight: 600;
+  }
 
-const StatTrend = styled.div`
-  font-size: 0.7rem;
-  margin-top: 0.75rem;
-  color: ${props => props.$positive ? '#10b981' : '#ef4444'};
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid rgba(199, 168, 123, 0.08);
+  .trend {
+    font-size: 0.7rem;
+    margin-top: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgba(199, 168, 123, 0.1);
+    color: ${props => props.$positive ? '#10b981' : '#ef4444'};
+  }
 `;
 
 // ======================
 // TODAY'S ACTIVITY CARD
 // ======================
-const TodayActivityCard = styled.div`
+const TodayCard = styled.div`
   background: linear-gradient(135deg, var(--white), var(--cream-2));
-  border-radius: 16px;
+  border-radius: 24px;
   padding: 1.2rem 1.8rem;
   margin-bottom: 2rem;
   border: 1px solid rgba(199, 168, 123, 0.2);
@@ -467,8 +486,9 @@ const TodayActivityCard = styled.div`
   align-items: center;
   flex-wrap: wrap;
   gap: 1rem;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.02);
-  
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+  transition: all 0.3s ease;
+
   .label {
     font-size: 0.7rem;
     letter-spacing: 1.5px;
@@ -476,13 +496,19 @@ const TodayActivityCard = styled.div`
     color: var(--ink-3);
     font-weight: 600;
   }
+
   .value {
     font-size: 2rem;
     font-family: 'Playfair Display', serif;
     font-weight: 600;
     color: var(--gold);
   }
-  .unit { font-size: 0.7rem; color: var(--ink-4); margin-left: 4px; }
+
+  .unit {
+    font-size: 0.7rem;
+    color: var(--ink-4);
+    margin-left: 4px;
+  }
 `;
 
 // ======================
@@ -493,7 +519,7 @@ const ChartsGrid = styled.div`
   grid-template-columns: repeat(2, 1fr);
   gap: 1.5rem;
   margin-bottom: 2.5rem;
-  
+
   @media (max-width: 1024px) {
     grid-template-columns: 1fr;
   }
@@ -501,397 +527,307 @@ const ChartsGrid = styled.div`
 
 const ChartCard = styled(motion.div)`
   background: var(--white);
-  border-radius: 16px;
+  border-radius: 24px;
   border: 1px solid rgba(199, 168, 123, 0.15);
   overflow: hidden;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.02);
-  
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+
   &:hover {
-    box-shadow: 0 12px 24px -12px rgba(46,36,31,0.1);
+    box-shadow: 0 12px 24px -12px rgba(46, 36, 31, 0.12);
     border-color: rgba(199, 168, 123, 0.3);
+  }
+
+  .head {
+    padding: 1rem 1.5rem;
+    background: var(--cream-2);
+    border-bottom: 1px solid rgba(199, 168, 123, 0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    h3 {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+
+      svg {
+        color: var(--gold);
+        font-size: 0.9rem;
+      }
+    }
+
+    button {
+      background: transparent;
+      border: none;
+      color: var(--ink-4);
+      cursor: pointer;
+      padding: 0.25rem;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+
+      &:hover {
+        color: var(--gold);
+        background: rgba(199, 168, 123, 0.1);
+      }
+    }
+  }
+
+  .body {
+    padding: 1rem;
+    height: 260px;
   }
 `;
 
-const ChartHeader = styled.div`
-  padding: 1rem 1.5rem;
-  border-bottom: 1px solid rgba(199, 168, 123, 0.08);
+// ======================
+// PERSONNEL SECTION (Card Grid)
+// ======================
+const PersonnelGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+`;
+
+const UserCard = styled(motion.div)`
+  background: var(--white);
+  border-radius: 20px;
+  border: 1px solid rgba(199, 168, 123, 0.15);
+  padding: 1rem;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  background: var(--cream-2);
-  
-  h3 {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--ink);
+  gap: 1rem;
+  transition: all 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 20px -10px rgba(0, 0, 0, 0.08);
+    border-color: rgba(199, 168, 123, 0.25);
+  }
+
+  .avatar {
+    width: 52px;
+    height: 52px;
+    background: linear-gradient(135deg, var(--cream-3), var(--cream-2));
+    border-radius: 18px;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    
-    svg { color: var(--gold); font-size: 0.9rem; }
+    justify-content: center;
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--gold-dark);
   }
-  
-  .refresh-btn {
-    background: transparent;
-    border: none;
-    color: var(--ink-4);
-    cursor: pointer;
-    padding: 0.25rem;
-    border-radius: 8px;
-    transition: all 0.2s ease;
-    
-    &:hover {
-      color: var(--gold);
-      background: rgba(199, 168, 123, 0.1);
+
+  .info {
+    flex: 1;
+
+    h4 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 0.2rem;
+      color: var(--ink);
+    }
+
+    .email {
+      font-size: 0.7rem;
+      color: var(--ink-4);
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+
+      span {
+        font-size: 0.6rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: 40px;
+        background: var(--cream-3);
+        color: var(--ink-3);
+      }
+
+      .admin {
+        background: rgba(199, 168, 123, 0.2);
+        color: var(--gold-dark);
+      }
+
+      .active {
+        background: #e8f5e9;
+        color: #22c55e;
+      }
+
+      .blocked {
+        background: #fee2e2;
+        color: #ef4444;
+      }
+    }
+  }
+
+  .actions {
+    display: flex;
+    gap: 6px;
+
+    button {
+      padding: 6px;
+      background: rgba(199, 168, 123, 0.08);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--ink-4);
+      transition: all 0.2s ease;
+
+      &:hover {
+        background: rgba(199, 168, 123, 0.2);
+        color: var(--gold);
+      }
+
+      &.danger:hover {
+        background: #fee2e2;
+        color: #ef4444;
+      }
     }
   }
 `;
 
-const ChartContainer = styled.div`
-  padding: 1rem;
-  height: 260px;
+// ======================
+// CAMERA STRIP
+// ======================
+const CameraStrip = styled.div`
+  background: var(--white);
+  border-radius: 20px;
+  border: 1px solid rgba(199, 168, 123, 0.15);
+  padding: 1rem 1.5rem;
+  margin-bottom: 2rem;
+  transition: all 0.2s ease;
+
+  h3 {
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink);
+
+    svg {
+      color: var(--gold);
+    }
+  }
+
+  .cameras {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+
+    .cam {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--cream-2);
+      padding: 0.4rem 1rem;
+      border-radius: 40px;
+      font-size: 0.75rem;
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: all 0.2s ease;
+
+      &:hover {
+        background: var(--cream-3);
+        transform: translateY(-1px);
+      }
+
+      .status {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: ${p => p.$online ? '#22c55e' : '#ef4444'};
+        animation: ${p => p.$online ? glowPulse : 'none'} 1.5s infinite;
+      }
+    }
+  }
 `;
 
 // ======================
-// TWO COLUMN LAYOUT
+// INFO GRID (Alerts & Activity)
 // ======================
-const TwoColumnLayout = styled.div`
+const InfoGrid = styled.div`
   display: grid;
-  grid-template-columns: 1fr 380px;
+  grid-template-columns: 1fr 1fr;
   gap: 1.5rem;
-  
-  @media (max-width: 1024px) {
+  margin-bottom: 2rem;
+
+  @media (max-width: 768px) {
     grid-template-columns: 1fr;
   }
 `;
 
-// User Management
-const UserManagementCard = styled.div`
+const InfoCard = styled.div`
   background: var(--white);
-  border-radius: 16px;
+  border-radius: 20px;
   border: 1px solid rgba(199, 168, 123, 0.15);
   overflow: hidden;
-`;
+  transition: all 0.2s ease;
 
-const CardHeader = styled.div`
-  padding: 1rem 1.5rem;
-  border-bottom: 1px solid rgba(199, 168, 123, 0.08);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  background: var(--cream-2);
-  
-  h2 {
-    font-size: 0.85rem;
+  .head {
+    padding: 0.8rem 1.2rem;
+    background: var(--cream-2);
+    border-bottom: 1px solid rgba(199, 168, 123, 0.1);
     font-weight: 600;
-    color: var(--ink);
+    font-size: 0.75rem;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    
-    svg { color: var(--gold); font-size: 1rem; }
-  }
-`;
+    gap: 8px;
 
-const AddButton = styled.button`
-  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
-  border: none;
-  padding: 0.45rem 1.2rem;
-  border-radius: 40px;
-  font-weight: 600;
-  font-size: 0.7rem;
-  color: white;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  transition: all 0.2s ease;
-  letter-spacing: 0.5px;
-  
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 14px rgba(199, 168, 123, 0.3);
-  }
-`;
-
-const SearchBar = styled.div`
-  padding: 1rem 1.5rem;
-  border-bottom: 1px solid rgba(199, 168, 123, 0.06);
-  position: relative;
-  
-  svg {
-    position: absolute;
-    left: 2.2rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--gold);
-    font-size: 0.85rem;
-    opacity: 0.6;
-  }
-  
-  input {
-    width: 100%;
-    padding: 0.7rem 1rem 0.7rem 2.5rem;
-    border: 1px solid rgba(199, 168, 123, 0.2);
-    border-radius: 12px;
-    font-size: 0.8rem;
-    background: var(--white);
-    transition: all 0.2s ease;
-    font-family: 'DM Sans', sans-serif;
-    
-    &:focus {
-      outline: none;
-      border-color: var(--gold);
-      box-shadow: 0 0 0 3px rgba(199, 168, 123, 0.1);
-    }
-    
-    &::placeholder { color: var(--ink-4); }
-  }
-`;
-
-const UserTable = styled.table`
-  width: 100%;
-  border-collapse: collapse;
-`;
-
-const Th = styled.th`
-  text-align: left;
-  padding: 0.75rem 1rem;
-  background: var(--cream-2);
-  color: var(--ink-3);
-  font-size: 0.6rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  border-bottom: 1px solid rgba(199, 168, 123, 0.08);
-`;
-
-const Td = styled.td`
-  padding: 0.75rem 1rem;
-  color: var(--ink-2);
-  font-size: 0.8rem;
-  border-bottom: 1px solid rgba(199, 168, 123, 0.04);
-  vertical-align: middle;
-  
-  tr:hover & { background: rgba(199, 168, 123, 0.02); }
-`;
-
-const UserAvatar = styled.div`
-  width: 36px;
-  height: 36px;
-  background: linear-gradient(135deg, var(--cream-3), var(--cream-2));
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  color: var(--gold-dark);
-  font-size: 0.85rem;
-`;
-
-const UserInfo = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-`;
-
-const RoleBadge = styled.span`
-  display: inline-block;
-  padding: 0.2rem 0.7rem;
-  border-radius: 40px;
-  font-size: 0.65rem;
-  font-weight: 600;
-  background: ${props => props.$admin ? 'rgba(199,168,123,0.15)' : 'var(--cream-3)'};
-  color: ${props => props.$admin ? 'var(--gold-dark)' : 'var(--ink-3)'};
-`;
-
-const StatusBadge = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0.7rem;
-  border-radius: 40px;
-  font-size: 0.65rem;
-  font-weight: 500;
-  background: ${props => props.$active ? '#e8f5e9' : '#f5f5f5'};
-  color: ${props => props.$active ? '#22c55e' : '#999'};
-  
-  .dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: currentColor;
-  }
-`;
-
-const ActionGroup = styled.div`
-  display: flex;
-  gap: 0.3rem;
-  flex-wrap: wrap;
-`;
-
-const ActionBtn = styled.button`
-  background: rgba(199, 168, 123, 0.06);
-  border: none;
-  padding: 0.35rem 0.55rem;
-  border-radius: 8px;
-  cursor: pointer;
-  color: ${props => props.$danger ? '#ef4444' : 'var(--ink-4)'};
-  transition: all 0.2s ease;
-  
-  &:hover {
-    background: ${props => props.$danger ? '#fee2e2' : 'rgba(199, 168, 123, 0.15)'};
-    color: ${props => props.$danger ? '#dc2626' : 'var(--gold)'};
-  }
-`;
-
-// Sidebar Components
-const Sidebar = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-`;
-
-const CameraSection = styled.div`
-  background: var(--white);
-  border-radius: 16px;
-  border: 1px solid rgba(199, 168, 123, 0.15);
-  overflow: hidden;
-`;
-
-const CameraItem = styled.div`
-  padding: 0.8rem 1rem;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  border-bottom: 1px solid rgba(199, 168, 123, 0.06);
-  transition: all 0.2s ease;
-  cursor: pointer;
-  position: relative;
-  
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 3px;
-    background: ${props => props.$active ? '#22c55e' : 'transparent'};
-  }
-  
-  &:hover {
-    background: rgba(199, 168, 123, 0.02);
-    transform: translateX(2px);
-  }
-  
-  .camera-icon {
-    width: 36px;
-    height: 36px;
-    background: rgba(199, 168, 123, 0.08);
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    
     svg {
-      font-size: 1rem;
-      color: ${props => props.$active ? '#22c55e' : 'var(--ink-4)'};
+      color: var(--gold);
     }
   }
-  
-  .camera-info {
-    flex: 1;
-    
-    strong { display: block; font-size: 0.8rem; color: var(--ink); font-weight: 600; }
-    span { font-size: 0.6rem; color: var(--ink-4); }
+
+  .list {
+    max-height: 300px;
+    overflow-y: auto;
+
+    .item {
+      padding: 0.8rem 1.2rem;
+      border-bottom: 1px solid rgba(199, 168, 123, 0.06);
+      display: flex;
+      gap: 10px;
+      transition: background 0.2s;
+
+      &:hover {
+        background: rgba(199, 168, 123, 0.02);
+      }
+
+      .icon {
+        font-size: 1rem;
+        color: var(--gold);
+      }
+
+      .content {
+        flex: 1;
+
+        .title {
+          font-size: 0.75rem;
+          font-weight: 500;
+          color: var(--ink-2);
+        }
+
+        .time {
+          font-size: 0.6rem;
+          color: var(--ink-4);
+          margin-top: 2px;
+        }
+      }
+    }
   }
 `;
 
-const CameraPlaceholder = styled.div`
-  background: rgba(199, 168, 123, 0.03);
-  border-radius: 12px;
-  margin: 1rem;
-  padding: 1rem;
-  text-align: center;
-  border: 1px dashed rgba(199, 168, 123, 0.25);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  
-  svg { font-size: 1.4rem; color: var(--gold); margin-bottom: 0.5rem; opacity: 0.5; }
-  p { font-size: 0.7rem; color: var(--ink-4); margin: 0; }
-  
-  &:hover {
-    background: rgba(199, 168, 123, 0.06);
-    border-color: rgba(199, 168, 123, 0.4);
-    svg { opacity: 0.8; }
-  }
-`;
-
-const ActivityLog = styled.div`
-  background: var(--white);
-  border-radius: 16px;
-  border: 1px solid rgba(199, 168, 123, 0.15);
-  overflow: hidden;
-`;
-
-const ActivityItem = styled.div`
-  padding: 0.75rem 1rem;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  border-bottom: 1px solid rgba(199, 168, 123, 0.06);
-  transition: all 0.2s ease;
-  
-  &:hover { background: rgba(199, 168, 123, 0.02); }
-  
-  .activity-icon {
-    width: 32px;
-    height: 32px;
-    background: rgba(199, 168, 123, 0.08);
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    
-    svg { font-size: 0.9rem; color: var(--gold); }
-  }
-`;
-
-const ActivityText = styled.div`
-  flex: 1;
-  
-  .action { font-size: 0.75rem; color: var(--ink-2); font-weight: 500; }
-  .time { font-size: 0.6rem; color: var(--ink-4); margin-top: 0.2rem; }
-`;
-
-const AlertsSection = styled.div`
-  background: var(--white);
-  border-radius: 16px;
-  border: 1px solid rgba(199, 168, 123, 0.15);
-  overflow: hidden;
-`;
-
-const AlertItem = styled.div`
-  padding: 0.8rem 1rem;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  border-bottom: 1px solid rgba(199, 168, 123, 0.06);
-  border-left: 3px solid ${props => props.$severity === 'high' ? 'var(--risk-high)' : props.$severity === 'medium' ? 'var(--risk-med)' : 'var(--gold)'};
-  
-  .alert-icon { color: ${props => props.$severity === 'high' ? 'var(--risk-high)' : 'var(--gold)'}; font-size: 1rem; }
-  
-  .alert-content {
-    flex: 1;
-    .title { font-size: 0.75rem; font-weight: 600; color: var(--ink); }
-    .time { font-size: 0.6rem; color: var(--ink-4); margin-top: 2px; }
-  }
-`;
-
-// Modals
+// ======================
+// MODALS
+// ======================
 const ModalOverlay = styled.div`
   position: fixed;
   top: 0;
@@ -909,51 +845,72 @@ const ModalOverlay = styled.div`
 
 const ModalContainer = styled(motion.div)`
   background: var(--white);
-  border-radius: 24px;
+  border-radius: 28px;
   width: 90%;
-  max-width: 520px;
+  max-width: 500px;
   max-height: 90vh;
   overflow-y: auto;
   position: relative;
   box-shadow: 0 30px 50px -20px rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(199, 168, 123, 0.2);
-`;
 
-const ModalHeader = styled.div`
-  padding: 1.2rem 1.5rem;
-  border-bottom: 1px solid rgba(199, 168, 123, 0.1);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  
-  h3 {
-    font-family: 'Playfair Display', serif;
-    font-size: 1.1rem;
-    color: var(--ink);
-    margin: 0;
-    font-weight: 500;
-  }
-  
-  button {
-    background: transparent;
-    border: none;
-    font-size: 1.2rem;
-    cursor: pointer;
-    color: var(--ink-4);
-    transition: all 0.2s ease;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
+  .head {
+    padding: 1.2rem 1.5rem;
+    border-bottom: 1px solid rgba(199, 168, 123, 0.1);
     display: flex;
+    justify-content: space-between;
     align-items: center;
-    justify-content: center;
-    
-    &:hover { background: var(--cream-3); color: #ef4444; }
-  }
-`;
 
-const ModalBody = styled.div`
-  padding: 1.5rem;
+    h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      color: var(--ink);
+      margin: 0;
+      font-weight: 500;
+    }
+
+    button {
+      background: transparent;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: var(--ink-4);
+      transition: all 0.2s ease;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      &:hover {
+        background: var(--cream-3);
+        color: #ef4444;
+      }
+    }
+  }
+
+  .body {
+    padding: 1.5rem;
+  }
+
+  .footer {
+    padding: 1rem 1.5rem 1.5rem;
+    display: flex;
+    gap: 1rem;
+
+    button {
+      flex: 1;
+      padding: 0.7rem;
+      border-radius: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 0.75rem;
+      letter-spacing: 1px;
+      border: none;
+    }
+  }
 `;
 
 const FormGroup = styled.div`
@@ -974,11 +931,11 @@ const Input = styled.input`
   width: 100%;
   padding: 0.7rem 1rem;
   border: 1px solid var(--cream-3);
-  border-radius: 12px;
+  border-radius: 14px;
   font-size: 0.85rem;
   transition: all 0.2s ease;
   font-family: 'DM Sans', sans-serif;
-  
+
   &:focus {
     outline: none;
     border-color: var(--gold);
@@ -990,67 +947,24 @@ const Select = styled.select`
   width: 100%;
   padding: 0.7rem 1rem;
   border: 1px solid var(--cream-3);
-  border-radius: 12px;
+  border-radius: 14px;
   font-size: 0.85rem;
   background: white;
   font-family: 'DM Sans', sans-serif;
-  
-  &:focus { outline: none; border-color: var(--gold); }
-`;
 
-const ModalFooter = styled.div`
-  padding: 1rem 1.5rem 1.5rem;
-  display: flex;
-  gap: 1rem;
-  
-  button {
-    flex: 1;
-    padding: 0.7rem;
-    border-radius: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    font-size: 0.75rem;
-    letter-spacing: 1px;
+  &:focus {
+    outline: none;
+    border-color: var(--gold);
   }
 `;
 
-const SubmitBtn = styled.button`
-  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
-  border: none;
-  color: white;
-  
-  &:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(199, 168, 123, 0.3); }
-`;
-
-const CancelBtn = styled.button`
-  background: var(--cream-3);
-  border: none;
-  color: var(--ink-3);
-  
-  &:hover { background: var(--cream-2); }
-`;
-
-const DeleteConfirmModal = styled(ModalContainer)`
-  max-width: 400px;
-  text-align: center;
-`;
-
-const EmptyState = styled.tr`
-  td {
-    text-align: center;
-    padding: 2.5rem;
-    color: var(--ink-4);
-    
-    svg { font-size: 2rem; margin-bottom: 0.5rem; opacity: 0.4; }
-    div { margin-top: 0.5rem; font-size: 0.8rem; }
-  }
-`;
-
+// ======================
+// UTILITY COMPONENTS
+// ======================
 const LoadingSpinner = styled.div`
   width: 32px;
   height: 32px;
-  border: 2px solid rgba(199,168,123,0.2);
+  border: 2px solid rgba(199, 168, 123, 0.2);
   border-top-color: var(--gold);
   border-radius: 50%;
   animation: ${spin} 0.8s linear infinite;
@@ -1059,7 +973,7 @@ const LoadingSpinner = styled.div`
 
 const SkeletonLoader = styled.div`
   width: 100%;
-  height: 200px;
+  height: 100%;
   background: linear-gradient(90deg, var(--cream-2) 25%, var(--cream-3) 50%, var(--cream-2) 75%);
   background-size: 200% 100%;
   animation: ${shimmerGold} 1.5s infinite;
@@ -1068,10 +982,10 @@ const SkeletonLoader = styled.div`
 
 const LiveClock = styled.div`
   font-family: 'DM Sans', monospace;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--gold);
-  background: rgba(199,168,123,0.1);
+  background: rgba(199, 168, 123, 0.1);
   padding: 0.3rem 0.8rem;
   border-radius: 40px;
   letter-spacing: 1px;
@@ -1084,12 +998,12 @@ const SystemStatus = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(199,168,123,0.08);
+  background: rgba(199, 168, 123, 0.08);
   padding: 0.3rem 0.8rem;
   border-radius: 40px;
   font-size: 0.7rem;
   color: var(--ink-3);
-  
+
   .dot {
     width: 8px;
     height: 8px;
@@ -1119,9 +1033,6 @@ const CustomTooltip = ({ active, payload, label }) => {
   return null;
 };
 
-// ======================
-// CAROUSEL IMAGES
-// ======================
 const carouselImages = [
   { url: cc1, text: "Command Center" },
   { url: cc2, text: "Real-time Intelligence" },
@@ -1136,7 +1047,6 @@ const AdminDashboard = () => {
   const [scrolled, setScrolled] = useState(false);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [users, setUsers] = useState([]);
-  const [filteredUsers, setFilteredUsers] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -1156,32 +1066,39 @@ const AdminDashboard = () => {
   const [riskLevelData, setRiskLevelData] = useState([]);
   const [dailyDetectionData, setDailyDetectionData] = useState([]);
   const [hourlyActivityData, setHourlyActivityData] = useState([]);
-  
+
   const [historyEvents, setHistoryEvents] = useState([]);
   const [recentAlerts, setRecentAlerts] = useState([]);
   const [todayEventCount, setTodayEventCount] = useState(0);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [lastUpdated, setLastUpdated] = useState(new Date());
 
-  const [cameras] = useState([
-    { id: 1, name: 'Main Entrance', location: 'Front Door', status: 'online' },
-    { id: 2, name: 'Executive Wing', location: 'East Corridor', status: 'online' },
-    { id: 3, name: 'Server Room', location: 'Data Center', status: 'offline' },
-    { id: 4, name: 'Loading Dock', location: 'North Exit', status: 'online' },
-    { id: 5, name: 'Parking Structure', location: 'Level B2', status: 'online' },
-  ]);
+  // Ref to prevent multiple simultaneous fetches
+  const fetchingRef = useRef(false);
 
-  const floatingEmojis = useMemo(() => [
-    '🛡️', '⚡', '🔒', '📡', '👁️', '🎛️', '🔔', '⚙️', '🎯', '🔐', '💎', '🌐', '🖥️', '📊', '🔧'
-  ], []);
+  const cameras = [
+    { id: 1, name: 'Main Entrance', location: 'Front Door', online: true },
+    { id: 2, name: 'Executive Wing', location: 'East Corridor', online: true },
+    { id: 3, name: 'Server Room', location: 'Data Center', online: false },
+    { id: 4, name: 'Parking Structure', location: 'Level B2', online: true },
+    { id: 5, name: 'Loading Dock', location: 'North Exit', online: true },
+  ];
 
-  // Background pattern icons (ResetPassword style)
+  // Background pattern icons (animated grid)
   const patternIcons = useMemo(() => {
-    const icons = [<FiShieldIcon />, <FiLock />, <FiKey />, <FaCamera />, <FiEye />, <FiActivity />];
+    const icons = [<FiShieldSolid />, <FiLock />, <FiKey />, <FaCamera />, <FiEye />, <FiActivity />];
     return Array(144).fill().map((_, i) => icons[i % icons.length]);
   }, []);
 
-  // Helper functions
+  // Memoize filtered users
+  const filteredUsers = useMemo(() => {
+    if (!searchTerm) return users;
+    return users.filter(user =>
+      user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [users, searchTerm]);
+
   const formatDateKey = (date) => {
     const d = new Date(date);
     return d.toLocaleDateString('en-US', { weekday: 'short' });
@@ -1192,6 +1109,7 @@ const AdminDashboard = () => {
   const getHourLabel = (hour) => `${hour}:00`;
 
   const computeRealAnalytics = useCallback((usersList, historyList) => {
+    // User growth (last 7 days cumulative)
     const last7Days = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
@@ -1212,14 +1130,16 @@ const AdminDashboard = () => {
       return { day, users: cumulative };
     });
     setUserGrowthData(growthData);
-    
+
+    // Role distribution
     const adminCount = usersList.filter(u => u.role === 'admin').length;
     const regularCount = usersList.length - adminCount;
     setRoleDistribution([
       { name: 'Command Staff', value: adminCount, color: 'var(--gold)' },
       { name: 'Operators', value: regularCount, color: 'var(--gold-light)' }
     ]);
-    
+
+    // Weekly active users
     const activeByDay = {};
     last7Days.forEach(day => { activeByDay[day] = new Set(); });
     historyList.forEach(event => {
@@ -1233,21 +1153,23 @@ const AdminDashboard = () => {
       active: activeByDay[day]?.size || 0
     }));
     setWeeklyActiveData(weeklyActive);
-    
-    let logins = 0, uploads = 0, analyses = 0, alerts = 0;
+
+    // Activity metrics
+    let logins = 0, uploads = 0, analyses = 0, alertsCount = 0;
     historyList.forEach(event => {
       if (event.type === 'login') logins++;
       else if (event.type === 'upload') uploads++;
       else if (event.type === 'analysis') analyses++;
-      if (event.score && event.score > 0.6) alerts++;
+      if (event.score && event.score > 0.6) alertsCount++;
     });
     setActivityTypeData([
       { type: 'Logins', count: logins },
       { type: 'Uploads', count: uploads },
       { type: 'Analyses', count: analyses },
-      { type: 'Alerts', count: alerts },
+      { type: 'Alerts', count: alertsCount },
     ]);
-    
+
+    // Risk level distribution
     let highRisk = 0, mediumRisk = 0, lowRisk = 0;
     historyList.forEach(event => {
       const score = event.score || 0;
@@ -1260,7 +1182,8 @@ const AdminDashboard = () => {
       { level: 'Medium Risk', count: mediumRisk, color: 'var(--risk-med)' },
       { level: 'Low Risk', count: lowRisk, color: 'var(--gold)' }
     ]);
-    
+
+    // Daily detection volume
     const dailyCountMap = {};
     last7Days.forEach(day => { dailyCountMap[day] = 0; });
     historyList.forEach(event => {
@@ -1271,7 +1194,8 @@ const AdminDashboard = () => {
     });
     const dailyData = last7Days.map(day => ({ day, detections: dailyCountMap[day] || 0 }));
     setDailyDetectionData(dailyData);
-    
+
+    // Hourly activity (last 24h)
     const hourlyMap = {};
     for (let i = 0; i < 24; i++) hourlyMap[i] = 0;
     const now = new Date();
@@ -1290,7 +1214,8 @@ const AdminDashboard = () => {
       hourlyData.push({ hour: getHourLabel(i), count: hourlyMap[i] });
     }
     setHourlyActivityData(hourlyData);
-    
+
+    // Today's event count
     const todayStr = getISODate(new Date());
     const todayEvents = historyList.filter(e => {
       if (!e.timestamp) return false;
@@ -1298,25 +1223,27 @@ const AdminDashboard = () => {
       return eventDate === todayStr;
     });
     setTodayEventCount(todayEvents.length);
-    
+
+    // Growth rate calculation (30 days vs previous 30)
     const nowDate = new Date();
     const thirtyDaysAgo = new Date(nowDate.getTime() - 30 * 24 * 60 * 60 * 1000);
     const sixtyDaysAgo = new Date(nowDate.getTime() - 60 * 24 * 60 * 60 * 1000);
     const recentCount = usersList.filter(u => u.createdAt && new Date(u.createdAt) >= thirtyDaysAgo).length;
     const previousCount = usersList.filter(u => u.createdAt && new Date(u.createdAt) >= sixtyDaysAgo && new Date(u.createdAt) < thirtyDaysAgo).length;
     const growthRate = previousCount > 0 ? Math.round(((recentCount - previousCount) / previousCount) * 100) : recentCount > 0 ? 15 : 0;
-    
+
+    // Recent alerts (last 5 with score > 0.65)
     const alertsList = historyList
       .filter(e => e.score && e.score > 0.65)
       .slice(0, 5)
       .map(e => ({
         id: e._id,
         title: e.eventName || 'Anomaly Detected',
-        severity: e.score > 0.8 ? 'high' : (e.score > 0.65 ? 'medium' : 'low'),
+        severity: e.score > 0.8 ? 'high' : 'medium',
         time: e.timestamp ? new Date(e.timestamp).toLocaleTimeString() : 'recent'
       }));
     setRecentAlerts(alertsList);
-    
+
     setLastUpdated(new Date());
     return { growthRate };
   }, []);
@@ -1334,17 +1261,18 @@ const AdminDashboard = () => {
   }, [axiosInstance]);
 
   const fetchUsers = useCallback(async () => {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
     setIsLoading(true);
     try {
       const res = await axiosInstance.get('http://localhost:5001/api/users');
       const usersData = res.data || [];
       setUsers(usersData);
-      setFilteredUsers(usersData);
-      
+
       const activeCount = usersData.filter(u => u.isActive && !u.isBlocked).length;
       const adminCount = usersData.filter(u => u.role === 'admin').length;
       const blockedCount = usersData.filter(u => u.isBlocked).length;
-      
+
       setStats(prev => ({
         ...prev,
         total: usersData.length,
@@ -1352,31 +1280,36 @@ const AdminDashboard = () => {
         admins: adminCount,
         blocked: blockedCount
       }));
-      
+
       const history = await fetchHistoryEvents();
       const { growthRate } = computeRealAnalytics(usersData, history);
       setStats(prev => ({ ...prev, growthRate }));
-      
+
       return usersData;
     } catch (err) {
       console.log('Backend not available');
       setUsers([]);
-      setFilteredUsers([]);
       return [];
     } finally {
       setIsLoading(false);
       setIsAnalyticsLoading(false);
+      fetchingRef.current = false;
     }
   }, [axiosInstance, fetchHistoryEvents, computeRealAnalytics]);
 
-  const refreshAnalytics = useCallback(async () => {
+  const refreshAnalyticsOnly = useCallback(async () => {
+    if (users.length === 0) return;
     setIsAnalyticsLoading(true);
-    const currentUsers = users.length ? users : await fetchUsers();
-    const history = await fetchHistoryEvents();
-    const { growthRate } = computeRealAnalytics(currentUsers, history);
-    setStats(prev => ({ ...prev, growthRate }));
-    setIsAnalyticsLoading(false);
-  }, [users, fetchUsers, fetchHistoryEvents, computeRealAnalytics]);
+    try {
+      const history = await fetchHistoryEvents();
+      const { growthRate } = computeRealAnalytics(users, history);
+      setStats(prev => ({ ...prev, growthRate }));
+    } catch (err) {
+      console.log('Analytics refresh failed');
+    } finally {
+      setIsAnalyticsLoading(false);
+    }
+  }, [users, fetchHistoryEvents, computeRealAnalytics]);
 
   useEffect(() => {
     fetchUsers();
@@ -1384,23 +1317,17 @@ const AdminDashboard = () => {
     window.addEventListener('scroll', scrollHandler);
     const clockInterval = setInterval(() => setCurrentTime(new Date()), 1000);
     const carouselInterval = setInterval(() => setCurrentSlide(prev => (prev + 1) % carouselImages.length), 5000);
-    const refreshInterval = setInterval(() => refreshAnalytics(), 60000);
+    const analyticsInterval = setInterval(() => refreshAnalyticsOnly(), 60000);
+
     return () => {
       window.removeEventListener('scroll', scrollHandler);
       clearInterval(clockInterval);
       clearInterval(carouselInterval);
-      clearInterval(refreshInterval);
+      clearInterval(analyticsInterval);
     };
-  }, [fetchUsers, refreshAnalytics]);
+  }, [fetchUsers, refreshAnalyticsOnly]);
 
-  useEffect(() => {
-    const filtered = users.filter(user =>
-      user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    setFilteredUsers(filtered);
-  }, [searchTerm, users]);
-
+  // CRUD Handlers
   const handleInputChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
@@ -1484,38 +1411,36 @@ const AdminDashboard = () => {
     if (section) section.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const recentActivityItems = useMemo(() => {
+  const recentActivity = useMemo(() => {
     return historyEvents
       .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
-      .slice(0, 10)
+      .slice(0, 8)
       .map(event => {
         let icon = <FiActivity />;
         let actionText = '';
         switch (event.type) {
           case 'login':
             icon = <FiUserCheck />;
-            actionText = `User login: ${event.userEmail || event.userId || 'Unknown'}`;
+            actionText = `Login: ${event.userEmail || event.userId || 'Unknown'}`;
             break;
           case 'upload':
             icon = <FiUpload />;
-            actionText = `Video upload: ${event.fileName || 'file'}`;
+            actionText = `Upload: ${event.fileName || 'video'}`;
             break;
           case 'analysis':
             icon = <FiCpu />;
-            actionText = `Analysis completed, risk score: ${event.score || 'N/A'}`;
+            actionText = `Analysis: risk score ${event.score || 'N/A'}`;
             break;
           default:
             icon = <FiBell />;
             actionText = event.eventName || 'System event';
         }
         const time = event.timestamp ? new Date(event.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'recent';
-        const date = event.timestamp ? new Date(event.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
         return {
           id: event._id,
           icon,
-          action: actionText,
-          time,
-          date
+          text: actionText,
+          time
         };
       });
   }, [historyEvents]);
@@ -1530,143 +1455,129 @@ const AdminDashboard = () => {
           ))}
         </div>
       </BackgroundPattern>
-      <PageContainer>
-        <NavBar $scrolled={scrolled}>
-          <NavContent>
-            <Logo onClick={() => scrollToSection('hero')}>
-              <img src={logoImage} alt="EyePulse" />
-              <span>EYEPULSE</span>
-            </Logo>
-            <NavLinks>
-              <NavLink onClick={() => scrollToSection('hero')}>COMMAND</NavLink>
-              <NavLink onClick={() => scrollToSection('stats')}>ANALYTICS</NavLink>
-              <NavLink onClick={() => scrollToSection('personnel')}>PERSONNEL</NavLink>
-              <NavLink onClick={() => navigate('/video-processing')}>ANALYSIS</NavLink>
-              <NavLink onClick={() => navigate('/profile')}>PROFILE</NavLink>
-            </NavLinks>
-          </NavContent>
-        </NavBar>
-        
-        <TopBar />
-        
-        {/* HERO CAROUSEL SECTION */}
-        <HeroSection id="hero">
-          <HeroCarousel>
-            {carouselImages.map((image, idx) => (
-              <CarouselSlide key={idx} $active={currentSlide === idx}>
-                <img src={image.url} alt={image.text} />
-              </CarouselSlide>
-            ))}
-          </HeroCarousel>
-          <HeroOverlay />
-          <HeroContent>
-            <HeroEyebrow>SECURITY COMMAND CENTER</HeroEyebrow>
-            <HeroTitle>
-              Centralized <span className="gold">Intelligence</span>
-            </HeroTitle>
-            <HeroSubtitle>
-              Real-time threat detection, personnel management, and global surveillance analytics — all from a single command hub.
-            </HeroSubtitle>
-          </HeroContent>
-          <CarouselDots>
-            {carouselImages.map((_, idx) => (
-              <Dot key={idx} $active={currentSlide === idx} onClick={() => setCurrentSlide(idx)} />
-            ))}
-          </CarouselDots>
-        </HeroSection>
 
-        <MainWrapper>
-          {/* Background subtle emojis */}
-          {floatingEmojis.map((emoji, i) => (
-            <BlurredEmoji
-              key={i}
-              style={{
-                top: `${Math.random() * 80 + 10}%`,
-                left: `${Math.random() * 90}%`,
-              }}
-              animate={{ y: [0, -30, 0], x: [0, 15, 0], rotate: [0, 8, 0] }}
-              transition={{ duration: 12 + i * 2, repeat: Infinity, ease: "easeInOut" }}
-            >
-              {emoji}
-            </BlurredEmoji>
+      <NavBar $scrolled={scrolled}>
+        <NavContent>
+          <Logo onClick={() => scrollToSection('hero')}>
+            <img src={logoImage} alt="EyePulse" />
+            <span>EYEPULSE</span>
+          </Logo>
+          <NavLinks>
+            <NavLink onClick={() => scrollToSection('hero')}>COMMAND</NavLink>
+            <NavLink onClick={() => scrollToSection('analytics')}>ANALYTICS</NavLink>
+            <NavLink onClick={() => scrollToSection('personnel')}>PERSONNEL</NavLink>
+            <NavLink onClick={() => navigate('/video-processing')}>ANALYSIS</NavLink>
+            <NavLink onClick={() => navigate('/profile')}>PROFILE</NavLink>
+          </NavLinks>
+        </NavContent>
+      </NavBar>
+
+      <TopBar />
+
+      <HeroSection id="hero">
+        <HeroCarousel>
+          {carouselImages.map((image, idx) => (
+            <CarouselSlide key={idx} $active={currentSlide === idx}>
+              <img src={image.url} alt={image.text} />
+            </CarouselSlide>
           ))}
+        </HeroCarousel>
+        <HeroOverlay />
+        <HeroContent>
+          <HeroEyebrow>SECURITY COMMAND CENTER</HeroEyebrow>
+          <HeroTitle>
+            Centralized <span className="gold">Intelligence</span>
+          </HeroTitle>
+          <HeroSubtitle>
+            Real-time threat detection, personnel management, and global surveillance analytics — all from a single command hub.
+          </HeroSubtitle>
+        </HeroContent>
+        <CarouselDots>
+          {carouselImages.map((_, idx) => (
+            <Dot key={idx} $active={currentSlide === idx} onClick={() => setCurrentSlide(idx)} />
+          ))}
+        </CarouselDots>
+      </HeroSection>
 
-          {/* Top Bar: Live Clock + System Status + Last Updated */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-            <SystemStatus>
-              <span className="dot" />
-              All systems operational
-            </SystemStatus>
-            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-              <div style={{ fontSize: '0.7rem', color: 'var(--ink-4)', fontFamily: 'monospace' }}>
-                <FiRefreshCw size={10} style={{ marginRight: '4px' }} /> Last sync: {lastUpdated.toLocaleTimeString()}
-              </div>
-              <LiveClock>
-                <FaRegClock size={12} />
-                {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-              </LiveClock>
+      <MaxWidth>
+        {/* Top Status Bar */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '1rem 0 1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <SystemStatus>
+            <span className="dot" />
+            All systems operational
+          </SystemStatus>
+          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+            <div style={{ fontSize: '0.7rem', color: 'var(--ink-4)', fontFamily: 'monospace' }}>
+              <FiRefreshCw size={10} style={{ marginRight: '4px' }} /> Last sync: {lastUpdated.toLocaleTimeString()}
             </div>
+            <LiveClock>
+              <FaRegClock size={12} />
+              {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+            </LiveClock>
           </div>
+        </div>
 
-          {/* TODAY'S ACTIVITY CARD */}
-          <TodayActivityCard>
-            <div>
-              <div className="label">Today's Security Events</div>
-              <div><span className="value">{todayEventCount}</span><span className="unit">detections</span></div>
-            </div>
-            <FiCalendar size={28} style={{ color: 'var(--gold)', opacity: 0.6 }} />
-          </TodayActivityCard>
+        <TodayCard>
+          <div>
+            <div className="label">Today's Security Events</div>
+            <div><span className="value">{todayEventCount}</span><span className="unit">detections</span></div>
+          </div>
+          <FiCalendar size={28} style={{ color: 'var(--gold)', opacity: 0.6 }} />
+        </TodayCard>
 
-          {/* STATS GRID */}
-          <StatsGrid id="stats">
+        {/* STATS GRID */}
+        <Section id="stats">
+          <StatsGrid>
             <StatCard initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0 }}>
-              <StatIconWrapper><FiUsers /></StatIconWrapper>
-              <StatNumber>{stats.total}</StatNumber>
-              <StatLabel>Total Personnel</StatLabel>
-              <StatTrend $positive={stats.growthRate >= 0}>
+              <div className="icon"><FiUsers /></div>
+              <div className="number">{stats.total}</div>
+              <div className="label">Total Personnel</div>
+              <div className="trend" $positive={stats.growthRate >= 0}>
                 <FiArrowUp size={10} /> +{Math.abs(stats.growthRate)}% this quarter
-              </StatTrend>
+              </div>
             </StatCard>
-            
+
             <StatCard initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-              <StatIconWrapper><FiUserCheck /></StatIconWrapper>
-              <StatNumber>{stats.active}</StatNumber>
-              <StatLabel>Active Operators</StatLabel>
-              <StatTrend $positive>
+              <div className="icon"><FiUserCheck /></div>
+              <div className="number">{stats.active}</div>
+              <div className="label">Active Operators</div>
+              <div className="trend" $positive>
                 <FiActivity size={10} /> {stats.total ? Math.round((stats.active / stats.total) * 100) : 0}% engagement
-              </StatTrend>
+              </div>
             </StatCard>
-            
+
             <StatCard initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-              <StatIconWrapper><FiShield /></StatIconWrapper>
-              <StatNumber>{stats.admins}</StatNumber>
-              <StatLabel>Command Staff</StatLabel>
-              <StatTrend>
+              <div className="icon"><FiShield /></div>
+              <div className="number">{stats.admins}</div>
+              <div className="label">Command Staff</div>
+              <div className="trend">
                 <FiLock size={10} /> Full clearance
-              </StatTrend>
+              </div>
             </StatCard>
-            
+
             <StatCard initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-              <StatIconWrapper><FiUserX /></StatIconWrapper>
-              <StatNumber>{stats.blocked}</StatNumber>
-              <StatLabel>Restricted Access</StatLabel>
-              <StatTrend>
+              <div className="icon"><FiUserX /></div>
+              <div className="number">{stats.blocked}</div>
+              <div className="label">Restricted Access</div>
+              <div className="trend">
                 <FiLock size={10} /> Security hold
-              </StatTrend>
+              </div>
             </StatCard>
           </StatsGrid>
+        </Section>
 
-          {/* CHARTS GRID */}
+        {/* CHARTS SECTION */}
+        <Section id="analytics">
+          <SectionTitle>Analytics <span>Dashboard</span></SectionTitle>
+          <SectionSubtitle>Real‑time intelligence – every metric from your backend, no mock data.</SectionSubtitle>
+
           <ChartsGrid>
-            {/* User Growth */}
             <ChartCard as={motion.div} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-              <ChartHeader>
+              <div className="head">
                 <h3><FaChartLine /> User Growth Trajectory</h3>
-                <button className="refresh-btn" onClick={refreshAnalytics}>
-                  <FiRefreshCw size={12} />
-                </button>
-              </ChartHeader>
-              <ChartContainer>
+                <button onClick={refreshAnalyticsOnly}><FiRefreshCw size={12} /></button>
+              </div>
+              <div className="body">
                 {isAnalyticsLoading ? (
                   <SkeletonLoader />
                 ) : userGrowthData.length > 0 ? (
@@ -1674,38 +1585,28 @@ const AdminDashboard = () => {
                     <AreaChart data={userGrowthData}>
                       <defs>
                         <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="var(--gold)" stopOpacity={0.12}/>
-                          <stop offset="95%" stopColor="var(--gold)" stopOpacity={0}/>
+                          <stop offset="5%" stopColor="var(--gold)" stopOpacity={0.12} />
+                          <stop offset="95%" stopColor="var(--gold)" stopOpacity={0} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(199, 168, 123, 0.08)" />
                       <XAxis dataKey="day" stroke="var(--ink-4)" fontSize={10} tickLine={false} axisLine={false} />
                       <YAxis stroke="var(--ink-4)" fontSize={10} tickLine={false} axisLine={false} />
                       <Tooltip content={<CustomTooltip />} />
-                      <Area 
-                        type="monotone" 
-                        dataKey="users" 
-                        stroke="var(--gold)" 
-                        strokeWidth={2} 
-                        fill="url(#areaGradient)"
-                        dot={{ fill: 'var(--gold)', r: 3, strokeWidth: 2, stroke: 'var(--white)' }}
-                      />
+                      <Area type="monotone" dataKey="users" stroke="var(--gold)" strokeWidth={2} fill="url(#areaGradient)" dot={{ fill: 'var(--gold)', r: 3, strokeWidth: 2, stroke: 'var(--white)' }} />
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--ink-4)' }}>
-                    No user growth data
-                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--ink-4)' }}>No user growth data</div>
                 )}
-              </ChartContainer>
+              </div>
             </ChartCard>
 
-            {/* Activity Metrics */}
             <ChartCard as={motion.div} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
-              <ChartHeader>
+              <div className="head">
                 <h3><FiBarChart2 /> Platform Activity Metrics</h3>
-              </ChartHeader>
-              <ChartContainer>
+              </div>
+              <div className="body">
                 {isAnalyticsLoading ? (
                   <SkeletonLoader />
                 ) : activityTypeData.length > 0 ? (
@@ -1719,61 +1620,41 @@ const AdminDashboard = () => {
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--ink-4)' }}>
-                    No activity data
-                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--ink-4)' }}>No activity data</div>
                 )}
-              </ChartContainer>
+              </div>
             </ChartCard>
 
-            {/* Access Hierarchy */}
             <ChartCard as={motion.div} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-              <ChartHeader>
-                <h3><FaChartPie /> Access Hierarchy</h3>
-              </ChartHeader>
-              <ChartContainer>
+              <div className="head">
+                <h3><FiPieChart /> Access Hierarchy</h3>
+              </div>
+              <div className="body">
                 {isAnalyticsLoading ? (
                   <SkeletonLoader />
                 ) : roleDistribution.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie
-                        data={roleDistribution}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={50}
-                        outerRadius={85}
-                        paddingAngle={5}
-                        dataKey="value"
-                        stroke="var(--white)"
-                        strokeWidth={2}
-                      >
+                      <Pie data={roleDistribution} cx="50%" cy="50%" innerRadius={45} outerRadius={80} paddingAngle={4} dataKey="value" stroke="var(--white)" strokeWidth={2}>
                         {roleDistribution.map((entry, index) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
                       <Tooltip content={<CustomTooltip />} />
-                      <Legend 
-                        formatter={(value) => <span style={{ color: 'var(--ink-3)', fontSize: '11px' }}>{value}</span>}
-                        iconType="circle"
-                        iconSize={7}
-                      />
+                      <Legend formatter={(value) => <span style={{ color: 'var(--ink-3)', fontSize: '11px' }}>{value}</span>} iconType="circle" iconSize={7} />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--ink-4)' }}>
-                    No role data
-                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--ink-4)' }}>No role data</div>
                 )}
-              </ChartContainer>
+              </div>
             </ChartCard>
 
-            {/* Active Session Trend */}
             <ChartCard as={motion.div} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
-              <ChartHeader>
+              <div className="head">
                 <h3><FiActivity /> Active Session Trend</h3>
-              </ChartHeader>
-              <ChartContainer>
+              </div>
+              <div className="body">
                 {isAnalyticsLoading ? (
                   <SkeletonLoader />
                 ) : weeklyActiveData.length > 0 ? (
@@ -1783,72 +1664,45 @@ const AdminDashboard = () => {
                       <XAxis dataKey="day" stroke="var(--ink-4)" fontSize={10} tickLine={false} axisLine={false} />
                       <YAxis stroke="var(--ink-4)" fontSize={10} tickLine={false} axisLine={false} />
                       <Tooltip content={<CustomTooltip />} />
-                      <Line 
-                        type="monotone" 
-                        dataKey="active" 
-                        stroke="var(--gold)" 
-                        strokeWidth={2} 
-                        dot={{ fill: 'var(--gold)', r: 3, strokeWidth: 2, stroke: 'var(--white)' }}
-                        activeDot={{ r: 5, fill: 'var(--gold)', stroke: 'var(--white)', strokeWidth: 2 }}
-                      />
+                      <Line type="monotone" dataKey="active" stroke="var(--gold)" strokeWidth={2} dot={{ fill: 'var(--gold)', r: 3, strokeWidth: 2, stroke: 'var(--white)' }} activeDot={{ r: 5, fill: 'var(--gold)', stroke: 'var(--white)', strokeWidth: 2 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--ink-4)' }}>
-                    No activity data
-                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--ink-4)' }}>No activity data</div>
                 )}
-              </ChartContainer>
+              </div>
             </ChartCard>
 
-            {/* Risk Score Distribution */}
             <ChartCard as={motion.div} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
-              <ChartHeader>
+              <div className="head">
                 <h3><FiAlertTriangle /> Risk Score Distribution</h3>
-              </ChartHeader>
-              <ChartContainer>
+              </div>
+              <div className="body">
                 {isAnalyticsLoading ? (
                   <SkeletonLoader />
                 ) : riskLevelData.length > 0 && riskLevelData.some(d => d.count > 0) ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie
-                        data={riskLevelData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={45}
-                        outerRadius={85}
-                        paddingAngle={4}
-                        dataKey="count"
-                        stroke="var(--white)"
-                        strokeWidth={2}
-                      >
+                      <Pie data={riskLevelData} cx="50%" cy="50%" innerRadius={40} outerRadius={80} paddingAngle={4} dataKey="count" stroke="var(--white)" strokeWidth={2}>
                         {riskLevelData.map((entry, idx) => (
                           <Cell key={`risk-${idx}`} fill={entry.color} />
                         ))}
                       </Pie>
                       <Tooltip content={<CustomTooltip />} />
-                      <Legend 
-                        formatter={(value) => <span style={{ color: 'var(--ink-3)', fontSize: '11px' }}>{value}</span>}
-                        iconType="circle"
-                        iconSize={7}
-                      />
+                      <Legend formatter={(value) => <span style={{ color: 'var(--ink-3)', fontSize: '11px' }}>{value}</span>} iconType="circle" iconSize={7} />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--ink-4)' }}>
-                    No risk events
-                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--ink-4)' }}>No risk events</div>
                 )}
-              </ChartContainer>
+              </div>
             </ChartCard>
 
-            {/* Daily Detection Volume */}
             <ChartCard as={motion.div} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
-              <ChartHeader>
+              <div className="head">
                 <h3><FiCalendar /> Daily Detection Volume</h3>
-              </ChartHeader>
-              <ChartContainer>
+              </div>
+              <div className="body">
                 {isAnalyticsLoading ? (
                   <SkeletonLoader />
                 ) : dailyDetectionData.length > 0 && dailyDetectionData.some(d => d.detections > 0) ? (
@@ -1862,19 +1716,16 @@ const AdminDashboard = () => {
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--ink-4)' }}>
-                    No detection events
-                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--ink-4)' }}>No detection events</div>
                 )}
-              </ChartContainer>
+              </div>
             </ChartCard>
 
-            {/* Hourly Activity */}
             <ChartCard as={motion.div} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
-              <ChartHeader>
+              <div className="head">
                 <h3><FiClock /> Hourly Activity (Last 24h)</h3>
-              </ChartHeader>
-              <ChartContainer>
+              </div>
+              <div className="body">
                 {isAnalyticsLoading ? (
                   <SkeletonLoader />
                 ) : hourlyActivityData.length > 0 && hourlyActivityData.some(h => h.count > 0) ? (
@@ -1888,248 +1739,202 @@ const AdminDashboard = () => {
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--ink-4)' }}>
-                    No hourly activity data
-                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--ink-4)' }}>No hourly activity data</div>
                 )}
-              </ChartContainer>
+              </div>
             </ChartCard>
           </ChartsGrid>
+        </Section>
 
-          {/* TWO COLUMN LAYOUT: Personnel + Sidebar */}
-          <TwoColumnLayout id="personnel">
-            <UserManagementCard>
-              <CardHeader>
-                <h2><FiUsers /> Personnel Management Console</h2>
-                <AddButton onClick={() => openModal()}>
-                  <FiUserPlus /> Enlist Operator
-                </AddButton>
-              </CardHeader>
-              
-              <SearchBar>
-                <FiSearch />
-                <input
-                  type="text"
-                  placeholder="Search by identity or credentials..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </SearchBar>
-              
-              <div style={{ overflowX: 'auto' }}>
-                <UserTable>
-                  <thead>
-                    <tr>
-                      <Th>Identity</Th>
-                      <Th>Contact</Th>
-                      <Th>Clearance</Th>
-                      <Th>Status</Th>
-                      <Th>Actions</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {isLoading ? (
-                      <tr><td colSpan="5" style={{ textAlign: 'center', padding: '3rem' }}><LoadingSpinner /></td></tr>
-                    ) : filteredUsers.length === 0 ? (
-                      <EmptyState>
-                        <td colSpan="5">
-                          <FiUserX size={28} />
-                          <div>No personnel records found</div>
-                        </td>
-                      </EmptyState>
-                    ) : (
-                      filteredUsers.map(user => (
-                        <tr key={user._id}>
-                          <Td>
-                            <UserInfo>
-                              <UserAvatar>{user.name?.charAt(0).toUpperCase()}</UserAvatar>
-                              <span style={{ fontWeight: 500 }}>{user.name}</span>
-                            </UserInfo>
-                          </Td>
-                          <Td style={{ color: 'var(--ink-3)' }}>{user.email}</Td>
-                          <Td>
-                            <RoleBadge $admin={user.role === 'admin'}>
-                              {user.role === 'admin' ? 'Command' : 'Operator'}
-                            </RoleBadge>
-                          </Td>
-                          <Td>
-                            <StatusBadge $active={user.isActive && !user.isBlocked}>
-                              <span className="dot" />
-                              {user.isBlocked ? 'Restricted' : (user.isActive ? 'Active' : 'Inactive')}
-                            </StatusBadge>
-                          </Td>
-                          <Td>
-                            <ActionGroup>
-                              <ActionBtn onClick={() => openModal(user)} title="Edit profile">
-                                <FiEdit2 size={14} />
-                              </ActionBtn>
-                              <ActionBtn onClick={() => handleMakeAdmin(user)} title="Change role">
-                                <FiShield size={14} />
-                              </ActionBtn>
-                              <ActionBtn onClick={() => handleBlockUser(user)} title="Block/Unblock">
-                                <FiUserX size={14} />
-                              </ActionBtn>
-                              <ActionBtn onClick={() => confirmDelete(user)} $danger title="Delete">
-                                <FiTrash2 size={14} />
-                              </ActionBtn>
-                            </ActionGroup>
-                          </Td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </UserTable>
-              </div>
-            </UserManagementCard>
+        {/* PERSONNEL SECTION */}
+        <Section id="personnel">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
+            <SectionTitle>Personnel <span>Management</span></SectionTitle>
+            <button onClick={() => openModal()} style={{ background: 'linear-gradient(135deg, var(--gold), var(--gold-dark))', padding: '0.5rem 1.2rem', borderRadius: 40, fontSize: '0.7rem', color: 'white', border: 'none', cursor: 'pointer', display: 'flex', gap: 8, alignItems: 'center', letterSpacing: '0.5px', transition: 'transform 0.2s', boxShadow: '0 2px 6px rgba(0,0,0,0.05)' }} onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-1px)'} onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}>
+              <FiUserPlus size={14} /> Enlist Operator
+            </button>
+          </div>
 
-            <Sidebar>
-              <CameraSection>
-                <CardHeader>
-                  <h2><FiVideo /> Surveillance Network</h2>
-                  <AddButton onClick={() => alert('Camera deployment wizard')} style={{ padding: '0.4rem 1rem' }}>
-                    <FiPlus /> Deploy
-                  </AddButton>
-                </CardHeader>
-                
-                {cameras.map(camera => (
-                  <CameraItem key={camera.id} $active={camera.status === 'online'} onClick={() => connectCamera(camera)}>
-                    <div className="camera-icon"><FiVideo /></div>
-                    <div className="camera-info">
-                      <strong>{camera.name}</strong>
-                      <span>{camera.location} • {camera.status}</span>
+          <div style={{ marginBottom: '1.5rem', maxWidth: 320 }}>
+            <div style={{ position: 'relative' }}>
+              <FiSearch style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--gold)', opacity: 0.6 }} />
+              <input
+                type="text"
+                placeholder="Search by name or email..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                style={{ width: '100%', padding: '0.6rem 1rem 0.6rem 2.2rem', border: '1px solid rgba(199,168,123,0.2)', borderRadius: 40, background: 'var(--white)', fontSize: '0.8rem', transition: 'all 0.2s' }}
+                onFocus={e => e.target.style.borderColor = 'var(--gold)'}
+                onBlur={e => e.target.style.borderColor = 'rgba(199,168,123,0.2)'}
+              />
+            </div>
+          </div>
+
+          {isLoading ? (
+            <LoadingSpinner />
+          ) : (
+            <PersonnelGrid>
+              {filteredUsers.map(user => (
+                <UserCard key={user._id} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
+                  <div className="avatar">{user.name?.charAt(0).toUpperCase()}</div>
+                  <div className="info">
+                    <h4>{user.name}</h4>
+                    <div className="email">{user.email}</div>
+                    <div className="badge-row">
+                      <span className={user.role === 'admin' ? 'admin' : ''}>{user.role === 'admin' ? 'Command' : 'Operator'}</span>
+                      <span className={user.isBlocked ? 'blocked' : 'active'}>{user.isBlocked ? 'Restricted' : (user.isActive ? 'Active' : 'Inactive')}</span>
                     </div>
-                    <FiChevronRight size={12} style={{ color: 'var(--ink-4)' }} />
-                  </CameraItem>
-                ))}
-                
-                <CameraPlaceholder onClick={() => alert('Connect new IP camera - RTSP/ONVIF')}>
-                  <FiPlus />
-                  <p>Deploy New Camera Node</p>
-                </CameraPlaceholder>
-              </CameraSection>
-
-              <ActivityLog>
-                <CardHeader>
-                  <h2><FiClock /> Real-Time Audit Trail</h2>
-                </CardHeader>
-                
-                {recentActivityItems.length === 0 ? (
-                  <div style={{ padding: '2rem', textAlign: 'center' }}>
-                    <FiBell size={24} style={{ color: 'var(--ink-4)', opacity: 0.5 }} />
-                    <p style={{ fontSize: '0.7rem', color: 'var(--ink-4)', marginTop: '0.5rem' }}>No backend events yet</p>
                   </div>
-                ) : (
-                  recentActivityItems.map(activity => (
-                    <ActivityItem key={activity.id}>
-                      <div className="activity-icon">
-                        {activity.icon}
-                      </div>
-                      <ActivityText>
-                        <div className="action">{activity.action}</div>
-                        <div className="time">{activity.time} • {activity.date}</div>
-                      </ActivityText>
-                    </ActivityItem>
-                  ))
-                )}
-              </ActivityLog>
-
-              <AlertsSection>
-                <CardHeader>
-                  <h2><FiAlertTriangle /> Recent Alerts</h2>
-                </CardHeader>
-                {recentAlerts.length === 0 ? (
-                  <div style={{ padding: '2rem', textAlign: 'center' }}>
-                    <FiBell size={24} style={{ color: 'var(--ink-4)', opacity: 0.5 }} />
-                    <p style={{ fontSize: '0.7rem', color: 'var(--ink-4)', marginTop: '0.5rem' }}>No recent alerts</p>
+                  <div className="actions">
+                    <button onClick={() => openModal(user)} title="Edit profile"><FiEdit2 size={14} /></button>
+                    <button onClick={() => handleMakeAdmin(user)} title="Change role"><FiShield size={14} /></button>
+                    <button onClick={() => handleBlockUser(user)} title="Block/Unblock"><FiLock size={14} /></button>
+                    <button className="danger" onClick={() => confirmDelete(user)} title="Delete"><FiTrash2 size={14} /></button>
                   </div>
-                ) : (
-                  recentAlerts.map(alert => (
-                    <AlertItem key={alert.id} $severity={alert.severity}>
-                      <div className="alert-icon"><FiAlertTriangle /></div>
-                      <div className="alert-content">
-                        <div className="title">{alert.title}</div>
-                        <div className="time">{alert.time}</div>
-                      </div>
-                    </AlertItem>
-                  ))
-                )}
-              </AlertsSection>
-            </Sidebar>
-          </TwoColumnLayout>
-        </MainWrapper>
-
-        {/* Modal for Add/Edit User */}
-        <AnimatePresence>
-          {showModal && (
-            <ModalOverlay onClick={closeModal}>
-              <ModalContainer
-                initial={{ opacity: 0, y: 30, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 30, scale: 0.96 }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <ModalHeader>
-                  <h3>{editingUser ? 'Edit Personnel Record' : 'New Operator Enrollment'}</h3>
-                  <button onClick={closeModal}>✕</button>
-                </ModalHeader>
-                <form onSubmit={handleSubmit}>
-                  <ModalBody>
-                    <FormGroup>
-                      <Label>Full Name</Label>
-                      <Input name="name" value={formData.name} onChange={handleInputChange} placeholder="Enter full name" required />
-                    </FormGroup>
-                    <FormGroup>
-                      <Label>Email Address</Label>
-                      <Input type="email" name="email" value={formData.email} onChange={handleInputChange} placeholder="operator@eyepulse.com" required />
-                    </FormGroup>
-                    <FormGroup>
-                      <Label>{editingUser ? 'New Password (optional)' : 'Temporary Password'}</Label>
-                      <Input type="password" name="password" value={formData.password} onChange={handleInputChange} placeholder={editingUser ? 'Leave blank to keep current' : 'Enter temporary password'} required={!editingUser} />
-                    </FormGroup>
-                    <FormGroup>
-                      <Label>Security Clearance</Label>
-                      <Select name="role" value={formData.role} onChange={handleInputChange}>
-                        <option value="user">Standard Operator</option>
-                        <option value="admin">Command Administrator</option>
-                      </Select>
-                    </FormGroup>
-                  </ModalBody>
-                  <ModalFooter>
-                    <CancelBtn type="button" onClick={closeModal}>Cancel</CancelBtn>
-                    <SubmitBtn type="submit">{editingUser ? 'Update Record' : 'Enroll Operator'}</SubmitBtn>
-                  </ModalFooter>
-                </form>
-              </ModalContainer>
-            </ModalOverlay>
+                </UserCard>
+              ))}
+              {filteredUsers.length === 0 && (
+                <div style={{ textAlign: 'center', color: 'var(--ink-4)', padding: '2rem', gridColumn: '1/-1' }}>
+                  <FiUserX size={28} style={{ opacity: 0.5, marginBottom: '0.5rem' }} />
+                  <div>No personnel records found</div>
+                </div>
+              )}
+            </PersonnelGrid>
           )}
-        </AnimatePresence>
+        </Section>
 
-        {/* Delete Confirmation Modal */}
-        <AnimatePresence>
-          {showDeleteConfirm && userToDelete && (
-            <ModalOverlay onClick={() => setShowDeleteConfirm(false)}>
-              <DeleteConfirmModal
-                initial={{ opacity: 0, y: 30, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 30, scale: 0.96 }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <ModalHeader>
-                  <h3>Confirm Deletion</h3>
-                  <button onClick={() => setShowDeleteConfirm(false)}>✕</button>
-                </ModalHeader>
-                <ModalBody>
-                  <p>Are you sure you want to permanently delete <strong>{userToDelete.name}</strong>? This action cannot be undone.</p>
-                </ModalBody>
-                <ModalFooter>
-                  <CancelBtn onClick={() => setShowDeleteConfirm(false)}>Cancel</CancelBtn>
-                  <SubmitBtn onClick={handleDeleteUser} style={{ background: '#ef4444' }}>Delete</SubmitBtn>
-                </ModalFooter>
-              </DeleteConfirmModal>
-            </ModalOverlay>
-          )}
-        </AnimatePresence>
-      </PageContainer>
+        {/* CAMERA STRIP */}
+        <CameraStrip>
+          <h3><FaCamera /> Surveillance Network</h3>
+          <div className="cameras">
+            {cameras.map(cam => (
+              <div key={cam.id} className="cam" $online={cam.online} onClick={() => connectCamera(cam)}>
+                <div className="status"></div>
+                <span>{cam.name}</span>
+              </div>
+            ))}
+            <div className="cam" onClick={() => alert('Add new camera wizard')} style={{ background: 'rgba(199,168,123,0.1)', cursor: 'pointer' }}>
+              <FiPlus size={12} /> <span>Deploy New</span>
+            </div>
+          </div>
+        </CameraStrip>
+
+        {/* ALERTS & ACTIVITY FEED */}
+        <InfoGrid>
+          <InfoCard>
+            <div className="head"><FiBell /> Recent Alerts</div>
+            <div className="list">
+              {recentAlerts.length ? recentAlerts.map(alert => (
+                <div key={alert.id} className="item">
+                  <div className="icon"><FiAlertTriangle /></div>
+                  <div className="content">
+                    <div className="title">{alert.title}</div>
+                    <div className="time">{alert.time}</div>
+                  </div>
+                </div>
+              )) : (
+                <div style={{ padding: '1rem', textAlign: 'center', color: 'var(--ink-4)' }}>
+                  <FiBell size={24} style={{ opacity: 0.5, marginBottom: '0.5rem' }} />
+                  <div>No recent alerts</div>
+                </div>
+              )}
+            </div>
+          </InfoCard>
+
+          <InfoCard>
+            <div className="head"><FiClock /> Real‑Time Activity Feed</div>
+            <div className="list">
+              {recentActivity.length ? recentActivity.map(activity => (
+                <div key={activity.id} className="item">
+                  <div className="icon">{activity.icon}</div>
+                  <div className="content">
+                    <div className="title">{activity.text}</div>
+                    <div className="time">{activity.time}</div>
+                  </div>
+                </div>
+              )) : (
+                <div style={{ padding: '1rem', textAlign: 'center', color: 'var(--ink-4)' }}>
+                  <FiActivity size={24} style={{ opacity: 0.5, marginBottom: '0.5rem' }} />
+                  <div>No recent activity</div>
+                </div>
+              )}
+            </div>
+          </InfoCard>
+        </InfoGrid>
+      </MaxWidth>
+
+      {/* Add/Edit User Modal */}
+      <AnimatePresence>
+        {showModal && (
+          <ModalOverlay onClick={closeModal}>
+            <ModalContainer
+              initial={{ opacity: 0, y: 30, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 30, scale: 0.96 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="head">
+                <h3>{editingUser ? 'Edit Personnel Record' : 'Enlist Operator'}</h3>
+                <button onClick={closeModal}>✕</button>
+              </div>
+              <form onSubmit={handleSubmit}>
+                <div className="body">
+                  <FormGroup>
+                    <Label>Full Name</Label>
+                    <Input name="name" value={formData.name} onChange={handleInputChange} placeholder="Enter full name" required />
+                  </FormGroup>
+                  <FormGroup>
+                    <Label>Email Address</Label>
+                    <Input type="email" name="email" value={formData.email} onChange={handleInputChange} placeholder="operator@eyepulse.com" required />
+                  </FormGroup>
+                  <FormGroup>
+                    <Label>{editingUser ? 'New Password (optional)' : 'Temporary Password'}</Label>
+                    <Input type="password" name="password" value={formData.password} onChange={handleInputChange} placeholder={editingUser ? 'Leave blank to keep current' : 'Enter temporary password'} required={!editingUser} />
+                  </FormGroup>
+                  <FormGroup>
+                    <Label>Security Clearance</Label>
+                    <Select name="role" value={formData.role} onChange={handleInputChange}>
+                      <option value="user">Standard Operator</option>
+                      <option value="admin">Command Administrator</option>
+                    </Select>
+                  </FormGroup>
+                </div>
+                <div className="footer">
+                  <button type="button" onClick={closeModal} style={{ background: 'var(--cream-3)', color: 'var(--ink-3)' }}>Cancel</button>
+                  <button type="submit" style={{ background: 'var(--gold)', color: 'white' }}>{editingUser ? 'Update Record' : 'Enlist Operator'}</button>
+                </div>
+              </form>
+            </ModalContainer>
+          </ModalOverlay>
+        )}
+      </AnimatePresence>
+
+      {/* Delete Confirmation Modal */}
+      <AnimatePresence>
+        {showDeleteConfirm && userToDelete && (
+          <ModalOverlay onClick={() => setShowDeleteConfirm(false)}>
+            <ModalContainer
+              initial={{ opacity: 0, y: 30, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 30, scale: 0.96 }}
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: '400px' }}
+            >
+              <div className="head">
+                <h3>Confirm Deletion</h3>
+                <button onClick={() => setShowDeleteConfirm(false)}>✕</button>
+              </div>
+              <div className="body">
+                <p>Are you sure you want to permanently delete <strong>{userToDelete.name}</strong>? This action cannot be undone.</p>
+              </div>
+              <div className="footer">
+                <button type="button" onClick={() => setShowDeleteConfirm(false)} style={{ background: 'var(--cream-3)', color: 'var(--ink-3)' }}>Cancel</button>
+                <button type="button" onClick={handleDeleteUser} style={{ background: '#ef4444', color: 'white' }}>Delete</button>
+              </div>
+            </ModalContainer>
+          </ModalOverlay>
+        )}
+      </AnimatePresence>
     </>
   );
 };
