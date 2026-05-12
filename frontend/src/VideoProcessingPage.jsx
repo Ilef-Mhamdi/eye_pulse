@@ -409,8 +409,8 @@ const Divider = styled.div`
 `;
 
 const Section = styled.section`
-  padding: ${(p) => p.$tight ? "3rem 5rem" : "5rem 5rem"};
-  background: ${(p) => p.$dark ? "var(--ink)" : p.$alt ? "#FCFAF8" : "var(--white)"};
+  padding: ${(p) => (p.$tight ? "3rem 5rem" : "5rem 5rem")};
+  background: ${(p) => (p.$dark ? "var(--ink)" : p.$alt ? "#FCFAF8" : "var(--white)")};
   position: relative;
 
   @media (max-width: 768px) { padding: 3rem 1.5rem; }
@@ -427,11 +427,11 @@ const SectionEyebrow = styled.div`
 
 const SectionTitle = styled.h2`
   font-family: 'Playfair Display', serif;
-  font-size: ${(p) => p.$lg ? "3rem" : "2.1rem"};
+  font-size: ${(p) => (p.$lg ? "3rem" : "2.1rem")};
   font-weight: 500;
-  color: ${(p) => p.$light ? "var(--white)" : "var(--ink)"};
+  color: ${(p) => (p.$light ? "var(--white)" : "var(--ink)")};
   line-height: 1.18;
-  margin-bottom: ${(p) => p.$tight ? "0.6rem" : "1rem"};
+  margin-bottom: ${(p) => (p.$tight ? "0.6rem" : "1rem")};
 
   span { color: var(--gold); }
 
@@ -439,10 +439,10 @@ const SectionTitle = styled.h2`
 `;
 
 const SectionSubtitle = styled.p`
-  color: ${(p) => p.$light ? "rgba(255,255,255,0.65)" : "var(--ink-3)"};
+  color: ${(p) => (p.$light ? "rgba(255,255,255,0.65)" : "var(--ink-3)")};
   font-size: 0.9rem;
   line-height: 1.7;
-  max-width: ${(p) => p.$wide ? "700px" : "500px"};
+  max-width: ${(p) => (p.$wide ? "700px" : "500px")};
   font-weight: 300;
 `;
 
@@ -1422,10 +1422,10 @@ const ActionBtn = styled.button`
   gap: 5px;
   padding: 5px 11px;
   border: 1px solid rgba(199,168,123,0.25);
-  background: ${(p) => p.$primary ? "var(--gold)" : "var(--white)"};
-  color: ${(p) => p.$primary ? "var(--ink)" : "var(--ink-2)"};
+  background: ${(p) => (p.$primary ? "var(--gold)" : "var(--white)")};
+  color: ${(p) => (p.$primary ? "var(--ink)" : "var(--ink-2)")};
   font-size: 0.68rem;
-  font-weight: ${(p) => p.$primary ? "600" : "400"};
+  font-weight: ${(p) => (p.$primary ? "600" : "400")};
   cursor: pointer;
   border-radius: 2px;
   letter-spacing: 0.3px;
@@ -1433,7 +1433,7 @@ const ActionBtn = styled.button`
   font-family: 'DM Sans', sans-serif;
 
   &:hover {
-    background: ${(p) => p.$primary ? "var(--gold-light)" : "var(--cream)"};
+    background: ${(p) => (p.$primary ? "var(--gold-light)" : "var(--cream)")};
     border-color: var(--gold);
   }
 `;
@@ -1608,6 +1608,21 @@ const VideoProcessingPage = () => {
   const trustVideoRef = useRef(null);
   const chatWindowRef = useRef(null);
   const axiosInstance = useAuthAxios();
+
+  // ============================================================
+  // NEW: Decode JWT to get user role immediately on component mount
+  // ============================================================
+  useEffect(() => {
+    const token = localStorage.getItem("authToken");
+    if (token) {
+      try {
+        const decoded = jwtDecode(token);
+        setUserRole(decoded.role);
+      } catch (error) {
+        console.error("Failed to decode token:", error);
+      }
+    }
+  }, []);
 
   const videoContextForChat = useMemo(
     () => ({
@@ -2073,7 +2088,10 @@ const VideoProcessingPage = () => {
               <NavLink onClick={() => scrollToSection("hero")}>HOME</NavLink>
               <NavLink onClick={() => scrollToSection("features")}>FEATURES</NavLink>
               <NavLink onClick={() => scrollToSection("upload")}>ANALYSIS</NavLink>
-              <NavLink onClick={() => navigate("/dashboard")}>DASHBOARD</NavLink>
+              {/* Dashboard link visible only to admin users */}
+              {userRole === 'admin' && (
+                <NavLink onClick={() => navigate("/admin")}>DASHBOARD</NavLink>
+              )}
               <NavLink onClick={() => navigate("/profile")}>PROFILE</NavLink>
               <NavLink onClick={() => navigate("/chatpage")}>AI CHAT</NavLink>
             </NavLinks>
