@@ -52,7 +52,7 @@ router.post('/', async (req, res) => {
 router.get('/', async (req, res) => {
   try {
     const limitRaw = Number(req.query.limit);
-    const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 200) : 0;
+    const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 99999) : 0;
     const videoName = typeof req.query.videoName === 'string' ? req.query.videoName.trim() : '';
 
     const filter = {};
@@ -111,3 +111,6 @@ router.get('/:id', async (req, res) => {
 });
 
 module.exports = router;
+
+
+

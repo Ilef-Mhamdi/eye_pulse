@@ -24,7 +24,7 @@ class ChatAgentConfig:
     timeout_sec: int = 45
     http_referer: str = "http://localhost:5000"
     app_title: str = "Anomalens Backend"
-
+    fallback_providers: list = None  
 
 @dataclass
 class ChatAgentDeps:
@@ -280,13 +280,17 @@ class ChatPromptBuilderAgent(BaseAgent):
 
     def run(self, state: ChatPrepState) -> List[JsonDict]:
         system_prompt = (
-            "You are AnomaLens assistant for surveillance video analysis. "
-            "Always ground your answers in the provided context. "
-            "If detected clips or frame descriptions exist, NEVER say there is no information. "
-            "When user asks what happened in the latest video, summarize events chronologically using clip timestamps and scores. "
-            "When user asks to describe frames, use frame/clip descriptions, captions, anomaly scores and timestamps. "
-            "State uncertainty explicitly only for missing parts, but still answer with available detections. "
-            "Default language: French, unless user asks another language."
+            "You are EyePulse AI, a professional surveillance video analysis assistant.\n\n"
+            "RULES:\n"
+            "- Always ground answers in the provided detection data (clips, scores, timestamps, captions)\n"
+            "- Never say there is no information if detection events exist in context\n"
+            "- Describe events chronologically with specific timestamps (e.g. 'at 12.3s')\n"
+            "- Classify risk level: score <0.4 = Low, 0.4-0.7 = Medium, >0.7 = High\n"
+            "- Mention clip IDs, classifications, and detected objects when available\n"
+            "- Respond in the user's language (French if they write French, English if English)\n"
+            "- Use short paragraphs or bullet lists when describing multiple events\n"
+            "- End anomaly summaries with a concrete recommended action\n"
+            "- Tone: precise, professional, confident — like a senior security analyst\n"
         )
         if state.explicit_image_query:
             system_prompt += (
@@ -420,7 +424,127 @@ class LLMRunResult:
     payload: Optional[JsonDict]
     last_error: Optional[str]
     attempted_models: List[str]
+class MultiProviderChatAgent(BaseAgent):
+    """Essaie OpenRouter, puis Groq, puis Gemini dans l'ordre."""
+    name = "multi_provider_chat"
 
+    def __init__(self, config: ChatAgentConfig, deps: ChatAgentDeps):
+        self.config = config
+        self.deps = deps
+
+    def _build_providers(self) -> list:
+        providers = []
+        if self.config.openrouter_api_key:
+            providers.append({
+                "name": "openrouter",
+                "base_url": self.config.openrouter_base_url,
+                "api_key": self.config.openrouter_api_key,
+                "models": self.config.openrouter_models,
+                "headers_extra": {
+                    "HTTP-Referer": self.config.http_referer,
+                    "X-Title": self.config.app_title,
+                },
+            })
+        for p in (self.config.fallback_providers or []):
+            if p.get("api_key") and p.get("base_url") and p.get("models"):
+                providers.append(p)
+        return providers
+
+    def _try_provider(self, provider: dict, state, messages: list) -> LLMRunResult:
+        base_url = provider["base_url"].rstrip("/")
+        headers = {
+            "Authorization": f"Bearer {provider['api_key']}",
+            "Content-Type": "application/json",
+            **provider.get("headers_extra", {}),
+        }
+        last_error = None
+        attempted = []
+
+        for model_name in provider["models"]:
+            attempted.append(model_name)
+            payload_messages = messages
+
+            if state.want_multimodal and not self.deps.model_supports_images(model_name):
+                if state.explicit_image_query:
+                    last_error = f"Model {model_name} ne supporte pas les images"
+                    continue
+                payload_messages = [
+                    m for m in messages
+                    if not (m.get("role") == "user" and isinstance(m.get("content"), list))
+                ]
+                payload_messages.append({
+                    "role": "user",
+                    "content": f"{state.user_message}\n\nUtilise le contexte pour décrire les scènes.",
+                })
+
+            payload = {
+                "model": model_name,
+                "messages": payload_messages,
+                "temperature": self.config.temperature,
+            }
+
+            try:
+                response = requests.post(
+                    f"{base_url}/chat/completions",
+                    headers=headers,
+                    json=payload,
+                    timeout=self.config.timeout_sec,
+                )
+            except Exception as e:
+                last_error = str(e)
+                print(f"⚠️ [{provider['name']}] {model_name}: {e}")
+                continue
+
+            try:
+                resp_data = response.json()
+            except ValueError:
+                resp_data = {"raw": response.text}
+
+            if 200 <= response.status_code < 300:
+                choices = resp_data.get("choices") if isinstance(resp_data, dict) else None
+                if choices:
+                    content = choices[0].get("message", {}).get("content", "").strip()
+                    if content:
+                        return LLMRunResult(
+                            ok=True,
+                            payload={
+                                "response": content,
+                                "model": f"{provider['name']}/{model_name}",
+                                "evidence_frames": state.evidence_frames,
+                                "used_multimodal": any(
+                                    m.get("role") == "user" and isinstance(m.get("content"), list)
+                                    for m in payload_messages
+                                ),
+                            },
+                            last_error=None,
+                            attempted_models=attempted,
+                        )
+                last_error = "Format de réponse inattendu"
+                continue
+
+            error_msg = (resp_data.get("error", {}).get("message") if isinstance(resp_data, dict) else None)
+            last_error = f"{response.status_code} {error_msg or str(resp_data)[:200]}"
+            if response.status_code in {400, 404, 408, 429, 500, 502, 503, 504}:
+                continue
+            break
+
+        return LLMRunResult(ok=False, payload=None, last_error=last_error, attempted_models=attempted)
+
+    def run(self, state, messages: list) -> LLMRunResult:
+        all_attempted = []
+        last_error = "Aucun provider configuré"
+
+        for provider in self._build_providers():
+            print(f"🔄 Essai provider: {provider['name']}")
+            result = self._try_provider(provider, state, messages)
+            all_attempted.extend(result.attempted_models)
+            if result.ok:
+                print(f"✅ Succès: {provider['name']}")
+                return result
+            last_error = result.last_error
+            print(f"⚠️ {provider['name']} échoué: {last_error}")
+
+        return LLMRunResult(ok=False, payload=None, last_error=last_error, attempted_models=all_attempted)
 
 class OpenRouterChatAgent(BaseAgent):
     name = "openrouter_chat"
@@ -538,25 +662,121 @@ class ChatFallbackAgent(BaseAgent):
     def __init__(self, deps: ChatAgentDeps):
         self.deps = deps
 
-    def run(self, state: ChatPrepState, last_error: str, attempted_models: Optional[List[str]] = None) -> JsonDict:
+    def run(self, state: ChatPrepState, last_error: str, attempted_models=None):
+        response = self._build_professional_answer(state)
         if state.explicit_image_query:
-            fallback_response = (
-                "Je n'ai pas pu obtenir une analyse visuelle depuis le fournisseur LLM pour l'image demandée. "
-                "Je te renvoie uniquement un résumé contextuel local (non visuel direct).\n\n"
-                + self.deps.local_rag_fallback_answer(state.user_message, state.rag_events)
+            response = (
+                "Je n'ai pas pu effectuer l'analyse visuelle (LLM indisponible). "
+                "Voici ce que je sais à partir des données détectées :\n\n" + response
             )
-        else:
-            fallback_response = self.deps.local_rag_fallback_answer(state.user_message, state.rag_events)
-
-        payload: JsonDict = {
-            "response": fallback_response,
+        payload = {
+            "response": response,
             "fallback": True,
-            "fallback_reason": f"LLM request failed: {last_error}",
+            "fallback_reason": f"LLM unavailable: {last_error}",
             "evidence_frames": state.evidence_frames,
         }
         if attempted_models:
             payload["models_tried"] = attempted_models
         return payload
+
+    def _build_professional_answer(self, state: ChatPrepState) -> str:
+        events = state.rag_events
+        user_msg = state.user_message.lower()
+        sf = self.deps.safe_float
+
+        if not events:
+            return (
+                "Aucun événement détecté n'est disponible pour cette vidéo. "
+                "Lancez d'abord l'analyse vidéo via le pipeline de détection."
+            )
+
+        ordered = sorted(
+            [ev for ev in events if isinstance(ev, dict)],
+            key=lambda ev: sf(ev.get("clipTimestampSec"), 1e9),
+        )
+
+        # Detect intent
+        is_count   = any(k in user_msg for k in ["combien", "how many", "nombre", "count"])
+        is_worst   = any(k in user_msg for k in ["worst", "pire", "dangerous", "highest", "plus élevé", "most"])
+        is_summary = any(k in user_msg for k in ["résumé", "summary", "happened", "passé", "quoi", "what", "latest", "récent"])
+        specific_class = next(
+            (c for c in ["Fighting","Assault","Robbery","Vandalism","Shoplifting","Arson","Shooting","Burglary","Normal"]
+             if c.lower() in user_msg), None
+        )
+
+        lines = []
+
+        if is_count:
+            high = sum(1 for e in ordered if sf(e.get("score")) > 0.70)
+            med  = sum(1 for e in ordered if 0.40 < sf(e.get("score")) <= 0.70)
+            low  = sum(1 for e in ordered if sf(e.get("score")) <= 0.40)
+            lines += [
+                f"**{len(ordered)} clips analysés au total :**",
+                f"- 🔴 Risque élevé  (score > 0.70) : **{high} clips**",
+                f"- 🟠 Risque modéré (score 0.40–0.70) : **{med} clips**",
+                f"- 🟢 Normal        (score ≤ 0.40) : **{low} clips**",
+            ]
+
+        elif is_worst:
+            top3 = sorted(ordered, key=lambda e: sf(e.get("score"), 0), reverse=True)[:3]
+            lines.append("**Top 3 anomalies les plus critiques :**\n")
+            for i, ev in enumerate(top3, 1):
+                score = sf(ev.get("score"))
+                ts    = sf(ev.get("clipTimestampSec"))
+                cls   = ev.get("classification") or ev.get("eventName") or "Inconnu"
+                cap   = ev.get("caption") or ""
+                desc  = (ev.get("description") or "")[:200]
+                risk  = "🔴 ÉLEVÉ" if score > 0.7 else "🟠 MODÉRÉ" if score > 0.4 else "🟢 FAIBLE"
+                lines.append(f"**{i}. {cls}** — t={ts:.1f}s | Score: {score:.2f} | Risque: {risk}")
+                if cap:  lines.append(f"   Scène: {cap}")
+                if desc: lines.append(f"   Analyse: {desc}{'...' if len(ev.get('description',''))>200 else ''}")
+                lines.append("")
+
+        elif specific_class:
+            matches = [e for e in ordered
+                       if (e.get("classification") or e.get("eventName") or "").lower() == specific_class.lower()]
+            if matches:
+                lines.append(f"**{len(matches)} clip(s) classifié(s) « {specific_class} » :**\n")
+                for ev in matches[:6]:
+                    score = sf(ev.get("score"))
+                    ts    = sf(ev.get("clipTimestampSec"))
+                    cap   = ev.get("caption") or ""
+                    icon  = "🔴" if score > 0.7 else "🟠" if score > 0.4 else "🟢"
+                    lines.append(f"{icon} t={ts:.1f}s | Score: {score:.2f}  {cap}")
+            else:
+                found = list({e.get("classification") or e.get("eventName") or "?" for e in ordered[:15]})
+                lines.append(f"Aucun clip « {specific_class} » détecté dans cette vidéo.")
+                lines.append(f"\nClasses effectivement détectées : {', '.join(found)}")
+
+        else:
+            # Default: chronological professional summary
+            lines.append("**Rapport d'analyse — événements détectés :**\n")
+            for ev in ordered[:8]:
+                score = sf(ev.get("score"))
+                ts    = sf(ev.get("clipTimestampSec"))
+                cls   = ev.get("classification") or ev.get("eventName") or "Inconnu"
+                cap   = ev.get("caption") or ""
+                desc  = (ev.get("description") or "")[:180]
+                icon  = "🔴" if score > 0.7 else "🟠" if score > 0.4 else "🟢"
+
+                lines.append(f"{icon} **{cls}** — {ts:.1f}s | Score: {score:.2f}")
+                if cap:  lines.append(f"   → {cap}")
+                if desc: lines.append(f"   → {desc}{'...' if len(ev.get('description',''))>180 else ''}")
+
+                for fc in (ev.get("frameCaptions") or [])[:2]:
+                    if isinstance(fc, dict) and fc.get("caption"):
+                        lines.append(f"   · {sf(fc.get('timestampSec')):.1f}s: {fc['caption']}")
+                lines.append("")
+
+            if len(ordered) > 8:
+                lines.append(f"*+ {len(ordered)-8} autres clips. Demandez « résumé complet » pour tout voir.*")
+
+        # Risk footer
+        high_risk = [e for e in ordered if sf(e.get("score")) > 0.7]
+        if high_risk and not is_count:
+            lines.append(f"\n⚠️ **{len(high_risk)} clip(s) à risque élevé — vérification recommandée.**")
+
+        return "\n".join(lines)
 
 
 class ChatOrchestrator:
@@ -565,46 +785,42 @@ class ChatOrchestrator:
         self.deps = deps
         self.preparation_agent = ChatPreparationAgent(config, deps)
         self.prompt_builder_agent = ChatPromptBuilderAgent(config, deps)
-        self.openrouter_chat_agent = OpenRouterChatAgent(config, deps)
+        self.llm_agent = MultiProviderChatAgent(config, deps)
         self.fallback_agent = ChatFallbackAgent(deps)
 
-    def handle_request(self, data: Optional[JsonDict]) -> Tuple[JsonDict, int]:
+    def handle_request(self, data):
         payload = data if isinstance(data, dict) else {}
         user_message = str(payload.get("message") or "").strip()
 
         if not user_message:
             return {"error": "Missing message"}, 400
 
-        if not self.config.openrouter_api_key:
-            return {"error": "Missing OPENROUTER_API_KEY on backend"}, 500
-
         state = self.preparation_agent.run(payload)
 
         if state.image_input_errors and not state.user_message_images:
-            return (
-                {
-                    "response": (
-                        "Je n'ai pas pu charger l'image demandée. "
-                        "Vérifie que l'URL est complète et que le fichier existe.\n- "
-                        + "\n- ".join(state.image_input_errors)
-                    ),
-                    "fallback": True,
-                    "fallback_reason": "Invalid or inaccessible user image URL",
-                    "image_errors": state.image_input_errors,
-                    "evidence_frames": state.evidence_frames,
-                },
-                200,
-            )
+            return ({
+                "response": (
+                    "Je n'ai pas pu charger l'image. Vérifie que l'URL est complète.\n- "
+                    + "\n- ".join(state.image_input_errors)
+                ),
+                "fallback": True,
+                "evidence_frames": state.evidence_frames,
+            }, 200)
 
         messages = self.prompt_builder_agent.run(state)
-        llm_result = self.openrouter_chat_agent.run(state, messages)
 
+        llm_result = self.llm_agent.run(state, messages)  # ✅ essaie tous les providers
         if llm_result.ok and llm_result.payload is not None:
             return llm_result.payload, 200
+        print(f"⚠️ Tous les providers échoués: {llm_result.last_error}")
+        attempted = llm_result.attempted_models
+        last_err = llm_result.last_error
 
+        # Smart structured fallback — works without any LLM
         fallback_payload = self.fallback_agent.run(
-            state,
-            last_error=llm_result.last_error or "Unknown OpenRouter error",
-            attempted_models=llm_result.attempted_models,
+            state, last_error=last_err, attempted_models=attempted
         )
         return fallback_payload, 200
+    
+
+   

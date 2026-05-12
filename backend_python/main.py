@@ -146,11 +146,41 @@ OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/ap
 ANOMALY_MODEL_REF = os.getenv("ANOMALY_MODEL_REF", "abhi26/video-anomaly-detection")
 _env_models = [m.strip() for m in os.getenv("OPENROUTER_MODELS", "").split(",") if m.strip()]
 OPENROUTER_MODELS = _env_models or [
-    "meta-llama/llama-3.3-70b-instruct:free",
-    "mistralai/mistral-small-3.1-24b-instruct:free",
-    "google/gemma-3-27b-it:free",
-    "nvidia/nemotron-nano-12b-v2-vl:free",
+    "mistralai/mistral-small-3.1-24b-instruct:free",   # most reliable free model
+    "google/gemma-3-27b-it:free",                       # good fallback
+    "meta-llama/llama-3.3-70b-instruct:free",           # when available
+    "qwen/qwen2.5-72b-instruct:free",                   # another solid option
 ]
+# ✅ NOUVEAU — Clés API pour les providers de secours
+GROQ_API_KEY     = os.getenv("GROQ_API_KEY", "").strip()
+GEMINI_API_KEY   = os.getenv("GEMINI_API_KEY", "").strip()
+TOGETHER_API_KEY = os.getenv("TOGETHER_API_KEY", "").strip()
+
+FALLBACK_PROVIDERS = []
+
+if GROQ_API_KEY:
+    FALLBACK_PROVIDERS.append({
+        "name": "groq",
+        "base_url": "https://api.groq.com/openai/v1",
+        "api_key": GROQ_API_KEY,
+        "models": ["llama-3.3-70b-versatile", "mixtral-8x7b-32768"],
+    })
+
+if GEMINI_API_KEY:
+    FALLBACK_PROVIDERS.append({
+        "name": "gemini",
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "api_key": GEMINI_API_KEY,
+        "models": ["gemini-2.0-flash", "gemini-1.5-flash"],
+    })
+
+if TOGETHER_API_KEY:
+    FALLBACK_PROVIDERS.append({
+        "name": "together",
+        "base_url": "https://api.together.xyz/v1",
+        "api_key": TOGETHER_API_KEY,
+        "models": ["meta-llama/Llama-3-70b-chat-hf"],
+    })
 _env_vlm_scoring_models = [m.strip() for m in os.getenv("VLM_SCORING_MODELS", "").split(",") if m.strip()]
 VLM_SCORING_MODELS = _env_vlm_scoring_models or [
     "mistralai/mistral-small-3.1-24b-instruct:free",
@@ -1542,47 +1572,85 @@ def _format_historique_for_prompt(events):
     return "\n".join(lines)
 
 
-def _local_rag_fallback_answer(user_message, rag_events):
+def _local_rag_fallback_answer(user_message: str, rag_events: list) -> str:
+    """Fallback intelligent qui répond selon l'intention de la question."""
     if not isinstance(rag_events, list) or not rag_events:
         return (
-            "Je ne peux pas confirmer automatiquement faute de contexte LLM distant, "
-            "et je n'ai trouvé aucun événement persistant à analyser."
+            "Aucun événement détecté disponible. "
+            "Lancez d'abord l'analyse vidéo via le pipeline de détection."
         )
 
     ordered = sorted(
         [ev for ev in rag_events if isinstance(ev, dict)],
         key=lambda ev: _safe_float(ev.get("clipTimestampSec"), 1e9),
     )
-
-    lines = [
-        "Le fournisseur LLM est indisponible, j'utilise une analyse locale basée sur les données persistées.",
-        "Synthèse chronologique des scènes détectées :",
-    ]
-    for ev in ordered[:12]:
-        t = _safe_float(ev.get("clipTimestampSec"))
-        score = _safe_float(ev.get("score"))
-        label = ev.get("classification") or ev.get("eventName") or "Unknown"
-        caption = ev.get("caption") or ""
-        line = f"- {t:.2f}s | classe={label} | score={score:.4f}"
-        if caption:
-            line += f" | caption={caption}"
-        lines.append(line)
-
-        frame_caps = ev.get("frameCaptions") or []
-        if isinstance(frame_caps, list) and frame_caps:
-            for fc in frame_caps[:2]:
-                if not isinstance(fc, dict):
-                    continue
-                lines.append(
-                    f"  - frame t={_safe_float(fc.get('timestampSec')):.2f}s: {fc.get('caption')}"
-                )
-
     q = (user_message or "").lower()
-    if "vandalisme" in q or "vandal" in q:
-        lines.append(
-            "Concernant 'vandalisme': je ne confirme pas sans vérification visuelle humaine. "
-            "Les scores/captions indiquent une suspicion, pas une preuve."
+
+    # ── Comptage
+    if any(k in q for k in ["combien", "how many", "nombre", "count"]):
+        high = sum(1 for e in ordered if _safe_float(e.get("score")) > 0.70)
+        med  = sum(1 for e in ordered if 0.40 < _safe_float(e.get("score")) <= 0.70)
+        low  = sum(1 for e in ordered if _safe_float(e.get("score")) <= 0.40)
+        return (
+            f"**{len(ordered)} clips analysés :**\n"
+            f"- 🔴 Risque élevé (score > 0.70) : **{high} clips**\n"
+            f"- 🟠 Risque modéré (0.40–0.70) : **{med} clips**\n"
+            f"- 🟢 Normal (≤ 0.40) : **{low} clips**"
         )
+
+    # ── Pire / plus dangereux
+    if any(k in q for k in ["pire", "worst", "dangerous", "plus élevé", "most critical"]):
+        top3 = sorted(ordered, key=lambda e: _safe_float(e.get("score"), 0), reverse=True)[:3]
+        lines = ["**Top 3 anomalies critiques :**\n"]
+        for i, ev in enumerate(top3, 1):
+            score = _safe_float(ev.get("score"))
+            ts    = _safe_float(ev.get("clipTimestampSec"))
+            cls   = ev.get("classification") or ev.get("eventName") or "Inconnu"
+            cap   = ev.get("caption") or ""
+            risk  = "🔴 ÉLEVÉ" if score > 0.7 else "🟠 MODÉRÉ" if score > 0.4 else "🟢 FAIBLE"
+            lines.append(f"**{i}. {cls}** — t={ts:.1f}s | Score: {score:.2f} | {risk}")
+            if cap:
+                lines.append(f"   → {cap}")
+            lines.append("")
+        return "\n".join(lines)
+
+    # ── Classe spécifique mentionnée
+    classes_possibles = ["Fighting", "Assault", "Robbery", "Vandalism",
+                         "Shoplifting", "Arson", "Shooting", "Burglary", "Normal", "Anomaly"]
+    specific_class = next((c for c in classes_possibles if c.lower() in q), None)
+    if specific_class:
+        matches = [e for e in ordered
+                   if (e.get("classification") or e.get("eventName") or "").lower() == specific_class.lower()]
+        if matches:
+            lines = [f"**{len(matches)} clip(s) « {specific_class} » :**\n"]
+            for ev in matches[:6]:
+                score = _safe_float(ev.get("score"))
+                ts    = _safe_float(ev.get("clipTimestampSec"))
+                cap   = ev.get("caption") or ""
+                icon  = "🔴" if score > 0.7 else "🟠" if score > 0.4 else "🟢"
+                lines.append(f"{icon} t={ts:.1f}s | Score: {score:.2f}  {cap}")
+            return "\n".join(lines)
+        detected = list({e.get("classification") or "?" for e in ordered[:15]})
+        return (f"Aucun clip « {specific_class} » détecté.\n"
+                f"Classes présentes : {', '.join(detected)}")
+
+    # ── Défaut : analyse / résumé récent
+    lines = ["**Rapport d'analyse — événements récents :**\n"]
+    for ev in ordered[:8]:
+        score = _safe_float(ev.get("score"))
+        ts    = _safe_float(ev.get("clipTimestampSec"))
+        cls   = ev.get("classification") or ev.get("eventName") or "Inconnu"
+        cap   = ev.get("caption") or ""
+        desc  = (ev.get("description") or "")[:160]
+        icon  = "🔴" if score > 0.7 else "🟠" if score > 0.4 else "🟢"
+        lines.append(f"{icon} **{cls}** — {ts:.1f}s | Score: {score:.2f}")
+        if cap:  lines.append(f"   → {cap}")
+        if desc: lines.append(f"   → {desc}{'...' if len(ev.get('description',''))>160 else ''}")
+        lines.append("")
+
+    high_risk = [e for e in ordered if _safe_float(e.get("score")) > 0.7]
+    if high_risk:
+        lines.append(f"\n⚠️ **{len(high_risk)} clip(s) à risque élevé — vérification recommandée.**")
 
     return "\n".join(lines)
 
@@ -2049,6 +2117,7 @@ CHAT_LLM_ORCHESTRATOR = ChatOrchestrator(
         timeout_sec=45,
         http_referer="http://localhost:5000",
         app_title="Anomalens Backend",
+        fallback_providers=FALLBACK_PROVIDERS,
     ),
     deps=ChatAgentDeps(
         extract_target_video_name=_extract_target_video_name,
@@ -2244,7 +2313,14 @@ def handle_clip_parameters():
             'status': 'error',
             'message': f'Server error: {str(e)}'
         }), 500
-
+# Register evaluation routes
+try:
+    from evaluation_engine import register_evaluation_routes
+    register_evaluation_routes(app)
+    print("✅ Evaluation routes registered")
+except ImportError as e:
+    print(f"⚠️ Evaluation module not loaded: {e}")
+    
 if __name__ == "__main__":
     print("Starting server on http://0.0.0.0:5000")
     app.run(
