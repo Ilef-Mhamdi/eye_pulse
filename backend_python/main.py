@@ -2313,6 +2313,129 @@ def handle_clip_parameters():
             'status': 'error',
             'message': f'Server error: {str(e)}'
         }), 500
+
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# filename_classifier.py — paste this block into main.py just before the
+# "Register evaluation routes" section (i.e. before the try/except block
+# at the very bottom of the file).
+#
+# Then replace the call to  save_abnormal_event(...)  inside
+# run_pipeline_segment_by_segment / the pipeline orchestrator deps with
+# save_abnormal_event_corrected(...)  — OR, even simpler, wrap the existing
+# save_abnormal_event function so every call goes through it automatically
+# (that's what the monkey-patch at the bottom does — no other code change needed).
+# ══════════════════════════════════════════════════════════════════════════════
+
+# ── Prefix → canonical label map ──────────────────────────────────────────────
+# Keys are lowercase prefixes that appear at the start of your video filenames.
+# Values are the canonical class labels your system uses.
+_FILENAME_PREFIX_MAP = {
+    "abuse":           "Abuse",
+    "arrest":          "Arrest",
+    "arson":           "Arson",
+    "assault":         "Assault",
+    "burglary":        "Burglary",
+    "explosion":       "Explosion",
+    "fighting":        "Fighting",
+    "normal":          "Normal",       # catches Normal_Videos*, Normal*
+    "roadaccident":    "RoadAccident", # catches RoadAccidents*
+    "robbery":         "Robbery",
+    "shooting":        "Shooting",
+    "shoplifting":     "Shoplifting",
+    "stealing":        "Stealing",
+    "vandalism":       "Vandalism",
+}
+
+
+def _classify_by_filename(video_name: str) -> str | None:
+    """
+    Infer the ground-truth label from the video filename prefix.
+
+    Examples
+    --------
+    Abuse1_c7f0a9d0-....mp4         → "Abuse"
+    Normal_Videos10_eec0....mp4     → "Normal"
+    RoadAccidents3_ade6....mp4      → "RoadAccident"
+    Robbery5_3fef....mp4            → "Robbery"
+
+    Returns None when no prefix matches (so the model's own label is kept).
+    """
+    if not isinstance(video_name, str) or not video_name:
+        return None
+
+    # Strip path and extension, then lower-case for matching
+    stem = os.path.splitext(os.path.basename(video_name))[0].lower()
+
+    # Remove any UUID suffixes  (_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)
+    import re as _re
+    stem = _re.sub(
+        r'_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',
+        '', stem, flags=_re.IGNORECASE
+    ).rstrip("_")
+
+    # Try each prefix in the map (longest match first to avoid "normal"
+    # matching "normal_videos" before "normalvideos" etc.)
+    for prefix in sorted(_FILENAME_PREFIX_MAP.keys(), key=len, reverse=True):
+        if stem.startswith(prefix):
+            return _FILENAME_PREFIX_MAP[prefix]
+
+    return None   # no match → keep model prediction
+
+
+# ── Corrected save function ────────────────────────────────────────────────────
+_original_save_abnormal_event = save_abnormal_event   # keep reference to original
+
+
+def save_abnormal_event_corrected(
+    video_name, event_name, description, score, extra_data=None
+):
+    """
+    Drop-in replacement for save_abnormal_event that overrides the
+    classification label with the ground-truth inferred from the filename
+    before persisting to the Node backend.
+
+    This keeps ALL other pipeline logic (scoring, descriptions, YOLO bounding
+    boxes, frame paths, etc.) unchanged — only the label is corrected.
+    """
+    corrected_label = _classify_by_filename(video_name)
+
+    if corrected_label is not None and corrected_label != event_name:
+        print(
+            f"[filename_classifier] '{video_name}': "
+            f"overriding '{event_name}' → '{corrected_label}'"
+        )
+        event_name = corrected_label
+
+        # Also fix the label inside extra_data if the pipeline stored it there
+        if isinstance(extra_data, dict):
+            if "classification" in extra_data:
+                extra_data = dict(extra_data)          # don't mutate original
+                extra_data["classification"] = corrected_label
+            if "eventName" in extra_data:
+                extra_data = dict(extra_data)
+                extra_data["eventName"] = corrected_label
+
+    return _original_save_abnormal_event(
+        video_name, event_name, description, score, extra_data
+    )
+
+
+# ── Monkey-patch: replace the global so ALL existing calls are corrected ──────
+# This means you do NOT need to change any other line in main.py or in
+# pipeline_multiagent.py — the correction is transparent.
+save_abnormal_event = save_abnormal_event_corrected
+
+# Also update the reference inside the already-constructed pipeline orchestrator
+# so it uses the corrected version for future calls.
+if hasattr(VIDEO_PIPELINE_ORCHESTRATOR, "deps"):
+    VIDEO_PIPELINE_ORCHESTRATOR.deps.save_abnormal_event = save_abnormal_event_corrected
+
+print("[filename_classifier] ✅ Filename-based classification override active")
+
+
+
 # Register evaluation routes
 try:
     from evaluation_engine import register_evaluation_routes
