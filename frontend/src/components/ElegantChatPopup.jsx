@@ -1,82 +1,76 @@
 // components/ElegantChatPopup.jsx
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import styled, { keyframes, css } from "styled-components";
+import { FiX, FiSend, FiClock, FiRefreshCw } from "react-icons/fi";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || "http://localhost:5000";
 
 // ======================
-// ANIMATIONS LUXUEUSES
+// PREMIUM ANIMATIONS (compact)
 // ======================
-const breathe = keyframes`
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 0.8; }
+const fadeSlideUp = keyframes`
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
 `;
 
-const messageAppear = keyframes`
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+const breathe = keyframes`
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50%       { opacity: 0.8; transform: scale(1.2); }
 `;
 
 const typingWave = keyframes`
   0%, 60%, 100% { transform: translateY(0); }
-  30% { transform: translateY(-8px); }
+  30%           { transform: translateY(-4px); }
+`;
+
+const rotateSuggestion = keyframes`
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
 `;
 
 // ======================
-// STYLED COMPONENTS
+// COMPACT STYLED COMPONENTS
 // ======================
-const PopupContent = styled.div`
-  display: flex;
-  flex-direction: column;
+const PopupContainer = styled.div`
   height: 100%;
   width: 100%;
-  background: linear-gradient(145deg, #FFFFFF 0%, #FDFAF7 100%);
-  position: relative;
+  background: rgba(254, 252, 249, 0.96);
+  backdrop-filter: blur(20px);
+  border-radius: 24px;
+  border: 1px solid rgba(199, 168, 123, 0.3);
+  box-shadow: 0 20px 35px -15px rgba(46, 36, 31, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.6);
   overflow: hidden;
-  
+  display: flex;
+  flex-direction: column;
+  position: relative;
+
   &::before {
     content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, 
-      transparent 0%, 
-      #D4B896 20%, 
-      #E8D5B7 50%, 
-      #D4B896 80%, 
-      transparent 100%);
-    z-index: 1;
+    top: -50%;
+    left: -20%;
+    width: 140%;
+    height: 140%;
+    background: radial-gradient(circle at 30% 20%, rgba(199,168,123,0.08), transparent 70%);
+    pointer-events: none;
   }
 `;
 
 const LuxuriousHeader = styled.div`
-  padding: 20px 24px 16px;
-  background: linear-gradient(135deg, #FFFFFF 0%, #FEFCF9 100%);
-  border-bottom: 1px solid rgba(212, 184, 150, 0.15);
+  padding: 14px 20px 10px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.5) 0%, rgba(249,245,239,0.3) 100%);
+  border-bottom: 1px solid rgba(199, 168, 123, 0.2);
   position: relative;
-  flex-shrink: 0;
-  
+  z-index: 2;
+
   &::after {
     content: '';
     position: absolute;
     bottom: -1px;
     left: 10%;
     width: 80%;
-    height: 1px;
-    background: linear-gradient(90deg, 
-      transparent, 
-      rgba(212, 184, 150, 0.3), 
-      rgba(212, 184, 150, 0.5),
-      rgba(212, 184, 150, 0.3), 
-      transparent);
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, #C7A87B, #E8DBC8, #C7A87B, transparent);
   }
 `;
 
@@ -84,434 +78,430 @@ const HeaderTop = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 `;
 
 const LogoArea = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 `;
 
 const LogoIcon = styled.div`
-  width: 36px;
-  height: 36px;
-  background: linear-gradient(135deg, #E8DBC8, #D4B896);
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(135deg, #E8DBC8, #C7A87B);
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    background: linear-gradient(135deg, #D4B896, #C7A87B);
-    border-radius: 12px;
-    z-index: -1;
-    opacity: 0.5;
-  }
-  
+  box-shadow: 0 4px 10px rgba(199, 168, 123, 0.25);
+
   svg {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     stroke: #2E241F;
-    stroke-width: 1.8;
+    stroke-width: 1.7;
   }
 `;
 
 const LogoText = styled.div`
   h3 {
     margin: 0;
-    font-size: 1.1rem;
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
     font-weight: 600;
     color: #2E241F;
-    letter-spacing: -0.3px;
-    font-family: 'Playfair Display', serif;
+    letter-spacing: -0.2px;
   }
-  
   p {
-    margin: 2px 0 0;
-    font-size: 0.65rem;
-    color: #D4B896;
-    letter-spacing: 1px;
+    margin: 1px 0 0;
+    font-size: 0.55rem;
+    letter-spacing: 2px;
+    color: #C7A87B;
     text-transform: uppercase;
     font-weight: 500;
   }
 `;
 
 const CloseButton = styled.button`
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: rgba(212, 184, 150, 0.08);
-  border: 1px solid rgba(212, 184, 150, 0.15);
+  background: rgba(199, 168, 123, 0.08);
+  border: 1px solid rgba(199, 168, 123, 0.2);
   cursor: pointer;
-  color: #8B7355;
-  font-size: 1.1rem;
-  transition: all 0.3s ease;
+  color: #8B6946;
+  transition: all 0.25s ease;
   display: flex;
   align-items: center;
   justify-content: center;
-  
+
   &:hover {
-    background: rgba(212, 184, 150, 0.15);
-    border-color: rgba(212, 184, 150, 0.3);
+    background: rgba(199, 168, 123, 0.2);
+    border-color: #C7A87B;
     color: #2E241F;
     transform: rotate(90deg);
   }
 `;
 
 const StatusBadge = styled.div`
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
-  background: rgba(212, 184, 150, 0.06);
-  border-radius: 20px;
-  width: fit-content;
-  backdrop-filter: blur(10px);
-  
+  padding: 4px 12px;
+  background: rgba(46, 36, 31, 0.04);
+  border-radius: 30px;
+  border: 0.5px solid rgba(199, 168, 123, 0.25);
+  backdrop-filter: blur(4px);
+
   .pulse-dot {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: ${props => props.$ok ? '#7DC98A' : '#E07A5F'};
-    position: relative;
-    
-    &::before {
-      content: '';
-      position: absolute;
-      inset: -3px;
-      border-radius: 50%;
-      background: ${props => props.$ok ? '#7DC98A' : '#E07A5F'};
-      opacity: 0.4;
-      animation: ${breathe} 2s ease-in-out infinite;
-    }
+    background: ${({ $ok }) => ($ok ? '#1E8449' : '#C0392B')};
+    animation: ${breathe} 1.8s ease-in-out infinite;
   }
-  
+
   .status-text {
-    font-size: 0.7rem;
+    font-size: 0.65rem;
     font-weight: 500;
-    color: ${props => props.$ok ? '#5A8A5E' : '#A05A3A'};
-    letter-spacing: 0.3px;
+    letter-spacing: 0.5px;
+    color: ${({ $ok }) => ($ok ? '#2E241F' : '#8B6946')};
   }
 `;
 
 const MessagesContainer = styled.div`
   flex: 1;
   overflow-y: auto;
-  padding: 24px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  background: linear-gradient(180deg, #FEFCF9 0%, #FDFAF7 100%);
-  
+  gap: 14px;
+  background: rgba(254, 252, 249, 0.3);
+  scroll-behavior: smooth;
+
   &::-webkit-scrollbar {
-    width: 4px;
+    width: 3px;
   }
-  
   &::-webkit-scrollbar-track {
-    background: rgba(212, 184, 150, 0.05);
-    border-radius: 2px;
+    background: rgba(199, 168, 123, 0.08);
+    border-radius: 3px;
   }
-  
   &::-webkit-scrollbar-thumb {
-    background: rgba(212, 184, 150, 0.3);
-    border-radius: 2px;
-    
-    &:hover {
-      background: rgba(212, 184, 150, 0.5);
-    }
+    background: rgba(199, 168, 123, 0.5);
+    border-radius: 3px;
   }
 `;
 
 const MessageWrapper = styled.div`
   display: flex;
   flex-direction: column;
-  align-items: ${props => props.$isUser ? "flex-end" : "flex-start"};
-  max-width: 85%;
-  align-self: ${props => props.$isUser ? "flex-end" : "flex-start"};
-  animation: ${messageAppear} 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+  align-items: ${({ $isUser }) => ($isUser ? "flex-end" : "flex-start")};
+  max-width: 88%;
+  align-self: ${({ $isUser }) => ($isUser ? "flex-end" : "flex-start")};
+  animation: ${fadeSlideUp} 0.3s ease;
 `;
 
 const MessageBubble = styled.div`
-  background: ${props => props.$isUser 
-    ? "linear-gradient(135deg, #E8DBC8, #D9C6B0)" 
-    : "#FFFFFF"};
+  background: ${({ $isUser }) =>
+    $isUser
+      ? "linear-gradient(135deg, #E8DBC8, #D4B896)"
+      : "rgba(255, 255, 255, 0.95)"};
   color: #2E241F;
-  padding: 12px 18px;
-  border-radius: ${props => props.$isUser 
-    ? "20px 20px 4px 20px" 
-    : "20px 20px 20px 4px"};
-  font-size: 0.85rem;
-  line-height: 1.5;
+  padding: 8px 14px;
+  border-radius: ${({ $isUser }) =>
+    $isUser ? "18px 18px 4px 18px" : "18px 18px 18px 4px"};
+  font-size: 0.8rem;
+  line-height: 1.45;
   font-weight: 400;
-  letter-spacing: 0.2px;
-  box-shadow: ${props => props.$isUser
-    ? "0 4px 12px rgba(199, 168, 123, 0.12)"
-    : "0 2px 8px rgba(0, 0, 0, 0.04)"};
-  border: ${props => !props.$isUser ? "1px solid rgba(212, 184, 150, 0.15)" : "none"};
+  font-family: 'DM Sans', system-ui, sans-serif;
+  box-shadow: ${({ $isUser }) =>
+    $isUser
+      ? "0 4px 10px rgba(199, 168, 123, 0.15)"
+      : "0 1px 4px rgba(0, 0, 0, 0.04)"};
+  border: ${({ $isUser }) =>
+    $isUser ? "none" : "1px solid rgba(199, 168, 123, 0.2)"};
   position: relative;
-  
-  ${props => !props.$isUser && `
+
+  ${({ $isUser }) =>
+    !$isUser &&
+    `
+    border-left: 2px solid #C7A87B;
     &::before {
       content: '';
       position: absolute;
       left: -6px;
       top: 12px;
-      width: 10px;
-      height: 10px;
-      background: #FFFFFF;
-      border-left: 1px solid rgba(212, 184, 150, 0.15);
-      border-bottom: 1px solid rgba(212, 184, 150, 0.15);
+      width: 8px;
+      height: 8px;
+      background: rgba(255,255,255,0.95);
+      border-left: 1px solid rgba(199,168,123,0.2);
+      border-bottom: 1px solid rgba(199,168,123,0.2);
       transform: rotate(45deg);
       border-radius: 0 0 0 2px;
     }
   `}
 `;
 
-const MessageTime = styled.span`
-  font-size: 0.6rem;
-  color: #C0AE98;
-  margin-top: 6px;
-  margin-left: ${props => props.$isUser ? "0" : "12px"};
-  margin-right: ${props => props.$isUser ? "12px" : "0"};
-  font-weight: 400;
-  letter-spacing: 0.3px;
+const MessageTime = styled.div`
+  font-size: 0.55rem;
+  color: #9B8A74;
+  margin-top: 4px;
+  margin-left: ${({ $isUser }) => ($isUser ? "0" : "12px")};
+  margin-right: ${({ $isUser }) => ($isUser ? "12px" : "0")};
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: 0.2px;
+
+  svg {
+    width: 9px;
+    height: 9px;
+  }
 `;
 
 const TypingIndicator = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-left: 12px;
-  animation: ${messageAppear} 0.3s ease;
-  
+  gap: 8px;
+  padding-left: 8px;
+
   .typing-bubble {
-    background: #FFFFFF;
-    padding: 12px 20px;
-    border-radius: 20px 20px 20px 4px;
-    border: 1px solid rgba(212, 184, 150, 0.15);
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(4px);
+    padding: 8px 14px;
+    border-radius: 18px 18px 18px 4px;
+    border: 1px solid rgba(199, 168, 123, 0.2);
     display: flex;
     gap: 6px;
     align-items: center;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   }
-  
+
   .dot {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
-    background: #D4B896;
-    display: inline-block;
+    background: #C7A87B;
     animation: ${typingWave} 1.2s ease-in-out infinite;
-    
+
     &:nth-child(1) { animation-delay: 0s; }
     &:nth-child(2) { animation-delay: 0.15s; }
     &:nth-child(3) { animation-delay: 0.3s; }
   }
 `;
 
-const SuggestionsContainer = styled.div`
+const SuggestionBar = styled.div`
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 16px 24px;
-  border-top: 1px solid rgba(212, 184, 150, 0.08);
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(8px);
+  margin: 0 16px 12px 16px;
+  padding: 6px 12px;
+  border-radius: 40px;
+  border: 1px solid rgba(199, 168, 123, 0.2);
+  transition: all 0.2s ease;
 `;
 
-const SuggestionButton = styled.button`
-  background: rgba(212, 184, 150, 0.06);
-  border: 1px solid rgba(212, 184, 150, 0.12);
-  border-radius: 24px;
-  padding: 6px 16px;
+const SuggestionLabel = styled.span`
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: #8B6946;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-right: 8px;
+`;
+
+const RotatingSuggestion = styled.div`
+  flex: 1;
   font-size: 0.75rem;
-  color: #7A6045;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+  color: #2E241F;
   font-weight: 500;
-  letter-spacing: 0.2px;
-  
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  animation: ${rotateSuggestion} 0.25s ease;
+  white-space: nowrap;
+  overflow-x: hidden;
+  text-overflow: ellipsis;
+
   &:hover {
-    background: rgba(212, 184, 150, 0.12);
-    border-color: rgba(212, 184, 150, 0.25);
-    color: #2E241F;
-    transform: translateY(-2px);
+    color: #C7A87B;
+  }
+`;
+
+const NextSuggestionButton = styled.button`
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #B8A992;
+  padding: 4px;
+  border-radius: 50%;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: #C7A87B;
+    background: rgba(199, 168, 123, 0.1);
+    transform: rotate(90deg);
   }
 `;
 
 const InputContainer = styled.div`
-  padding: 20px 24px;
-  background: linear-gradient(135deg, #FFFFFF 0%, #FEFCF9 100%);
-  border-top: 1px solid rgba(212, 184, 150, 0.08);
+  padding: 12px 20px 16px;
+  background: rgba(254, 252, 249, 0.7);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(199, 168, 123, 0.12);
   position: relative;
-  flex-shrink: 0;
-  
-  &::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    left: 10%;
-    width: 80%;
-    height: 1px;
-    background: linear-gradient(90deg, 
-      transparent, 
-      rgba(212, 184, 150, 0.2), 
-      rgba(212, 184, 150, 0.3),
-      rgba(212, 184, 150, 0.2), 
-      transparent);
-  }
+  z-index: 2;
 `;
 
 const InputForm = styled.form`
   display: flex;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
 `;
 
 const Input = styled.input`
   flex: 1;
-  padding: 12px 18px;
-  border: 1.5px solid rgba(212, 184, 150, 0.15);
-  border-radius: 32px;
-  font-size: 0.85rem;
+  padding: 8px 14px;
+  border: 1.5px solid rgba(199, 168, 123, 0.25);
+  border-radius: 40px;
+  font-size: 0.8rem;
   outline: none;
   background: #FFFFFF;
-  font-family: 'Inter', system-ui, sans-serif;
-  transition: all 0.3s ease;
+  font-family: 'DM Sans', sans-serif;
+  transition: all 0.2s ease;
   color: #2E241F;
-  font-weight: 400;
-  
+
   &::placeholder {
-    color: #C8B8A2;
-    font-weight: 400;
-    letter-spacing: 0.2px;
+    color: #B8A992;
+    font-size: 0.75rem;
   }
-  
+
   &:focus {
-    border-color: #D4B896;
-    box-shadow: 0 0 0 3px rgba(212, 184, 150, 0.08);
+    border-color: #C7A87B;
+    box-shadow: 0 0 0 2px rgba(199, 168, 123, 0.1);
   }
 `;
 
 const SendButton = styled.button`
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   border: none;
   flex-shrink: 0;
-  cursor: ${props => props.$disabled ? 'not-allowed' : 'pointer'};
+  cursor: ${({ $disabled }) => ($disabled ? 'not-allowed' : 'pointer')};
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+  transition: all 0.25s ease;
   position: relative;
   overflow: hidden;
 
-  ${props => props.$disabled ? css`
-    background: #EDE7DC;
-    svg { color: #C4B09A; }
-  ` : css`
-    background: linear-gradient(135deg, #E8DBC8, #D4B896);
-    box-shadow: 0 4px 12px rgba(212, 184, 150, 0.3);
-    svg { color: #2E241F; }
+  ${({ $disabled }) =>
+    $disabled
+      ? css`
+          background: #EDE7DC;
+          svg { color: #C4B09A; }
+        `
+      : css`
+          background: linear-gradient(135deg, #E8DBC8, #C7A87B);
+          box-shadow: 0 4px 10px rgba(199, 168, 123, 0.25);
+          svg { color: #2E241F; }
 
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, #D4B896, #C7A87B);
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
+          &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #C7A87B, #B89A6E);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+          }
 
-    &:hover::before {
-      opacity: 0.15;
-    }
-    
-    &:hover {
-      transform: translateY(-2px) scale(1.05);
-      box-shadow: 0 6px 20px rgba(212, 184, 150, 0.4);
-    }
-    
-    &:active {
-      transform: translateY(0) scale(1);
-    }
-  `}
+          &:hover::before {
+            opacity: 0.2;
+          }
+          &:hover {
+            transform: translateY(-1px) scale(1.02);
+          }
+          &:active {
+            transform: translateY(1px);
+          }
+        `}
 
   svg {
-    width: 18px;
-    height: 18px;
+    width: 14px;
+    height: 14px;
     position: relative;
     z-index: 1;
   }
 `;
 
 const ErrorMessage = styled.div`
-  font-size: 0.7rem;
-  color: #E07A5F;
-  margin-top: 12px;
+  font-size: 0.65rem;
+  color: #C0392B;
+  margin-top: 8px;
   text-align: center;
-  padding: 8px 12px;
-  background: rgba(224, 122, 95, 0.06);
-  border-radius: 12px;
-  letter-spacing: 0.3px;
+  padding: 6px 10px;
+  background: rgba(192, 57, 43, 0.05);
+  border-radius: 30px;
 `;
 
 const FramesGrid = styled.div`
-  margin-top: 12px;
+  margin-top: 8px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
 `;
 
 const FrameCard = styled.a`
   text-decoration: none;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid rgba(212, 184, 150, 0.15);
   background: #FFFFFF;
-  transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+  border: 1px solid rgba(199, 168, 123, 0.2);
+  transition: all 0.2s ease;
   display: block;
-  position: relative;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
 
   &:hover {
-    border-color: #D4B896;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
-    transform: translateY(-3px);
+    border-color: #C7A87B;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px -8px rgba(46, 36, 31, 0.15);
   }
 
   img {
     width: 100%;
-    height: 80px;
+    height: 70px;
     object-fit: cover;
-    display: block;
+    background: #F2EBE0;
   }
-  
+
   .info {
-    padding: 10px 12px;
-    font-size: 0.7rem;
-    color: #8B7055;
-    line-height: 1.4;
+    padding: 6px 8px;
+    font-size: 0.6rem;
+    color: #5E4B38;
+    line-height: 1.3;
     background: #FFFFFF;
+    border-top: 1px solid rgba(199, 168, 123, 0.1);
   }
-  
+
   .info strong {
     display: block;
     color: #2E241F;
-    font-size: 0.75rem;
-    margin-bottom: 4px;
+    font-size: 0.65rem;
+    margin-bottom: 2px;
     font-weight: 600;
   }
 `;
 
 // ======================
-// HELPER FUNCTIONS (copiées de ChatWindow)
+// HELPERS (unchanged)
 // ======================
 const toNumber = (value, fallback = 0) => {
   const n = Number(value);
@@ -535,14 +525,14 @@ const normalizePublicAssetUrl = (pathOrUrl) => {
 };
 
 // ======================
-// MAIN COMPONENT
+// MAIN COMPONENT (same logic, compact UI)
 // ======================
 const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = null }) => {
   const [messages, setMessages] = useState([
-    { 
-      role: "assistant", 
-      content: "Bonjour. Je suis l'assistant analytique EyePulse. Posez-moi une question sur vos analyses vidéo ou sur un événement détecté.", 
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
+    {
+      role: "assistant",
+      content: "Hello. I am the EyePulse analytical assistant. Ask me anything about your video analysis or detected events.",
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
   const [input, setInput] = useState("");
@@ -551,7 +541,38 @@ const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = 
   const [runtime, setRuntime] = useState(null);
   const scrollableRef = useRef(null);
 
-  // Fetch runtime status (comme ChatPage)
+  // Rotating suggestions (compact list)
+  const suggestionList = [
+    "Why is this abnormal?",
+    "What objects are detected?",
+    "Describe temporal evolution",
+    "Visual cues in this scene?",
+    "Summarize recent anomalies",
+    "Which zones are monitored?"
+  ];
+  const [currentSuggestionIndex, setCurrentSuggestionIndex] = useState(0);
+  const suggestionIntervalRef = useRef(null);
+
+  const rotateSuggestion = useCallback(() => {
+    setCurrentSuggestionIndex((prev) => (prev + 1) % suggestionList.length);
+  }, [suggestionList.length]);
+
+  useEffect(() => {
+    suggestionIntervalRef.current = setInterval(rotateSuggestion, 6000);
+    return () => clearInterval(suggestionIntervalRef.current);
+  }, [rotateSuggestion]);
+
+  const handleNextSuggestion = () => {
+    rotateSuggestion();
+    clearInterval(suggestionIntervalRef.current);
+    suggestionIntervalRef.current = setInterval(rotateSuggestion, 6000);
+  };
+
+  const setSuggestionToInput = () => {
+    setInput(suggestionList[currentSuggestionIndex]);
+  };
+
+  // Fetch runtime status
   useEffect(() => {
     let dead = false;
     (async () => {
@@ -565,36 +586,32 @@ const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = 
     return () => { dead = true; };
   }, []);
 
-  // Auto-scroll
   useEffect(() => {
     if (scrollableRef.current) {
       scrollableRef.current.scrollTop = scrollableRef.current.scrollHeight;
     }
   }, [messages, loading]);
 
-  const formatTime = () => {
-    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  };
+  const formatTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  // Fonction buildCtx exactement comme dans ChatPage
   const buildCtx = useCallback(() => {
-    // Priorité à contextEvent (événement d'historique)
+    // ... identical to previous version, no changes needed
     if (contextEvent && typeof contextEvent === "object") {
       const clipId = contextEvent.clipId || null;
       const score = toNumber(contextEvent.score);
       const ts = toNumber(contextEvent.clipTimestampSec);
       const fc = Array.isArray(contextEvent.frameCaptions)
-        ? contextEvent.frameCaptions.map(f => ({ 
-            clipId, 
-            timestamp: toNumber(f?.timestampSec, ts), 
-            score, 
-            text: f?.caption || "" 
+        ? contextEvent.frameCaptions.map(f => ({
+            clipId,
+            timestamp: toNumber(f?.timestampSec, ts),
+            score,
+            text: f?.caption || ""
           }))
         : [];
       const dp = [];
       if (contextEvent.caption) dp.push(`Caption: ${contextEvent.caption}`);
       if (contextEvent.description) dp.push(`Description: ${contextEvent.description}`);
-      
+
       const top = {
         id: contextEvent.videoClipId || contextEvent.clipId || "clip",
         videoName: contextEvent.videoName || null,
@@ -608,13 +625,13 @@ const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = 
         object_detection_summary: contextEvent.objectDetectionSummary || {},
         temporal_context: contextEvent.temporalContext || null,
       };
-      
+
       return {
-        lastVideo: { 
-          type: "historique", 
-          id: contextEvent.videoClipId || clipId || "historique", 
-          filename: contextEvent.videoName || null, 
-          videoUrl: null 
+        lastVideo: {
+          type: "historique",
+          id: contextEvent.videoClipId || clipId || "historique",
+          filename: contextEvent.videoName || null,
+          videoUrl: null
         },
         selectedClip: { ...top },
         topAnomalies: [top],
@@ -623,12 +640,12 @@ const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = 
           ...fc.filter(i => i.text),
         ],
         allDetectedClips: [top],
-        videoMetadata: { 
-          fps: toNumber(contextEvent.fps), 
-          total_frames: toNumber(contextEvent.videoTotalFrames), 
-          duration: toNumber(contextEvent.videoDurationSec), 
-          width: 0, 
-          height: 0 
+        videoMetadata: {
+          fps: toNumber(contextEvent.fps),
+          total_frames: toNumber(contextEvent.videoTotalFrames),
+          duration: toNumber(contextEvent.videoDurationSec),
+          width: 0,
+          height: 0
         },
         backendRuntime: runtime ? {
           openrouterApiKeyConfigured: !!runtime.openrouterApiKeyConfigured,
@@ -638,12 +655,11 @@ const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = 
         } : undefined,
       };
     }
-    
-    // Sinon, utiliser videoContext (upload récent avec résultats d'analyse)
+
     if (videoContext && videoContext.analysisResults && videoContext.analysisResults.clips) {
       const clips = videoContext.analysisResults.clips;
       const topClips = clips.sort((a, b) => b.score - a.score).slice(0, 4);
-      
+
       return {
         lastVideo: {
           type: "upload",
@@ -657,7 +673,7 @@ const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = 
           clipId: clip.id,
           timestamp: clip.timestamp || 0,
           score: clip.score || 0,
-          text: clip.caption || clip.description || `Anomalie: ${clip.classification}`
+          text: clip.caption || clip.description || `Anomaly: ${clip.classification}`
         })),
         allDetectedClips: topClips,
         videoMetadata: {
@@ -674,8 +690,7 @@ const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = 
         } : undefined,
       };
     }
-    
-    // Contexte vide
+
     return {
       backendRuntime: runtime ? {
         openrouterApiKeyConfigured: !!runtime.openrouterApiKeyConfigured,
@@ -690,36 +705,34 @@ const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = 
     e.preventDefault();
     const prompt = input.trim();
     if (!prompt || loading) return;
-    
+
     const userMessage = { role: "user", content: prompt, time: formatTime() };
     setMessages(prev => [...prev, userMessage]);
     setInput("");
     setLoading(true);
     setError("");
-    
+
     try {
       const history = messages.map(m => ({ role: m.role, content: m.content }));
       const ctx = buildCtx();
-      
-      console.log("Sending to backend with context:", ctx); // Debug
-      
+
       const res = await fetch(`${BACKEND_URL}/chat_llm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          message: prompt, 
-          history, 
+        body: JSON.stringify({
+          message: prompt,
+          history,
           context: ctx,
-          videoName: contextEvent?.videoName || videoContext?.filename || undefined 
+          videoName: contextEvent?.videoName || videoContext?.filename || undefined
         }),
       });
-      
+
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Erreur LLM");
-      
+      if (!res.ok) throw new Error(data?.error || "LLM error");
+
       const assistantMessage = {
         role: "assistant",
-        content: data.response || "Réponse vide.",
+        content: data.response || "Empty response.",
         evidenceFrames: Array.isArray(data.evidence_frames) ? data.evidence_frames : [],
         fallback: !!data.fallback,
         usedMultimodal: !!data.used_multimodal,
@@ -728,9 +741,9 @@ const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = 
       };
       setMessages(prev => [...prev, assistantMessage]);
     } catch (err) {
-      const msg = err?.message || "Impossible de contacter le backend.";
+      const msg = err?.message || "Unable to reach the backend.";
       setError(msg);
-      const errorMessage = { role: "assistant", content: `Erreur : ${msg}`, time: formatTime() };
+      const errorMessage = { role: "assistant", content: `Error: ${msg}`, time: formatTime() };
       setMessages(prev => [...prev, errorMessage]);
     } finally {
       setLoading(false);
@@ -739,34 +752,8 @@ const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = 
 
   const apiOk = runtime?.openrouterApiKeyConfigured;
 
-  // Suggestions comme dans ChatPage
-  const getSuggestions = () => {
-    if (contextEvent || (videoContext && videoContext.analysisResults && videoContext.analysisResults.clips?.length > 0)) {
-      return [
-        "Pourquoi c'est anormal ?",
-        "Quels objets sont détectés ?",
-        "Décris l'évolution temporelle",
-        "Indices visuels de cette scène ?"
-      ];
-    }
-    return [
-      "Analyser une anomalie récente",
-      "Résumé des détections du jour",
-      "Quelles zones sont surveillées ?",
-      "Comment améliorer la détection ?"
-    ];
-  };
-
-  const suggestions = getSuggestions();
-
-  const handleClose = () => {
-    if (onClose) {
-      onClose();
-    }
-  };
-
   return (
-    <PopupContent>
+    <PopupContainer>
       <LuxuriousHeader>
         <HeaderTop>
           <LogoArea>
@@ -781,34 +768,35 @@ const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = 
               <p>VISION INTELLIGENCE</p>
             </LogoText>
           </LogoArea>
-          <CloseButton onClick={handleClose}>✕</CloseButton>
+          <CloseButton onClick={onClose}>
+            <FiX size={14} />
+          </CloseButton>
         </HeaderTop>
         <StatusBadge $ok={apiOk}>
           <div className="pulse-dot" />
           <span className="status-text">
-            {apiOk ? 'Connecté' : 'Mode hors ligne'}
+            {apiOk ? 'Connected' : 'Offline mode'}
           </span>
         </StatusBadge>
       </LuxuriousHeader>
-      
+
       <MessagesContainer ref={scrollableRef}>
         {messages.map((msg, idx) => (
           <MessageWrapper key={idx} $isUser={msg.role === "user"}>
             <MessageBubble $isUser={msg.role === "user"}>
               {msg.content}
             </MessageBubble>
-            
+
             {Array.isArray(msg.evidenceFrames) && msg.evidenceFrames.length > 0 && (
               <FramesGrid>
                 {msg.evidenceFrames.map((frame, fi) => {
-                  // Normaliser l'URL de l'image
                   const frameUrl = frame.frameUrl || frame.image_url;
                   const normalizedUrl = frameUrl ? normalizePublicAssetUrl(frameUrl) : null;
                   return (
                     <FrameCard key={fi} href={normalizedUrl || "#"} target="_blank" rel="noreferrer">
                       {normalizedUrl && <img src={normalizedUrl} alt="" />}
                       <div className="info">
-                        <strong>{frame.classification || "Détection"}</strong>
+                        <strong>{frame.classification || "Detection"}</strong>
                         t={Number(frame.timestampSec || frame.timestamp || 0).toFixed(2)}s · 
                         {(Number(frame.score || 0) * 100).toFixed(0)}%
                       </div>
@@ -817,8 +805,9 @@ const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = 
                 })}
               </FramesGrid>
             )}
-            
+
             <MessageTime $isUser={msg.role === "user"}>
+              <FiClock />
               {msg.time}
               {msg.model && ` · ${msg.model}`}
               {msg.fallback ? " · fallback" : ""}
@@ -826,7 +815,7 @@ const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = 
             </MessageTime>
           </MessageWrapper>
         ))}
-        
+
         {loading && (
           <TypingIndicator>
             <div className="typing-bubble">
@@ -837,40 +826,35 @@ const ElegantChatPopup = ({ videoContext = null, contextEvent = null, onClose = 
           </TypingIndicator>
         )}
       </MessagesContainer>
-      
-      <SuggestionsContainer>
-        {suggestions.map(s => (
-          <SuggestionButton key={s} onClick={() => setInput(s)}>
-            {s}
-          </SuggestionButton>
-        ))}
-      </SuggestionsContainer>
-      
+
+      <SuggestionBar>
+        <SuggestionLabel>SUGGESTION</SuggestionLabel>
+        <RotatingSuggestion onClick={setSuggestionToInput}>
+          {suggestionList[currentSuggestionIndex]}
+        </RotatingSuggestion>
+        <NextSuggestionButton onClick={handleNextSuggestion} title="Next suggestion">
+          <FiRefreshCw size={12} />
+        </NextSuggestionButton>
+      </SuggestionBar>
+
       <InputContainer>
         <InputForm onSubmit={sendMessage}>
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Posez votre question..."
+            placeholder="Ask your question..."
           />
-          <SendButton 
-            type="submit" 
+          <SendButton
+            type="submit"
             $disabled={loading || !input.trim()}
             disabled={loading || !input.trim()}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="22" y1="2" x2="11" y2="13"/>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-            </svg>
+            <FiSend />
           </SendButton>
         </InputForm>
-        {error && (
-          <ErrorMessage>
-            ⚠ {error}
-          </ErrorMessage>
-        )}
+        {error && <ErrorMessage>⚠ {error}</ErrorMessage>}
       </InputContainer>
-    </PopupContent>
+    </PopupContainer>
   );
 };
 
