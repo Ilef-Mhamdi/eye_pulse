@@ -37,7 +37,7 @@ import p2 from "./components/p2.jpg";
 import p3 from "./components/p3.jpg";
 
 // ─────────────────────────────────────────
-// SSE HOOK
+// SSE HOOK (unchanged)
 // ─────────────────────────────────────────
 function useVideoSSE(backendUrl = "http://localhost:5000") {
   const [clips, setClips] = useState([]);
@@ -109,7 +109,7 @@ const ANALYSIS_RESULTS_KEY = "eyepulse_analysis_results_v1";
 const VIDEO_UPLOAD_KEY = "eyepulse_current_video";
 
 // ─────────────────────────────────────────
-// GLOBAL STYLES
+// GLOBAL STYLES (unchanged)
 // ─────────────────────────────────────────
 const GlobalStyle = createGlobalStyle`
   @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap');
@@ -148,7 +148,7 @@ const GlobalStyle = createGlobalStyle`
 `;
 
 // ─────────────────────────────────────────
-// KEYFRAMES
+// KEYFRAMES (unchanged)
 // ─────────────────────────────────────────
 const shimmerGold = keyframes`
   0%   { background-position: -200% center; }
@@ -175,7 +175,7 @@ const scanline = keyframes`
 `;
 
 // ─────────────────────────────────────────
-// BASE LAYOUT
+// STYLED COMPONENTS (all existing ones, plus new ones for live analysis)
 // ─────────────────────────────────────────
 const PageContainer = styled.div`
   min-height: 100vh;
@@ -184,9 +184,6 @@ const PageContainer = styled.div`
   overflow-x: hidden;
 `;
 
-// ─────────────────────────────────────────
-// NAVIGATION
-// ─────────────────────────────────────────
 const NavBar = styled.nav`
   position: fixed;
   top: 0; left: 0; right: 0;
@@ -246,9 +243,6 @@ const NavLink = styled.a`
   &:hover { color: var(--gold-light); }
 `;
 
-// ─────────────────────────────────────────
-// HERO
-// ─────────────────────────────────────────
 const HeroSection = styled.section`
   min-height: 100vh;
   position: relative;
@@ -289,7 +283,6 @@ const HeroOverlay = styled.div`
   z-index: 1;
 `;
 
-/* thin diagonal decorative line */
 const HeroDiagonal = styled.div`
   position: absolute;
   inset: 0;
@@ -399,9 +392,6 @@ const Dot = styled.button`
   transition: all 0.4s ease;
 `;
 
-// ─────────────────────────────────────────
-// SECTION CHROME
-// ─────────────────────────────────────────
 const Divider = styled.div`
   width: 100%;
   height: 1px;
@@ -409,8 +399,8 @@ const Divider = styled.div`
 `;
 
 const Section = styled.section`
-  padding: ${(p) => p.$tight ? "3rem 5rem" : "5rem 5rem"};
-  background: ${(p) => p.$dark ? "var(--ink)" : p.$alt ? "#FCFAF8" : "var(--white)"};
+  padding: ${(p) => (p.$tight ? "3rem 5rem" : "5rem 5rem")};
+  background: ${(p) => (p.$dark ? "var(--ink)" : p.$alt ? "#FCFAF8" : "var(--white)")};
   position: relative;
 
   @media (max-width: 768px) { padding: 3rem 1.5rem; }
@@ -427,11 +417,11 @@ const SectionEyebrow = styled.div`
 
 const SectionTitle = styled.h2`
   font-family: 'Playfair Display', serif;
-  font-size: ${(p) => p.$lg ? "3rem" : "2.1rem"};
+  font-size: ${(p) => (p.$lg ? "3rem" : "2.1rem")};
   font-weight: 500;
-  color: ${(p) => p.$light ? "var(--white)" : "var(--ink)"};
+  color: ${(p) => (p.$light ? "var(--white)" : "var(--ink)")};
   line-height: 1.18;
-  margin-bottom: ${(p) => p.$tight ? "0.6rem" : "1rem"};
+  margin-bottom: ${(p) => (p.$tight ? "0.6rem" : "1rem")};
 
   span { color: var(--gold); }
 
@@ -439,10 +429,10 @@ const SectionTitle = styled.h2`
 `;
 
 const SectionSubtitle = styled.p`
-  color: ${(p) => p.$light ? "rgba(255,255,255,0.65)" : "var(--ink-3)"};
+  color: ${(p) => (p.$light ? "rgba(255,255,255,0.65)" : "var(--ink-3)")};
   font-size: 0.9rem;
   line-height: 1.7;
-  max-width: ${(p) => p.$wide ? "700px" : "500px"};
+  max-width: ${(p) => (p.$wide ? "700px" : "500px")};
   font-weight: 300;
 `;
 
@@ -451,9 +441,6 @@ const MaxWidth = styled.div`
   margin: 0 auto;
 `;
 
-// ─────────────────────────────────────────
-// FEATURES SECTION
-// ─────────────────────────────────────────
 const FeaturesGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -505,9 +492,6 @@ const CardDesc = styled.p`
   font-weight: 300;
 `;
 
-// ─────────────────────────────────────────
-// CTA SECTION
-// ─────────────────────────────────────────
 const CTASection = styled.section`
   padding: 6rem 5rem;
   background: var(--ink);
@@ -566,9 +550,6 @@ const CTASecondary = styled.button`
   &:hover { border-color: var(--gold); color: var(--gold); }
 `;
 
-// ─────────────────────────────────────────
-// TRUST / VIDEO SECTION
-// ─────────────────────────────────────────
 const TrustGrid = styled.div`
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
@@ -592,7 +573,6 @@ const TrustVideoFrame = styled.div`
     border-radius: 2px;
   }
 
-  /* Scanline overlay for "live feed" feel */
   &::after {
     content: '';
     position: absolute;
@@ -659,9 +639,6 @@ const TrustBadge = styled.span`
   margin-bottom: 1.4rem;
 `;
 
-// ─────────────────────────────────────────
-// VIDEO UPLOAD SECTION
-// ─────────────────────────────────────────
 const UploadPanel = styled.div`
   background: var(--white);
   border: 1px solid rgba(199,168,123,0.2);
@@ -781,9 +758,6 @@ const LaunchButton = styled.button`
   }
 `;
 
-// ─────────────────────────────────────────
-// ANALYSIS MODAL
-// ─────────────────────────────────────────
 const AnalysisModal = styled(motion.div)`
   position: fixed;
   inset: 0;
@@ -847,9 +821,6 @@ const ModalBody = styled.div`
   background: var(--cream);
 `;
 
-// ─────────────────────────────────────────
-// CHAT BUBBLE
-// ─────────────────────────────────────────
 const ChatBubble = styled.button`
   position: fixed;
   bottom: 2.5rem;
@@ -876,9 +847,6 @@ const ChatBubble = styled.button`
   }
 `;
 
-// ─────────────────────────────────────────
-// RESULTS SECTION
-// ─────────────────────────────────────────
 const ResultsSection = styled.section`
   padding: 5rem 5rem;
   background: var(--cream);
@@ -927,7 +895,6 @@ const EmptyState = styled.div`
   p { font-size: 0.85rem; line-height: 1.7; }
 `;
 
-// Summary card
 const SummaryCard = styled.div`
   background: var(--ink);
   padding: 2.5rem 3rem;
@@ -991,7 +958,6 @@ const SummaryNote = styled.p`
   font-weight: 300;
 `;
 
-// Clip cards
 const ClipCard = styled.div`
   background: var(--white);
   border: 1px solid rgba(199,168,123,0.15);
@@ -1153,9 +1119,6 @@ const DetectedLabel = styled.div`
   }
 `;
 
-// ─────────────────────────────────────────
-// HISTORY SECTION
-// ─────────────────────────────────────────
 const HistoryToggle = styled.div`
   display: flex;
   justify-content: center;
@@ -1422,10 +1385,10 @@ const ActionBtn = styled.button`
   gap: 5px;
   padding: 5px 11px;
   border: 1px solid rgba(199,168,123,0.25);
-  background: ${(p) => p.$primary ? "var(--gold)" : "var(--white)"};
-  color: ${(p) => p.$primary ? "var(--ink)" : "var(--ink-2)"};
+  background: ${(p) => (p.$primary ? "var(--gold)" : "var(--white)")};
+  color: ${(p) => (p.$primary ? "var(--ink)" : "var(--ink-2)")};
   font-size: 0.68rem;
-  font-weight: ${(p) => p.$primary ? "600" : "400"};
+  font-weight: ${(p) => (p.$primary ? "600" : "400")};
   cursor: pointer;
   border-radius: 2px;
   letter-spacing: 0.3px;
@@ -1433,7 +1396,7 @@ const ActionBtn = styled.button`
   font-family: 'DM Sans', sans-serif;
 
   &:hover {
-    background: ${(p) => p.$primary ? "var(--gold-light)" : "var(--cream)"};
+    background: ${(p) => (p.$primary ? "var(--gold-light)" : "var(--cream)")};
     border-color: var(--gold);
   }
 `;
@@ -1604,10 +1567,71 @@ const VideoProcessingPage = () => {
   const [showChatPopup, setShowChatPopup] = useState(false);
   const [selectedHistoryEvent, setSelectedHistoryEvent] = useState(null);
 
+  // ========== LIVE CAMERA ANALYSIS STATE ==========
+  const [cameras, setCameras] = useState([]);
+  const [selectedCameraId, setSelectedCameraId] = useState("");
+  const [isLiveMode, setIsLiveMode] = useState(false);
+  const [liveStream, setLiveStream] = useState(null);
+  const liveVideoRef = useRef(null);
+  const [isRecordingClip, setIsRecordingClip] = useState(false);
+  const [liveClipUrl, setLiveClipUrl] = useState(null);
+  const [liveClipFile, setLiveClipFile] = useState(null);
+  const streamRef = useRef(null);
+  const recordingTimeoutRef = useRef(null);
+  const stopRecordingTimeoutRef = useRef(null);
+
   const fileInputRef = useRef(null);
   const trustVideoRef = useRef(null);
   const chatWindowRef = useRef(null);
   const axiosInstance = useAuthAxios();
+
+  // ========== FETCH CAMERAS ==========
+  useEffect(() => {
+    const fetchCameras = async () => {
+      try {
+        const res = await axiosInstance.get("/api/cameras");
+        setCameras(res.data || []);
+      } catch (err) {
+        console.warn("Failed to fetch cameras:", err);
+      }
+    };
+    fetchCameras();
+  }, []);
+
+  // ========== CLEANUP ON UNMOUNT ==========
+  useEffect(() => {
+    return () => {
+      if (recordingTimeoutRef.current) clearTimeout(recordingTimeoutRef.current);
+      if (stopRecordingTimeoutRef.current) clearTimeout(stopRecordingTimeoutRef.current);
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+      }
+      if (liveVideoRef.current && liveVideoRef.current.srcObject) {
+        liveVideoRef.current.srcObject = null;
+      }
+      if (liveClipUrl) URL.revokeObjectURL(liveClipUrl);
+    };
+  }, [liveClipUrl]);
+
+  // ========== FIX: Attach stream to video element when liveStream changes ==========
+  useEffect(() => {
+    if (liveStream && liveVideoRef.current) {
+      liveVideoRef.current.srcObject = liveStream;
+    }
+  }, [liveStream]);
+
+  // ========== DECODE JWT FOR ROLE ==========
+  useEffect(() => {
+    const token = localStorage.getItem("authToken");
+    if (token) {
+      try {
+        const decoded = jwtDecode(token);
+        setUserRole(decoded.role);
+      } catch (error) {
+        console.error("Failed to decode token:", error);
+      }
+    }
+  }, []);
 
   const videoContextForChat = useMemo(
     () => ({
@@ -1913,7 +1937,108 @@ const VideoProcessingPage = () => {
     openChatPopup();
   };
 
-  // ─── CLIP CARD ───────────────────────────
+  // ========== LIVE ANALYSIS: SINGLE 10-SEC RECORDING (FIXED PREVIEW) ==========
+  const stopLiveAnalysis = () => {
+    if (recordingTimeoutRef.current) clearTimeout(recordingTimeoutRef.current);
+    if (stopRecordingTimeoutRef.current) clearTimeout(stopRecordingTimeoutRef.current);
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+    if (liveVideoRef.current && liveVideoRef.current.srcObject) {
+      liveVideoRef.current.srcObject = null;
+    }
+    setLiveStream(null);
+    setIsLiveMode(false);
+    setIsRecordingClip(false);
+  };
+
+  const startLiveAnalysis = async () => {
+    if (!selectedCameraId) {
+      alert("Please select a camera first");
+      return;
+    }
+    const camera = cameras.find(c => c._id === selectedCameraId);
+    if (!camera) return;
+
+    // Stop any existing live session
+    stopLiveAnalysis();
+
+    if (camera.type === "webcam" || camera.url === "webcam://live") {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        streamRef.current = stream;
+        setLiveStream(stream); // this will trigger the useEffect to attach to video element
+        setIsLiveMode(true);
+        setIsRecordingClip(true);
+
+        // Start recording after 1 second to ensure stream is stable
+        recordingTimeoutRef.current = setTimeout(() => {
+          if (!streamRef.current) return;
+          const mediaRecorder = new MediaRecorder(streamRef.current);
+          const chunks = [];
+
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) chunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(chunks, { type: "video/mp4" });
+            const url = URL.createObjectURL(blob);
+            const file = new File([blob], `live_clip_10sec_${Date.now()}.mp4`, { type: "video/mp4" });
+            setLiveClipUrl(url);
+            setLiveClipFile(file);
+
+            // Stop the stream and clean up
+            if (streamRef.current) {
+              streamRef.current.getTracks().forEach(track => track.stop());
+              streamRef.current = null;
+            }
+            if (liveVideoRef.current) liveVideoRef.current.srcObject = null;
+            setLiveStream(null);
+            setIsLiveMode(false);
+            setIsRecordingClip(false);
+
+            // Open analysis modal and feed the video
+            setShowAnalysisModal(true);
+            setTimeout(() => {
+              if (chatWindowRef.current && chatWindowRef.current.handleSend) {
+                chatWindowRef.current.handleSend(
+                  { video_url: url, filename: file.name, videoId: `live_10s_${Date.now()}` },
+                  "video"
+                );
+              } else {
+                console.warn("ChatWindow not ready, storing pending");
+                setPendingVideo({ video_url: url, filename: file.name, videoId: `live_10s_${Date.now()}` });
+              }
+            }, 200);
+          };
+
+          mediaRecorder.start();
+          stopRecordingTimeoutRef.current = setTimeout(() => {
+            if (mediaRecorder.state === "recording") mediaRecorder.stop();
+          }, 10000);
+        }, 1000);
+      } catch (err) {
+        console.error("Webcam access error:", err);
+        alert("Could not access webcam: " + err.message);
+        setIsLiveMode(false);
+        setIsRecordingClip(false);
+      }
+    } else {
+      // IP Camera - only live view, no automatic analysis
+      alert("Live video analysis with automatic 10s recording is only supported for local webcams.\nYou can still view the IP camera feed below.");
+      if (camera.url && (camera.url.startsWith("http") || camera.url.startsWith("rtsp"))) {
+        if (liveVideoRef.current) {
+          liveVideoRef.current.src = camera.url;
+        }
+      }
+      setIsLiveMode(true);
+      // No recording for IP cameras
+    }
+  };
+
+  // ─── CLIP CARD RENDER (unchanged) ───
   const renderClipCard = (clip, idx) => {
     let clipId = clip.id || clip.clip_id || `segment_0_clip_${idx}`;
     if (clipId && clipId.includes("_segment_")) {
@@ -2073,7 +2198,9 @@ const VideoProcessingPage = () => {
               <NavLink onClick={() => scrollToSection("hero")}>HOME</NavLink>
               <NavLink onClick={() => scrollToSection("features")}>FEATURES</NavLink>
               <NavLink onClick={() => scrollToSection("upload")}>ANALYSIS</NavLink>
-              <NavLink onClick={() => navigate("/dashboard")}>DASHBOARD</NavLink>
+              {userRole === 'admin' && (
+                <NavLink onClick={() => navigate("/admin")}>DASHBOARD</NavLink>
+              )}
               <NavLink onClick={() => navigate("/profile")}>PROFILE</NavLink>
               <NavLink onClick={() => navigate("/chatpage")}>AI CHAT</NavLink>
             </NavLinks>
@@ -2194,7 +2321,7 @@ const VideoProcessingPage = () => {
         </Section>
         <Divider />
 
-        {/* ── VIDEO UPLOAD ── */}
+        {/* ── VIDEO UPLOAD + LIVE CAMERA SECTION ── */}
         <Section id="upload" $alt>
           <MaxWidth>
             <div style={{ textAlign: "center", marginBottom: "2.5rem" }}>
@@ -2243,6 +2370,60 @@ const VideoProcessingPage = () => {
                 LAUNCH ANALYSIS DASHBOARD
               </LaunchButton>
             </UploadPanel>
+
+            {/* ========== LIVE CAMERA ANALYSIS SECTION ========== */}
+            <Divider style={{ margin: "3rem 0 2rem" }} />
+            <div>
+              <SectionEyebrow>LIVE CAMERA FEED</SectionEyebrow>
+              <SectionTitle $lg>Connect & analyse in real time</SectionTitle>
+            </div>
+
+            <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", alignItems: "flex-end", marginBottom: "1.5rem" }}>
+              <FilterGroup style={{ flex: 2 }}>
+                <label>Select a surveillance node</label>
+                <select
+                  value={selectedCameraId}
+                  onChange={(e) => setSelectedCameraId(e.target.value)}
+                  disabled={isLiveMode}
+                >
+                  <option value="">-- Choose camera --</option>
+                  {cameras.map(cam => (
+                    <option key={cam._id} value={cam._id}>{cam.name} ({cam.type === "webcam" ? "Webcam" : "IP Camera"})</option>
+                  ))}
+                </select>
+              </FilterGroup>
+              <div>
+                {!isLiveMode ? (
+                  <CTAPrimary onClick={startLiveAnalysis} disabled={!selectedCameraId}>
+                    START LIVE ANALYSIS
+                  </CTAPrimary>
+                ) : (
+                  <CTASecondary onClick={stopLiveAnalysis}>
+                    STOP LIVE FEED
+                  </CTASecondary>
+                )}
+              </div>
+            </div>
+
+            {/* Live video preview */}
+            {isLiveMode && (
+              <div style={{ marginTop: "1rem", background: "#000", borderRadius: "4px", overflow: "hidden" }}>
+                <video
+                  ref={liveVideoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  style={{ width: "100%", maxHeight: "300px", objectFit: "contain" }}
+                />
+              </div>
+            )}
+
+            {/* Recording indicator */}
+            {isRecordingClip && (
+              <div style={{ marginTop: "0.5rem", fontSize: "0.7rem", color: "var(--gold)" }}>
+                <FiZap style={{ display: "inline", marginRight: "4px" }} /> Recording 10s clip... (preview ends after recording)
+              </div>
+            )}
           </MaxWidth>
         </Section>
         <Divider />

@@ -1,6 +1,7 @@
 // AdminDashboard.jsx – Ultra-Premium Command Center
 // Real data, no mock numbers. Enhanced with elegant layout, full CRUD, live charts, and classy aesthetics.
 // No white gap at top, harmonious spacing, animated background pattern.
+// Updated: all analytics now show last 7 days (rolling week). No user creation, only active cameras.
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import styled, { keyframes, createGlobalStyle } from 'styled-components';
@@ -14,12 +15,12 @@ import {
 } from 'recharts';
 import {
   FiUsers, FiUserCheck, FiUserX, FiShield, FiActivity, FiTrendingUp,
-  FiClock, FiVideo, FiEye, FiBell, FiSearch, FiPlus, FiEdit2,
-  FiTrash2, FiUserPlus, FiBarChart2, FiPieChart,
+  FiClock, FiVideo, FiEye, FiBell, FiSearch, FiEdit2,
+  FiTrash2, FiBarChart2, FiPieChart,
   FiArrowUp, FiArrowDown, FiLock, FiRefreshCw, FiCalendar, FiAlertTriangle,
-  FiCpu, FiUpload, FiKey, FiShield as FiShieldSolid
+  FiCpu, FiUpload, FiKey, FiShield as FiShieldSolid, FiMapPin
 } from 'react-icons/fi';
-import { FaChartLine, FaRegClock, FaCamera, FaShieldAlt } from 'react-icons/fa';
+import { FaChartLine, FaRegClock, FaCamera, FaShieldAlt, FaVideo } from 'react-icons/fa';
 import logoImage from "./logo_eyepulse (1).png";
 import cc1 from "./cc1.jpg";
 import cc2 from "./cc2.jpg";
@@ -693,59 +694,80 @@ const UserCard = styled(motion.div)`
 `;
 
 // ======================
-// CAMERA STRIP
+// CAMERA STRIP (ENHANCED: GLASS CARDS WITH BLUR EFFECTS)
 // ======================
-const CameraStrip = styled.div`
-  background: var(--white);
-  border-radius: 20px;
-  border: 1px solid rgba(199, 168, 123, 0.15);
-  padding: 1rem 1.5rem;
+const CamerasGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
   margin-bottom: 2rem;
-  transition: all 0.2s ease;
+`;
 
-  h3 {
-    font-size: 0.8rem;
-    font-weight: 600;
-    margin-bottom: 1rem;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--ink);
-
-    svg {
-      color: var(--gold);
-    }
+const CameraGlassCard = styled(motion.div)`
+  background: ${props => props.$active ? 'rgba(255, 250, 240, 0.75)' : 'rgba(210, 195, 175, 0.45)'};
+  backdrop-filter: blur(${props => props.$active ? '6px' : '10px'});
+  border-radius: 28px;
+  border: 1px solid ${props => props.$active ? 'rgba(199, 168, 123, 0.6)' : 'rgba(199, 168, 123, 0.2)'};
+  padding: 1.2rem;
+  transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.02);
+  
+  &:hover {
+    transform: translateY(-6px);
+    background: ${props => props.$active ? 'rgba(255, 250, 240, 0.9)' : 'rgba(210, 195, 175, 0.65)'};
+    border-color: rgba(199, 168, 123, 0.7);
+    box-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.12);
   }
 
-  .cameras {
+  .cam-header {
     display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
-
-    .cam {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--cream-2);
-      padding: 0.4rem 1rem;
-      border-radius: 40px;
-      font-size: 0.75rem;
-      color: var(--ink-2);
-      cursor: pointer;
-      transition: all 0.2s ease;
-
-      &:hover {
-        background: var(--cream-3);
-        transform: translateY(-1px);
-      }
-
-      .status {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: ${p => p.$online ? '#22c55e' : '#ef4444'};
-        animation: ${p => p.$online ? glowPulse : 'none'} 1.5s infinite;
-      }
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    
+    svg {
+      font-size: 1.8rem;
+      color: ${props => props.$active ? 'var(--gold-dark)' : 'var(--ink-4)'};
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.05));
+    }
+  }
+  
+  .cam-name {
+    font-weight: 700;
+    font-size: 1rem;
+    color: ${props => props.$active ? 'var(--ink)' : 'var(--ink-3)'};
+    margin-bottom: 0.2rem;
+    letter-spacing: -0.2px;
+  }
+  
+  .cam-location {
+    font-size: 0.7rem;
+    color: var(--ink-4);
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-bottom: 0.9rem;
+  }
+  
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0.2rem 0.7rem;
+    border-radius: 40px;
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    background: ${props => props.$active ? 'rgba(199, 168, 123, 0.2)' : 'rgba(100, 80, 60, 0.15)'};
+    color: ${props => props.$active ? 'var(--gold-dark)' : 'var(--ink-4)'};
+    
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: ${props => props.$active ? '#22c55e' : 'var(--ink-4)'};
+      animation: ${props => props.$active ? glowPulse : 'none'} 1.5s infinite;
     }
   }
 `;
@@ -1058,7 +1080,7 @@ const AdminDashboard = () => {
   const [isAnalyticsLoading, setIsAnalyticsLoading] = useState(true);
   const axiosInstance = useAuthAxios();
 
-  // Chart data states
+  // Chart data states (last 7 days / weekly)
   const [userGrowthData, setUserGrowthData] = useState([]);
   const [activityTypeData, setActivityTypeData] = useState([]);
   const [weeklyActiveData, setWeeklyActiveData] = useState([]);
@@ -1076,13 +1098,15 @@ const AdminDashboard = () => {
   // Ref to prevent multiple simultaneous fetches
   const fetchingRef = useRef(false);
 
-  const cameras = [
+  // Active cameras only
+  const allCameras = [
     { id: 1, name: 'Main Entrance', location: 'Front Door', online: true },
     { id: 2, name: 'Executive Wing', location: 'East Corridor', online: true },
     { id: 3, name: 'Server Room', location: 'Data Center', online: false },
     { id: 4, name: 'Parking Structure', location: 'Level B2', online: true },
     { id: 5, name: 'Loading Dock', location: 'North Exit', online: true },
   ];
+  const activeCameras = allCameras.filter(cam => cam.online === true);
 
   // Background pattern icons (animated grid)
   const patternIcons = useMemo(() => {
@@ -1108,20 +1132,29 @@ const AdminDashboard = () => {
 
   const getHourLabel = (hour) => `${hour}:00`;
 
+  // Compute analytics for last 7 days
   const computeRealAnalytics = useCallback((usersList, historyList) => {
-    // User growth (last 7 days cumulative)
+    // Last 7 days range
+    const now = new Date();
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const last7Days = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
       last7Days.push(formatDateKey(d));
     }
+
+    // --- User growth (cumulative over last 7 days) ---
+    // For each day, count users created up to that day (within last 7 days)
     const userCountByDay = {};
     last7Days.forEach(day => { userCountByDay[day] = 0; });
     usersList.forEach(user => {
       if (user.createdAt) {
-        const dayKey = formatDateKey(user.createdAt);
-        if (userCountByDay[dayKey] !== undefined) userCountByDay[dayKey]++;
+        const createdDate = new Date(user.createdAt);
+        if (createdDate >= sevenDaysAgo) {
+          const dayKey = formatDateKey(createdDate);
+          if (userCountByDay[dayKey] !== undefined) userCountByDay[dayKey]++;
+        }
       }
     });
     let cumulative = 0;
@@ -1131,7 +1164,7 @@ const AdminDashboard = () => {
     });
     setUserGrowthData(growthData);
 
-    // Role distribution
+    // --- Role distribution (all-time, not time-limited) ---
     const adminCount = usersList.filter(u => u.role === 'admin').length;
     const regularCount = usersList.length - adminCount;
     setRoleDistribution([
@@ -1139,13 +1172,16 @@ const AdminDashboard = () => {
       { name: 'Operators', value: regularCount, color: 'var(--gold-light)' }
     ]);
 
-    // Weekly active users
+    // --- Weekly active users (last 7 days) ---
     const activeByDay = {};
     last7Days.forEach(day => { activeByDay[day] = new Set(); });
     historyList.forEach(event => {
       if (event.timestamp && event.userId) {
-        const dayKey = formatDateKey(event.timestamp);
-        if (activeByDay[dayKey]) activeByDay[dayKey].add(event.userId);
+        const eventDate = new Date(event.timestamp);
+        if (eventDate >= sevenDaysAgo) {
+          const dayKey = formatDateKey(eventDate);
+          if (activeByDay[dayKey]) activeByDay[dayKey].add(event.userId);
+        }
       }
     });
     const weeklyActive = last7Days.map(day => ({
@@ -1154,13 +1190,18 @@ const AdminDashboard = () => {
     }));
     setWeeklyActiveData(weeklyActive);
 
-    // Activity metrics
+    // --- Activity metrics (last 7 days) ---
     let logins = 0, uploads = 0, analyses = 0, alertsCount = 0;
     historyList.forEach(event => {
-      if (event.type === 'login') logins++;
-      else if (event.type === 'upload') uploads++;
-      else if (event.type === 'analysis') analyses++;
-      if (event.score && event.score > 0.6) alertsCount++;
+      if (event.timestamp) {
+        const eventDate = new Date(event.timestamp);
+        if (eventDate >= sevenDaysAgo) {
+          if (event.type === 'login') logins++;
+          else if (event.type === 'upload') uploads++;
+          else if (event.type === 'analysis') analyses++;
+          if (event.score && event.score > 0.6) alertsCount++;
+        }
+      }
     });
     setActivityTypeData([
       { type: 'Logins', count: logins },
@@ -1169,13 +1210,18 @@ const AdminDashboard = () => {
       { type: 'Alerts', count: alertsCount },
     ]);
 
-    // Risk level distribution
+    // --- Risk level distribution (last 7 days) ---
     let highRisk = 0, mediumRisk = 0, lowRisk = 0;
     historyList.forEach(event => {
-      const score = event.score || 0;
-      if (score > 0.7) highRisk++;
-      else if (score > 0.5) mediumRisk++;
-      else if (score > 0) lowRisk++;
+      if (event.timestamp) {
+        const eventDate = new Date(event.timestamp);
+        if (eventDate >= sevenDaysAgo) {
+          const score = event.score || 0;
+          if (score > 0.7) highRisk++;
+          else if (score > 0.5) mediumRisk++;
+          else if (score > 0) lowRisk++;
+        }
+      }
     });
     setRiskLevelData([
       { level: 'High Risk', count: highRisk, color: 'var(--risk-high)' },
@@ -1183,22 +1229,24 @@ const AdminDashboard = () => {
       { level: 'Low Risk', count: lowRisk, color: 'var(--gold)' }
     ]);
 
-    // Daily detection volume
+    // --- Daily detection volume (last 7 days) ---
     const dailyCountMap = {};
     last7Days.forEach(day => { dailyCountMap[day] = 0; });
     historyList.forEach(event => {
       if (event.timestamp) {
-        const dayKey = formatDateKey(event.timestamp);
-        if (dailyCountMap[dayKey] !== undefined) dailyCountMap[dayKey]++;
+        const eventDate = new Date(event.timestamp);
+        if (eventDate >= sevenDaysAgo) {
+          const dayKey = formatDateKey(eventDate);
+          if (dailyCountMap[dayKey] !== undefined) dailyCountMap[dayKey]++;
+        }
       }
     });
     const dailyData = last7Days.map(day => ({ day, detections: dailyCountMap[day] || 0 }));
     setDailyDetectionData(dailyData);
 
-    // Hourly activity (last 24h)
+    // --- Hourly activity (last 24h) ---
     const hourlyMap = {};
     for (let i = 0; i < 24; i++) hourlyMap[i] = 0;
-    const now = new Date();
     const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
     historyList.forEach(event => {
       if (event.timestamp) {
@@ -1215,8 +1263,8 @@ const AdminDashboard = () => {
     }
     setHourlyActivityData(hourlyData);
 
-    // Today's event count
-    const todayStr = getISODate(new Date());
+    // --- Today's event count ---
+    const todayStr = getISODate(now);
     const todayEvents = historyList.filter(e => {
       if (!e.timestamp) return false;
       const eventDate = getISODate(new Date(e.timestamp));
@@ -1224,17 +1272,15 @@ const AdminDashboard = () => {
     });
     setTodayEventCount(todayEvents.length);
 
-    // Growth rate calculation (30 days vs previous 30)
-    const nowDate = new Date();
-    const thirtyDaysAgo = new Date(nowDate.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const sixtyDaysAgo = new Date(nowDate.getTime() - 60 * 24 * 60 * 60 * 1000);
-    const recentCount = usersList.filter(u => u.createdAt && new Date(u.createdAt) >= thirtyDaysAgo).length;
-    const previousCount = usersList.filter(u => u.createdAt && new Date(u.createdAt) >= sixtyDaysAgo && new Date(u.createdAt) < thirtyDaysAgo).length;
-    const growthRate = previousCount > 0 ? Math.round(((recentCount - previousCount) / previousCount) * 100) : recentCount > 0 ? 15 : 0;
+    // --- Growth rate (last 7 days vs previous 7 days) ---
+    const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+    const recentWeekCount = usersList.filter(u => u.createdAt && new Date(u.createdAt) >= sevenDaysAgo).length;
+    const previousWeekCount = usersList.filter(u => u.createdAt && new Date(u.createdAt) >= fourteenDaysAgo && new Date(u.createdAt) < sevenDaysAgo).length;
+    const growthRate = previousWeekCount > 0 ? Math.round(((recentWeekCount - previousWeekCount) / previousWeekCount) * 100) : recentWeekCount > 0 ? 100 : 0;
 
-    // Recent alerts (last 5 with score > 0.65)
+    // Recent alerts (last 5 with score > 0.65, from last 7 days)
     const alertsList = historyList
-      .filter(e => e.score && e.score > 0.65)
+      .filter(e => e.score && e.score > 0.65 && (!e.timestamp || new Date(e.timestamp) >= sevenDaysAgo))
       .slice(0, 5)
       .map(e => ({
         id: e._id,
@@ -1327,25 +1373,22 @@ const AdminDashboard = () => {
     };
   }, [fetchUsers, refreshAnalyticsOnly]);
 
-  // CRUD Handlers
+  // CRUD Handlers (only edit, block, delete - no create)
   const handleInputChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!editingUser) return; // should never happen, but safeguard
     try {
-      if (editingUser) {
-        const updateData = { name: formData.name, email: formData.email, role: formData.role };
-        if (formData.password?.trim()) updateData.password = formData.password;
-        await axiosInstance.put(`http://localhost:5001/api/users/${editingUser._id}`, updateData);
-      } else {
-        await axiosInstance.post('http://localhost:5001/api/users/addUser', formData);
-      }
+      const updateData = { name: formData.name, email: formData.email, role: formData.role };
+      if (formData.password?.trim()) updateData.password = formData.password;
+      await axiosInstance.put(`http://localhost:5001/api/users/${editingUser._id}`, updateData);
       await fetchUsers();
       closeModal();
     } catch (err) {
-      alert(err.response?.data?.error || 'Error saving user');
+      alert(err.response?.data?.error || 'Error updating user');
     }
   };
 
@@ -1385,14 +1428,9 @@ const AdminDashboard = () => {
     }
   };
 
-  const openModal = (user = null) => {
-    if (user) {
-      setEditingUser(user);
-      setFormData({ name: user.name, email: user.email, password: '', role: user.role || 'user' });
-    } else {
-      setEditingUser(null);
-      setFormData({ name: '', email: '', password: '', role: 'user' });
-    }
+  const openModal = (user) => {
+    setEditingUser(user);
+    setFormData({ name: user.name, email: user.email, password: '', role: user.role || 'user' });
     setShowModal(true);
   };
 
@@ -1403,7 +1441,11 @@ const AdminDashboard = () => {
   };
 
   const connectCamera = (camera) => {
-    alert(`Connecting to "${camera.name}"\nRTSP stream configuration ready.`);
+    if (camera.online) {
+      alert(`Connecting to "${camera.name}"\nRTSP stream configuration ready.`);
+    } else {
+      alert(`Camera "${camera.name}" is offline. Please check network connection.`);
+    }
   };
 
   const scrollToSection = (sectionId) => {
@@ -1533,7 +1575,7 @@ const AdminDashboard = () => {
               <div className="number">{stats.total}</div>
               <div className="label">Total Personnel</div>
               <div className="trend" $positive={stats.growthRate >= 0}>
-                <FiArrowUp size={10} /> +{Math.abs(stats.growthRate)}% this quarter
+                <FiArrowUp size={10} /> +{Math.abs(stats.growthRate)}% week-over-week
               </div>
             </StatCard>
 
@@ -1566,15 +1608,15 @@ const AdminDashboard = () => {
           </StatsGrid>
         </Section>
 
-        {/* CHARTS SECTION */}
+        {/* CHARTS SECTION - LAST 7 DAYS */}
         <Section id="analytics">
           <SectionTitle>Analytics <span>Dashboard</span></SectionTitle>
-          <SectionSubtitle>Real‑time intelligence – every metric from your backend, no mock data.</SectionSubtitle>
+          <SectionSubtitle>Rolling 7‑day intelligence – real metrics from your backend, no mock data.</SectionSubtitle>
 
           <ChartsGrid>
             <ChartCard as={motion.div} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
               <div className="head">
-                <h3><FaChartLine /> User Growth Trajectory</h3>
+                <h3><FaChartLine /> User Growth (Last 7 Days)</h3>
                 <button onClick={refreshAnalyticsOnly}><FiRefreshCw size={12} /></button>
               </div>
               <div className="body">
@@ -1604,7 +1646,7 @@ const AdminDashboard = () => {
 
             <ChartCard as={motion.div} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
               <div className="head">
-                <h3><FiBarChart2 /> Platform Activity Metrics</h3>
+                <h3><FiBarChart2 /> Platform Activity (Last 7 Days)</h3>
               </div>
               <div className="body">
                 {isAnalyticsLoading ? (
@@ -1652,7 +1694,7 @@ const AdminDashboard = () => {
 
             <ChartCard as={motion.div} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
               <div className="head">
-                <h3><FiActivity /> Active Session Trend</h3>
+                <h3><FiActivity /> Active Session Trend (Last 7 Days)</h3>
               </div>
               <div className="body">
                 {isAnalyticsLoading ? (
@@ -1675,7 +1717,7 @@ const AdminDashboard = () => {
 
             <ChartCard as={motion.div} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
               <div className="head">
-                <h3><FiAlertTriangle /> Risk Score Distribution</h3>
+                <h3><FiAlertTriangle /> Risk Score Distribution (Last 7 Days)</h3>
               </div>
               <div className="body">
                 {isAnalyticsLoading ? (
@@ -1700,7 +1742,7 @@ const AdminDashboard = () => {
 
             <ChartCard as={motion.div} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
               <div className="head">
-                <h3><FiCalendar /> Daily Detection Volume</h3>
+                <h3><FiCalendar /> Daily Detection Volume (Last 7 Days)</h3>
               </div>
               <div className="body">
                 {isAnalyticsLoading ? (
@@ -1746,13 +1788,11 @@ const AdminDashboard = () => {
           </ChartsGrid>
         </Section>
 
-        {/* PERSONNEL SECTION */}
+        {/* PERSONNEL SECTION (No Add User) */}
         <Section id="personnel">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
             <SectionTitle>Personnel <span>Management</span></SectionTitle>
-            <button onClick={() => openModal()} style={{ background: 'linear-gradient(135deg, var(--gold), var(--gold-dark))', padding: '0.5rem 1.2rem', borderRadius: 40, fontSize: '0.7rem', color: 'white', border: 'none', cursor: 'pointer', display: 'flex', gap: 8, alignItems: 'center', letterSpacing: '0.5px', transition: 'transform 0.2s', boxShadow: '0 2px 6px rgba(0,0,0,0.05)' }} onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-1px)'} onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}>
-              <FiUserPlus size={14} /> Enlist Operator
-            </button>
+            {/* Removed "Enlist Operator" button */}
           </div>
 
           <div style={{ marginBottom: '1.5rem', maxWidth: 320 }}>
@@ -1803,21 +1843,49 @@ const AdminDashboard = () => {
           )}
         </Section>
 
-        {/* CAMERA STRIP */}
-        <CameraStrip>
-          <h3><FaCamera /> Surveillance Network</h3>
-          <div className="cameras">
-            {cameras.map(cam => (
-              <div key={cam.id} className="cam" $online={cam.online} onClick={() => connectCamera(cam)}>
-                <div className="status"></div>
-                <span>{cam.name}</span>
-              </div>
-            ))}
-            <div className="cam" onClick={() => alert('Add new camera wizard')} style={{ background: 'rgba(199,168,123,0.1)', cursor: 'pointer' }}>
-              <FiPlus size={12} /> <span>Deploy New</span>
+        {/* ENHANCED CAMERA SECTION - Glassmorphic Grid with Blur Effects */}
+        <div style={{ marginBottom: '2rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '1.2rem', flexWrap: 'wrap' }}>
+            <div>
+              <SectionTitle>Active <span>Surveillance Network</span></SectionTitle>
+              <SectionSubtitle>Real-time camera status • Glass matrix interface</SectionSubtitle>
+            </div>
+            <div style={{ fontSize: '0.7rem', background: 'rgba(199,168,123,0.1)', padding: '0.2rem 0.7rem', borderRadius: '40px', color: 'var(--gold-dark)' }}>
+              {activeCameras.length} / {allCameras.length} active
             </div>
           </div>
-        </CameraStrip>
+          
+          <CamerasGrid>
+            {allCameras.map(camera => (
+              <CameraGlassCard
+                key={camera.id}
+                $active={camera.online}
+                onClick={() => connectCamera(camera)}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+                whileHover={{ scale: 1.01 }}
+              >
+                <div className="cam-header">
+                  {camera.online ? <FaVideo /> : <FaCamera style={{ opacity: 0.5 }} />}
+                  <div className="status-badge">
+                    <div className="dot" />
+                    {camera.online ? 'ACTIVE' : 'INACTIVE'}
+                  </div>
+                </div>
+                <div className="cam-name">{camera.name}</div>
+                <div className="cam-location">
+                  <FiMapPin size={10} /> {camera.location}
+                </div>
+                {!camera.online && (
+                  <div style={{ fontSize: '0.6rem', color: 'var(--ink-4)', marginTop: '0.5rem', borderTop: '1px dashed rgba(0,0,0,0.05)', paddingTop: '0.5rem' }}>
+                    Offline • Check connection
+                  </div>
+                )}
+              </CameraGlassCard>
+            ))}
+          </CamerasGrid>
+        </div>
 
         {/* ALERTS & ACTIVITY FEED */}
         <InfoGrid>
@@ -1863,9 +1931,9 @@ const AdminDashboard = () => {
         </InfoGrid>
       </MaxWidth>
 
-      {/* Add/Edit User Modal */}
+      {/* Edit User Modal (only edit, no create) */}
       <AnimatePresence>
-        {showModal && (
+        {showModal && editingUser && (
           <ModalOverlay onClick={closeModal}>
             <ModalContainer
               initial={{ opacity: 0, y: 30, scale: 0.96 }}
@@ -1874,7 +1942,7 @@ const AdminDashboard = () => {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="head">
-                <h3>{editingUser ? 'Edit Personnel Record' : 'Enlist Operator'}</h3>
+                <h3>Edit Personnel Record</h3>
                 <button onClick={closeModal}>✕</button>
               </div>
               <form onSubmit={handleSubmit}>
@@ -1888,8 +1956,8 @@ const AdminDashboard = () => {
                     <Input type="email" name="email" value={formData.email} onChange={handleInputChange} placeholder="operator@eyepulse.com" required />
                   </FormGroup>
                   <FormGroup>
-                    <Label>{editingUser ? 'New Password (optional)' : 'Temporary Password'}</Label>
-                    <Input type="password" name="password" value={formData.password} onChange={handleInputChange} placeholder={editingUser ? 'Leave blank to keep current' : 'Enter temporary password'} required={!editingUser} />
+                    <Label>New Password (optional)</Label>
+                    <Input type="password" name="password" value={formData.password} onChange={handleInputChange} placeholder="Leave blank to keep current" />
                   </FormGroup>
                   <FormGroup>
                     <Label>Security Clearance</Label>
@@ -1901,7 +1969,7 @@ const AdminDashboard = () => {
                 </div>
                 <div className="footer">
                   <button type="button" onClick={closeModal} style={{ background: 'var(--cream-3)', color: 'var(--ink-3)' }}>Cancel</button>
-                  <button type="submit" style={{ background: 'var(--gold)', color: 'white' }}>{editingUser ? 'Update Record' : 'Enlist Operator'}</button>
+                  <button type="submit" style={{ background: 'var(--gold)', color: 'white' }}>Update Record</button>
                 </div>
               </form>
             </ModalContainer>
