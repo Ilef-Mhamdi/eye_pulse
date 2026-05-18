@@ -1,505 +1,519 @@
 {
   "binary_metrics": {
-    "accuracy": 0.9608,
-    "balanced_accuracy": 0.9524,
-    "f1_score": 0.9677,
+    "accuracy": 0.95,
+    "balanced_accuracy": 0.9375,
+    "f1_score": 0.96,
     "pr_auc": 1.0,
-    "precision": 0.9375,
+    "precision": 0.9231,
     "recall": 1.0,
     "roc_auc": 1.0
   },
   "calibration_applied": true,
   "confusion_matrix": [
     [
-      19,
-      2
+      7,
+      1
     ],
     [
       0,
-      30
+      12
     ]
   ],
-  "hierarchical_accuracy": 0.9314,
+  "hierarchical_accuracy": 0.9,
   "matched_video_names": [
     "Abuse1_c7f0a9d0-cc67-43b8-bb2a-5fd586b9cfb6.mp4",
-    "Abuse2_84ecf605-5adf-4863-9b49-e528b7913a53.mp4",
-    "Abuse3_e47cad36-0e00-4757-b36d-c98da1cefb4f.mp4",
-    "Abuse4_f6a86b39-b4bd-4f7c-a582-13f717d6ffe2.mp4",
     "Abuse5_32b94296-4f62-4221-ab45-bdc411fe7c3a.mp4",
-    "Arrest1_ecaf6a97-ae03-42f6-babd-3e75d5e3691c.mp4",
-    "Arrest2_b9180e2e-7a2a-4a94-bfba-e6353c964253.mp4",
-    "Arrest3_53302580-abaf-4528-872b-9ab54a0161dc.mp4",
     "Arrest4_a3343040-b340-4dfd-a183-3c8a6a0058e5.mp4",
     "Arrest5_8a03018a-bfae-48cf-be44-54065c741b7a.mp4",
     "Arson1_b72ad2de-79a6-4e43-b4dc-3dfa2cafdbdb.mp4",
-    "Arson2_a6b90c3a-0064-4bc6-a6b6-d3d28b60eab4.mp4",
-    "Arson3_654f4a26-ae33-4ab7-bd92-081ccf7140e0.mp4",
-    "Arson4_3c5128ad-ddf6-41e9-9dc6-6e82633359af.mp4",
     "Arson5_0b6d86df-8dda-4136-af79-2d28f2f8cedb.mp4",
     "Assault1_55c13252-f81b-4a52-83a7-e819a371c4b1.mp4",
     "Assault2_88f35b88-2a35-4508-bd04-657adf2bf634.mp4",
-    "Assault3_f73e845d-45a7-4fd1-9623-552c00397058.mp4",
-    "Assault4_15cb2f4b-9fb2-47aa-8ad9-1e5863dcaf10.mp4",
-    "Assault5_dfeecc36-b3d5-47ef-9eb7-af336013056c.mp4",
     "Normal_Videos10_eec067e3-5461-4d81-bf30-aad9ceb3f05f.mp4",
-    "Normal_Videos11_c281d91e-3908-4502-b85f-1f26fdc81ab5.mp4",
     "Normal_Videos12_b78cfedf-4ca3-4063-95f7-fdf4e62024cf.mp4",
     "Normal_Videos13_24ae2526-90d3-4fb9-9f2c-71af0867869d.mp4",
-    "Normal_Videos14_0ec71e70-6ec2-4dc4-a386-4e05e88ecfc1.mp4",
-    "Normal_Videos15_d51e6400-7e85-4267-ba90-fda3e5088423.mp4",
-    "Normal_Videos16_67486e54-15e4-410b-a750-cbefbeae1279.mp4",
     "Normal_Videos17_5a280da5-68cd-4096-8cd0-40e4300f5123.mp4",
     "Normal_Videos18_5bb45213-6cd0-497a-ba90-0ef70dfbf941.mp4",
-    "Normal_Videos19_74b301ff-769e-4ac5-955c-5b28a0a81947.mp4",
-    "Normal_Videos1_9f149631-65d2-4495-b12f-02201fbd1fcf.mp4",
     "Normal_Videos20_54d8b68a-79d5-450b-b688-5614bdf9c26b.mp4",
-    "Normal_Videos21_b5234fa6-26ae-4925-9089-62735ad0048a.mp4",
-    "Normal_Videos2_93969f53-557f-40ab-ba60-712c7174d6d6.mp4",
-    "Normal_Videos3_40c48e3a-4325-4029-b7eb-6cbaad443c64.mp4",
-    "Normal_Videos4_bf18293c-3553-4194-a6b4-39d53c8cf86c.mp4",
     "Normal_Videos5_e37a2cd3-a4a7-490a-935e-573ecc85f071.mp4",
-    "Normal_Videos6_8f28bf8b-65a0-4cc2-8760-75bbc920643b.mp4",
-    "Normal_Videos7_842f0afb-8f41-4ca4-84dd-076a9b99f610.mp4",
-    "Normal_Videos8_d885da7f-a693-4337-8867-eac1c28745c5.mp4",
     "Normal_Videos9_f7033311-7799-4302-ae57-d58177239416.mp4",
     "RoadAccidents1_1b90e412-7342-449e-b6f8-5ac2752512f4.mp4",
     "RoadAccidents2_d738df61-92d0-4cab-ae6c-11a50bb3fdf3.mp4",
-    "RoadAccidents3_ade64a0d-9e36-4550-bd2b-42493137d7d6.mp4",
-    "RoadAccidents4_d639cb47-6773-4ed8-b014-bb6b3e58e70d.mp4",
-    "RoadAccidents5_e742f66d-ab97-4d2a-9dc3-eb244e79302a.mp4",
-    "Robbery1_3fef302c-adcd-4561-874c-f4f2875d1055.mp4",
     "Robbery2_058961b6-a384-4302-814c-c31c1d29f762.mp4",
-    "Robbery3_c753cbfe-1bb7-48d7-ad46-896b97b765fe.mp4",
-    "Robbery4_53fc931b-7793-4ed7-850f-5458e5729ea2.mp4",
     "Robbery5_e2203815-be33-4122-963e-cf97cf713ac4.mp4"
   ],
-  "n_videos_matched": 51,
-  "n_videos_missing": 0,
+  "n_videos_matched": 20,
+  "n_videos_missing": 31,
   "n_videos_total": 51,
-  "optimal_threshold": 0.4,
+  "optimal_threshold": 0.0,
   "per_class_strict": {
     "Abuse": {
-      "f1-score": 0.8,
-      "precision": 0.8,
-      "recall": 0.8,
-      "support": 5.0
+      "f1-score": 0.5,
+      "precision": 0.5,
+      "recall": 0.5,
+      "support": 2.0
     },
     "Arrest": {
       "f1-score": 1.0,
       "precision": 1.0,
       "recall": 1.0,
-      "support": 5.0
+      "support": 2.0
     },
     "Arson": {
-      "f1-score": 0.8888888888888888,
+      "f1-score": 1.0,
       "precision": 1.0,
-      "recall": 0.8,
-      "support": 5.0
+      "recall": 1.0,
+      "support": 2.0
     },
     "Assault": {
-      "f1-score": 0.7272727272727273,
-      "precision": 0.6666666666666666,
-      "recall": 0.8,
-      "support": 5.0
+      "f1-score": 0.4,
+      "precision": 0.3333333333333333,
+      "recall": 0.5,
+      "support": 2.0
     },
     "Normal": {
-      "f1-score": 0.95,
+      "f1-score": 0.9333333333333333,
       "precision": 1.0,
-      "recall": 0.9047619047619048,
-      "support": 21.0
+      "recall": 0.875,
+      "support": 8.0
     },
     "RoadAccident": {
-      "f1-score": 0.9090909090909091,
-      "precision": 0.8333333333333334,
+      "f1-score": 1.0,
+      "precision": 1.0,
       "recall": 1.0,
-      "support": 5.0
+      "support": 2.0
     },
     "Robbery": {
       "f1-score": 1.0,
       "precision": 1.0,
       "recall": 1.0,
-      "support": 5.0
+      "support": 2.0
     },
+    "accuracy": 0.85,
     "macro avg": {
-      "f1-score": 0.8964646464646465,
-      "precision": 0.9,
-      "recall": 0.9006802721088436,
-      "support": 51.0
-    },
-    "micro avg": {
-      "f1-score": 0.9108910891089109,
-      "precision": 0.92,
-      "recall": 0.9019607843137255,
-      "support": 51.0
+      "f1-score": 0.8333333333333333,
+      "precision": 0.8333333333333334,
+      "recall": 0.8392857142857143,
+      "support": 20.0
     },
     "weighted avg": {
-      "f1-score": 0.9132600514953457,
-      "precision": 0.9313725490196078,
-      "recall": 0.9019607843137255,
-      "support": 51.0
+      "f1-score": 0.8633333333333333,
+      "precision": 0.8833333333333334,
+      "recall": 0.85,
+      "support": 20.0
     }
   },
   "threshold_sweep": [
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.0
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.01
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.02
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.03
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.04
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.05
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.06
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.07
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.08
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.09
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.1
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.11
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.12
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.13
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.14
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.15
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.16
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.17
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.18
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.19
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.2
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.21
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.22
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.23
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.24
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.25
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.26
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.27
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.28
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.29
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.3
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.31
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.32
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.33
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.34
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.35
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.36
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.37
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.38
     },
     {
-      "f1": 0.7407,
-      "precision": 0.5882,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.39
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.4
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.41
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.42
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.43
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.44
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.45
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.46
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.47
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.48
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.49
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.5
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.51
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.52
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.53
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.54
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.55
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.56
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.57
     },
     {
-      "f1": 0.7595,
-      "precision": 0.6122,
+      "f1": 0.75,
+      "precision": 0.6,
       "recall": 1.0,
       "threshold": 0.58
     },
     {
-      "f1": 0.7532,
-      "precision": 0.617,
-      "recall": 0.9667,
+      "f1": 0.75,
+      "precision": 0.6,
+      "recall": 1.0,
       "threshold": 0.59
+    },
+    {
+      "f1": 0.4,
+      "precision": 1.0,
+      "recall": 0.25,
+      "threshold": 0.6
+    },
+    {
+      "f1": 0.1538,
+      "precision": 1.0,
+      "recall": 0.0833,
+      "threshold": 0.61
+    },
+    {
+      "f1": 0.1538,
+      "precision": 1.0,
+      "recall": 0.0833,
+      "threshold": 0.62
     }
   ],
-  "unmatched_videos": []
+  "unmatched_videos": [
+    "Abuse2_84ecf605-5adf-4863-9b49-e528b7913a53.mp4",
+    "Abuse3_e47cad36-0e00-4757-b36d-c98da1cefb4f.mp4",
+    "Abuse4_f6a86b39-b4bd-4f7c-a582-13f717d6ffe2.mp4",
+    "Arrest1_ecaf6a97-ae03-42f6-babd-3e75d5e3691c.mp4",
+    "Arrest2_b9180e2e-7a2a-4a94-bfba-e6353c964253.mp4",
+    "Arrest3_53302580-abaf-4528-872b-9ab54a0161dc.mp4",
+    "Arson2_a6b90c3a-0064-4bc6-a6b6-d3d28b60eab4.mp4",
+    "Arson3_654f4a26-ae33-4ab7-bd92-081ccf7140e0.mp4",
+    "Arson4_3c5128ad-ddf6-41e9-9dc6-6e82633359af.mp4",
+    "Assault3_f73e845d-45a7-4fd1-9623-552c00397058.mp4",
+    "Assault4_15cb2f4b-9fb2-47aa-8ad9-1e5863dcaf10.mp4",
+    "Assault5_dfeecc36-b3d5-47ef-9eb7-af336013056c.mp4",
+    "Normal_Videos11_c281d91e-3908-4502-b85f-1f26fdc81ab5.mp4",
+    "Normal_Videos14_0ec71e70-6ec2-4dc4-a386-4e05e88ecfc1.mp4",
+    "Normal_Videos15_d51e6400-7e85-4267-ba90-fda3e5088423.mp4",
+    "Normal_Videos16_67486e54-15e4-410b-a750-cbefbeae1279.mp4",
+    "Normal_Videos19_74b301ff-769e-4ac5-955c-5b28a0a81947.mp4",
+    "Normal_Videos1_9f149631-65d2-4495-b12f-02201fbd1fcf.mp4",
+    "Normal_Videos21_b5234fa6-26ae-4925-9089-62735ad0048a.mp4",
+    "Normal_Videos2_93969f53-557f-40ab-ba60-712c7174d6d6.mp4",
+    "Normal_Videos3_40c48e3a-4325-4029-b7eb-6cbaad443c64.mp4",
+    "Normal_Videos4_bf18293c-3553-4194-a6b4-39d53c8cf86c.mp4",
+    "Normal_Videos6_8f28bf8b-65a0-4cc2-8760-75bbc920643b.mp4",
+    "Normal_Videos7_842f0afb-8f41-4ca4-84dd-076a9b99f610.mp4",
+    "Normal_Videos8_d885da7f-a693-4337-8867-eac1c28745c5.mp4",
+    "RoadAccidents3_ade64a0d-9e36-4550-bd2b-42493137d7d6.mp4",
+    "RoadAccidents4_d639cb47-6773-4ed8-b014-bb6b3e58e70d.mp4",
+    "RoadAccidents5_e742f66d-ab97-4d2a-9dc3-eb244e79302a.mp4",
+    "Robbery1_3fef302c-adcd-4561-874c-f4f2875d1055.mp4",
+    "Robbery3_c753cbfe-1bb7-48d7-ad46-896b97b765fe.mp4",
+    "Robbery4_53fc931b-7793-4ed7-850f-5458e5729ea2.mp4"
+  ]
 }
