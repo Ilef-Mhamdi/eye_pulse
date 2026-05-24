@@ -141,7 +141,7 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 blip_processor = BlipProcessor.from_pretrained("Salesforce/blip-image-captioning-base")
 blip_model = BlipForConditionalGeneration.from_pretrained("Salesforce/blip-image-captioning-base").to(device)
 
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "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").strip()
 OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
 ANOMALY_MODEL_REF = os.getenv("ANOMALY_MODEL_REF", "abhi26/video-anomaly-detection")
 _env_models = [m.strip() for m in os.getenv("OPENROUTER_MODELS", "").split(",") if m.strip()]
@@ -365,7 +365,7 @@ def _event_matches_video_name(event, target_video_name):
 object_detector = ObjectDetector(
     model_name=YOLO_MODEL,
     conf=YOLO_CONF,
-    allowed_class_ids=[0], 
+    allowed_class_ids=[0],
     enabled=True,   # ✅ détecte TOUT
 )
 person_analyzer = PersonAnalyzer()
@@ -2447,7 +2447,7 @@ try:
     print("✅ Evaluation routes registered")
 except ImportError as e:
     print(f"⚠️ Evaluation module not loaded: {e}")
-    
+   
 if __name__ == "__main__":
     print("Starting server on http://0.0.0.0:5000")
     app.run(
