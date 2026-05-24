@@ -1,18 +1,18 @@
 /**
- * routes/historique.js – Routes CRUD pour la gestion de l'historique des événements
+ * routes/historique.js – Routes CRUD pour la gestion de l'historique des événements de détection
  *
  * Fournit :
- * - POST /api/historique   : Ajouter un nouvel événement détecté
- * - GET /api/historique    : Récupérer tous les événements, triés par date décroissante
+ * - POST /api/historique   : Ajouter un nouvel événement détecté (ou chat – mais chat exclu du GET)
+ * - GET /api/historique    : Récupérer UNIQUEMENT les événements de détection (pas les conversations chat)
  * - GET /api/historique/:id : Récupérer un événement unique par son ID MongoDB
+ * - DELETE /api/historique : Supprimer tous les événements ou filtrer par videoName
  */
 
 const express = require('express');
 const router = express.Router();
 const Historique = require('../models/Historique');
 
-
-
+// POST – Ajouter un événement (détection ou chat)
 router.post('/', async (req, res) => {
   try {
     const { videoName, eventName, description, score, ...extra } = req.body || {};
@@ -34,7 +34,6 @@ router.post('/', async (req, res) => {
 
     const savedEvent = await newEvent.save();
     
-    // Return consistent response format
     res.status(201).json({
       status: 'success',
       data: savedEvent
@@ -48,21 +47,29 @@ router.post('/', async (req, res) => {
   }
 });
 
-// Get all events
+// GET all events – EXCLUDE chat conversations (conversationType = "chat")
+// Also includes legacy events that have no conversationType field.
 router.get('/', async (req, res) => {
   try {
     const limitRaw = Number(req.query.limit);
     const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 99999) : 0;
     const videoName = typeof req.query.videoName === 'string' ? req.query.videoName.trim() : '';
 
-    const filter = {};
+    // Build filter: exclude documents where conversationType equals "chat"
+    // Include documents without conversationType (legacy detection events)
+    const filter = {
+      $or: [
+        { conversationType: { $ne: "chat" } },   // explicitly not chat
+        { conversationType: { $exists: false } } // old records (no type) → detection events
+      ]
+    };
     if (videoName) {
-        filter.videoName = videoName;
+      filter.videoName = videoName;
     }
 
     let query = Historique.find(filter).sort({ timestamp: -1 });
     if (limit > 0) {
-        query = query.limit(limit);
+      query = query.limit(limit);
     }
 
     const events = await query;
@@ -73,7 +80,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// Delete events (all or by videoName)
+// DELETE events (all or by videoName)
 router.delete('/', async (req, res) => {
   try {
     const videoName = typeof req.query.videoName === 'string' ? req.query.videoName.trim() : '';
@@ -94,15 +101,13 @@ router.delete('/', async (req, res) => {
   }
 });
 
-// Get single event
+// GET single event by ID
 router.get('/:id', async (req, res) => {
   try {
     const event = await Historique.findById(req.params.id);
-
     if (!event) {
       return res.status(404).json({ msg: 'Event not found' });
     }
-
     res.json(event);
   } catch (err) {
     console.error(err.message);
@@ -111,6 +116,3 @@ router.get('/:id', async (req, res) => {
 });
 
 module.exports = router;
-
-
-
