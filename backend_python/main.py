@@ -1029,7 +1029,7 @@ def save_abnormal_event(video_name, event_name, description, score, extra_data=N
         return False
 
 
-def save_chat_conversation(session_id, user_message, assistant_response, video_name=None):
+def save_chat_conversation(session_id, user_message, assistant_response, video_name=None, evidence_frames=None):
     """Save chat conversation to Node backend"""
     chat_data = {
         "videoName": video_name or "chat_session",
@@ -1044,7 +1044,8 @@ def save_chat_conversation(session_id, user_message, assistant_response, video_n
         "metadata": {
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "user_message_length": len(user_message),
-            "assistant_response_length": len(assistant_response)
+            "assistant_response_length": len(assistant_response),
+            "evidence_frames": evidence_frames or []  # ✅ Persist frames for history reload
         }
     }
    
@@ -1085,6 +1086,7 @@ def fetch_chat_history(session_id, limit=100):
                         "user": ev.get("userMessage", ""),
                         "assistant": ev.get("assistantResponse", ""),
                         "timestamp": ev.get("processedAt"),
+                        "evidence_frames": (ev.get("metadata") or {}).get("evidence_frames", []),  # ✅ Restore frames
                         "role": "assistant"  # For frontend compatibility
                     })
        
@@ -1106,7 +1108,8 @@ def fetch_chat_history(session_id, limit=100):
                     "role": "assistant",
                     "content": msg["assistant"],
                     "time": msg.get("timestamp", ""),
-                    "timestamp": msg.get("timestamp", "")
+                    "timestamp": msg.get("timestamp", ""),
+                    "evidence_frames": msg.get("evidence_frames", [])  # ✅ Frames restored for frontend
                 })
        
         return formatted_messages
@@ -2159,9 +2162,10 @@ def chat_llm():
         if user_message and assistant_response:
             # Save asynchronously (don't block response)
             import threading
+            evidence_frames = payload.get("evidence_frames", [])  # ✅ Capture frames from response
             save_thread = threading.Thread(
                 target=save_chat_conversation,
-                args=(session_id, user_message, assistant_response, video_name)
+                args=(session_id, user_message, assistant_response, video_name, evidence_frames)
             )
             save_thread.daemon = True
             save_thread.start()

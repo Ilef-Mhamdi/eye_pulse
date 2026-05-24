@@ -470,7 +470,7 @@ const ScrollableContent = styled.div`
 `;
 
 // ─────────────────────────────────────────────────────────────
-// WELCOME STATE - COMPACT VERSION
+// WELCOME STATE
 // ─────────────────────────────────────────────────────────────
 const WelcomeWrap = styled.div`
   display: flex;
@@ -875,7 +875,7 @@ const DividerLabel = styled.div`
 `;
 
 // ─────────────────────────────────────────────────────────────
-// SUGGESTIONS — always visible
+// SUGGESTIONS
 // ─────────────────────────────────────────────────────────────
 const Suggestions = styled.div`
   display: flex;
@@ -909,7 +909,7 @@ const SuggestBtn = styled.button`
 `;
 
 // ─────────────────────────────────────────────────────────────
-// INPUT BAR - COMPACT VERSION
+// INPUT BAR
 // ─────────────────────────────────────────────────────────────
 const InputArea = styled.div`
   padding: 8px 0 16px;
@@ -1079,6 +1079,18 @@ const fmtTime = () => {
   return now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 };
 
+// ✅ FIX : convertir un ISO timestamp en heure lisible HH:MM
+const fmtTimestamp = (isoOrStr) => {
+  if (!isoOrStr) return "";
+  try {
+    const d = new Date(isoOrStr);
+    if (isNaN(d.getTime())) return isoOrStr;
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return isoOrStr;
+  }
+};
+
 const buildCtx = ev => {
   if (!ev || typeof ev !== "object") return {};
   const clipId = ev.clipId || null, score = num(ev.score), ts = num(ev.clipTimestampSec);
@@ -1121,22 +1133,17 @@ const SUGGESTED_GENERAL = [
 ];
 
 const CAP_CARDS = [
-  {
-    icon: <IconEye />,
-    title: "Anomaly Analysis",
-    desc: "Explain detected events and assess severity",
-  },
-  {
-    icon: <IconGrid />,
-    title: "Object Detection",
-    desc: "Identify objects across video frames",
-  },
-  {
-    icon: <IconClock />,
-    title: "Temporal Context",
-    desc: "Trace scene evolution over time",
-  },
+  { icon: <IconEye />, title: "Anomaly Analysis", desc: "Explain detected events and assess severity" },
+  { icon: <IconGrid />, title: "Object Detection", desc: "Identify objects across video frames" },
+  { icon: <IconClock />, title: "Temporal Context", desc: "Trace scene evolution over time" },
 ];
+
+const WELCOME_MSG = {
+  role: "assistant",
+  content: "Bonjour. Je suis l'assistant analytique EyePulse. Posez-moi une question sur vos analyses vidéo ou sur un événement détecté.",
+  time: "",
+  evidenceFrames: [],
+};
 
 // ─────────────────────────────────────────────────────────────
 // COMPONENT
@@ -1144,8 +1151,7 @@ const CAP_CARDS = [
 const ChatPage = () => {
   const navigate = useNavigate();
   const scrollableRef = useRef(null);
-  
-  // State for chat sessions - now loaded from backend
+
   const [sessions, setSessions] = useState([]);
   const [currentSessionId, setCurrentSessionId] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -1156,7 +1162,7 @@ const ChatPage = () => {
   const [contextEvent] = useState(null);
   const [loadingSessions, setLoadingSessions] = useState(true);
 
-  // Load sessions from backend on mount
+  // ─── Charger les sessions au démarrage ───────────────────────
   useEffect(() => {
     loadSessionsFromBackend();
   }, []);
@@ -1167,12 +1173,10 @@ const ChatPage = () => {
       const data = await response.json();
       if (data.sessions && data.sessions.length > 0) {
         setSessions(data.sessions);
-        // Load most recent session
         const mostRecent = data.sessions[0];
         setCurrentSessionId(mostRecent.id);
         await loadSessionHistory(mostRecent.id);
       } else {
-        // Create first chat
         createNewChat();
       }
     } catch (err) {
@@ -1183,55 +1187,55 @@ const ChatPage = () => {
     }
   };
 
+  // ─────────────────────────────────────────────────────────────
+  // ✅ FIX PRINCIPAL : loadSessionHistory
+  //    Problème : le backend retourne evidence_frames (snake_case)
+  //               mais le JSX attend evidenceFrames (camelCase)
+  //    Solution : mapper le champ au chargement de l'historique
+  // ─────────────────────────────────────────────────────────────
   const loadSessionHistory = async (sessionId) => {
     try {
       const response = await fetch(`${BACKEND_URL}/chat_history/${sessionId}`);
       const data = await response.json();
+
       if (data.history && data.history.length > 0) {
-        setMessages(data.history);
+        const mappedHistory = data.history.map((msg) => ({
+          ...msg,
+          // ✅ snake_case → camelCase pour que FramesGrid s'affiche
+          evidenceFrames: Array.isArray(msg.evidence_frames)
+            ? msg.evidence_frames
+            : Array.isArray(msg.evidenceFrames)
+            ? msg.evidenceFrames
+            : [],
+          // ✅ Formater le timestamp ISO en heure lisible
+          time: fmtTimestamp(msg.time || msg.timestamp),
+        }));
+        setMessages(mappedHistory);
       } else {
-        setMessages([{
-          role: "assistant",
-          content: "Bonjour. Je suis l'assistant analytique EyePulse. Posez-moi une question sur vos analyses vidéo ou sur un événement détecté.",
-          time: fmtTime(),
-        }]);
+        setMessages([{ ...WELCOME_MSG, time: fmtTime() }]);
       }
     } catch (err) {
       console.error("Failed to load history:", err);
-      setMessages([{
-        role: "assistant",
-        content: "Bonjour. Je suis l'assistant analytique EyePulse. Posez-moi une question sur vos analyses vidéo ou sur un événement détecté.",
-        time: fmtTime(),
-      }]);
+      setMessages([{ ...WELCOME_MSG, time: fmtTime() }]);
     }
   };
 
   const createNewChat = async () => {
     const newSessionId = Date.now().toString();
     setCurrentSessionId(newSessionId);
-    const welcomeMessage = {
-      role: "assistant",
-      content: "Bonjour. Je suis l'assistant analytique EyePulse. Posez-moi une question sur vos analyses vidéo ou sur un événement détecté.",
-      time: fmtTime(),
-    };
-    setMessages([welcomeMessage]);
-    
-    // Add to sessions list
+    setMessages([{ ...WELCOME_MSG, time: fmtTime() }]);
     setSessions(prev => [{
       id: newSessionId,
       title: `New Chat ${new Date().toLocaleDateString()}`,
       lastMessage: "",
-      updatedAt: new Date().toISOString()
+      updatedAt: new Date().toISOString(),
     }, ...prev]);
   };
-  
+
   const deleteSession = async (sessionId, e) => {
     e.stopPropagation();
-    // Note: Delete from backend would need a DELETE endpoint
-    // For now, just remove from UI
     const updatedSessions = sessions.filter(s => s.id !== sessionId);
     setSessions(updatedSessions);
-    
     if (sessionId === currentSessionId) {
       if (updatedSessions.length > 0) {
         setCurrentSessionId(updatedSessions[0].id);
@@ -1241,13 +1245,17 @@ const ChatPage = () => {
       }
     }
   };
-  
+
   const switchSession = async (sessionId) => {
     setCurrentSessionId(sessionId);
     await loadSessionHistory(sessionId);
   };
 
-  const isWelcome = messages.length === 0 || (messages.length === 1 && messages[0].role === "assistant" && messages[0].content.includes("Bonjour"));
+  const isWelcome =
+    messages.length === 0 ||
+    (messages.length === 1 &&
+      messages[0].role === "assistant" &&
+      messages[0].content.includes("Bonjour"));
 
   const ctx = useMemo(() => ({
     ...buildCtx(contextEvent),
@@ -1278,54 +1286,57 @@ const ChatPage = () => {
     }
   }, [messages, loading]);
 
+  // ─── Envoi d'un message ──────────────────────────────────────
   const send = useCallback(async e => {
     e.preventDefault();
     const prompt = input.trim();
     if (!prompt || loading) return;
-    
-    // Convert messages to history format
+
     const history = messages.map(m => ({ role: m.role, content: m.content }));
-    setError(""); 
+    setError("");
     setInput("");
-    
-    const userMessage = { role: "user", content: prompt, time: fmtTime() };
+
+    const userMessage = { role: "user", content: prompt, time: fmtTime(), evidenceFrames: [] };
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
     setLoading(true);
-    
+
     try {
       const res = await fetch(`${BACKEND_URL}/chat_llm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          message: prompt, 
-          history, 
-          context: ctx, 
+        body: JSON.stringify({
+          message: prompt,
+          history,
+          context: ctx,
           videoName: contextEvent?.videoName || undefined,
-          session_id: currentSessionId  // Send session_id to backend
+          session_id: currentSessionId,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "Erreur LLM");
-      
+
       const assistantMessage = {
         role: "assistant",
         content: data.response || "Réponse vide.",
-        evidenceFrames: Array.isArray(data.evidence_frames) ? data.evidence_frames : [],
+        // ✅ Toujours stocker en camelCase dans le state local
+        evidenceFrames: Array.isArray(data.evidence_frames)
+          ? data.evidence_frames
+          : [],
         fallback: !!data.fallback,
         usedMultimodal: !!data.used_multimodal,
         model: data.model || null,
         time: fmtTime(),
       };
-      
+
       const finalMessages = [...newMessages, assistantMessage];
       setMessages(finalMessages);
-      
-      // Update session title if first user message
+
+      // Mettre à jour le titre de la session au 1er message utilisateur
       if (messages.length === 1 && messages[0].role === "assistant") {
         const newTitle = prompt.length > 35 ? prompt.substring(0, 35) + "..." : prompt;
-        setSessions(prev => prev.map(session => 
-          session.id === currentSessionId 
+        setSessions(prev => prev.map(session =>
+          session.id === currentSessionId
             ? { ...session, title: newTitle, lastMessage: prompt, updatedAt: new Date().toISOString() }
             : session
         ));
@@ -1333,9 +1344,8 @@ const ChatPage = () => {
     } catch (err) {
       const msg = err?.message || "Impossible de contacter le backend.";
       setError(msg);
-      const errorMessage = { role: "assistant", content: `Erreur : ${msg}`, time: fmtTime() };
-      setMessages([...newMessages, errorMessage]);
-    } finally { 
+      setMessages([...newMessages, { role: "assistant", content: `Erreur : ${msg}`, time: fmtTime(), evidenceFrames: [] }]);
+    } finally {
       setLoading(false);
     }
   }, [input, loading, messages, ctx, contextEvent, currentSessionId]);
@@ -1348,7 +1358,7 @@ const ChatPage = () => {
       <>
         <GlobalStyle />
         <Page>
-          <MainContent style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+          <MainContent style={{ display: "flex", justifyContent: "center", alignItems: "center" }}>
             <div>Loading chat sessions...</div>
           </MainContent>
         </Page>
@@ -1356,46 +1366,47 @@ const ChatPage = () => {
     );
   }
 
+  // ─────────────────────────────────────────────────────────────
+  // RENDER
+  // ─────────────────────────────────────────────────────────────
   return (
     <>
       <GlobalStyle />
       <Page>
         <BackgroundDecoration />
-        
+
+        {/* ── SIDEBAR ── */}
         <Sidebar>
           <SidebarHeader>
             <h3>Chat History</h3>
             <p>Your conversation history</p>
           </SidebarHeader>
-          
+
           <NewChatBtn onClick={createNewChat}>
             <PlusIcon />
             New Chat
           </NewChatBtn>
-          
+
           <HistoryList>
             {sessions.map(session => (
-              <HistoryItem 
-                key={session.id} 
+              <HistoryItem
+                key={session.id}
                 active={session.id === currentSessionId}
                 onClick={() => switchSession(session.id)}
               >
                 <HistoryTitle>{session.title}</HistoryTitle>
-                <HistoryPreview>
-                  {session.lastMessage || "No messages"}
-                </HistoryPreview>
+                <HistoryPreview>{session.lastMessage || "No messages"}</HistoryPreview>
                 <HistoryTime>
                   <HistoryIcon />
                   {new Date(session.updatedAt).toLocaleDateString()}
                 </HistoryTime>
-                <DeleteHistoryBtn onClick={(e) => deleteSession(session.id, e)}>
-                  ✕
-                </DeleteHistoryBtn>
+                <DeleteHistoryBtn onClick={(e) => deleteSession(session.id, e)}>✕</DeleteHistoryBtn>
               </HistoryItem>
             ))}
           </HistoryList>
         </Sidebar>
 
+        {/* ── MAIN ── */}
         <MainContent>
           <Nav>
             <NavBrand>
@@ -1425,6 +1436,8 @@ const ChatPage = () => {
           <Body>
             <ChatColumn>
               <ScrollableContent ref={scrollableRef}>
+
+                {/* Context banner */}
                 {contextEvent && (
                   <CtxBanner>
                     <CtxThumb>
@@ -1448,6 +1461,7 @@ const ChatPage = () => {
                   </CtxBanner>
                 )}
 
+                {/* Welcome ou messages */}
                 {isWelcome ? (
                   <WelcomeWrap>
                     <WelcomeIconRing>
@@ -1456,16 +1470,13 @@ const ChatPage = () => {
                         <img src={logoImage} alt="EyePulse" />
                       </WelcomeIconInner>
                     </WelcomeIconRing>
-
                     <WelcomeHeading>
                       Bonjour. Je suis <em>EyePulse AI</em>,<br />
                       votre assistant d'analyse vidéo.
                     </WelcomeHeading>
-
                     <WelcomeSub>
                       Posez-moi une question sur vos analyses vidéo, anomalies détectées, ou objets identifiés dans vos flux de surveillance.
                     </WelcomeSub>
-
                     <CapGrid>
                       {CAP_CARDS.map(c => (
                         <CapCard key={c.title}>
@@ -1483,19 +1494,21 @@ const ChatPage = () => {
                         <MsgGroup user={msg.role === "user"}>
                           {msg.role === "user"
                             ? <Avatar user>U</Avatar>
-                            : (
-                              <AiAvatar>
-                                <img src={logoImage} alt="AI" />
-                              </AiAvatar>
-                            )
+                            : <AiAvatar><img src={logoImage} alt="AI" /></AiAvatar>
                           }
                           <BubbleWrap user={msg.role === "user"}>
                             <Bubble user={msg.role === "user"}>{msg.content}</Bubble>
+
+                            {/* ✅ Frames : affiché aussi depuis l'historique grâce au mapping */}
                             {Array.isArray(msg.evidenceFrames) && msg.evidenceFrames.length > 0 && (
                               <FramesGrid>
                                 {msg.evidenceFrames.map((f, fi) => (
                                   <FrameCard key={fi} href={f.frameUrl} target="_blank" rel="noreferrer">
-                                    <img src={f.frameUrl} alt="" />
+                                    <img
+                                      src={f.frameUrl}
+                                      alt=""
+                                      onError={e => { e.target.style.display = "none"; }}
+                                    />
                                     <div className="info">
                                       <strong>{f.classification || "Unknown"}</strong>
                                       t={num(f.timestampSec).toFixed(2)}s · {(num(f.score) * 100).toFixed(0)}%
@@ -1504,6 +1517,7 @@ const ChatPage = () => {
                                 ))}
                               </FramesGrid>
                             )}
+
                             <BubbleMeta>
                               {msg.time}
                               {msg.model && ` · ${msg.model}`}
@@ -1514,11 +1528,10 @@ const ChatPage = () => {
                         </MsgGroup>
                       </MsgRow>
                     ))}
+
                     {loading && (
                       <TypingRow>
-                        <AiAvatar>
-                          <img src={logoImage} alt="AI" />
-                        </AiAvatar>
+                        <AiAvatar><img src={logoImage} alt="AI" /></AiAvatar>
                         <TypingBubble>
                           <TDot d="0s" /><TDot d="0.18s" /><TDot d="0.36s" />
                         </TypingBubble>
@@ -1533,6 +1546,7 @@ const ChatPage = () => {
                 <DividerLabel>Try asking</DividerLabel>
                 <DividerLine />
               </Divider>
+
               <Suggestions>
                 {suggestions.map(q => (
                   <SuggestBtn key={q} type="button" onClick={() => setInput(q)}>{q}</SuggestBtn>
