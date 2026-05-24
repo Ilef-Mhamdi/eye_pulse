@@ -1,11 +1,8 @@
 /**
- * routes/historique.js – Routes CRUD pour la gestion de l'historique des événements de détection
+ * routes/historique.js – Routes CRUD pour la gestion de l'historique
  *
- * Fournit :
- * - POST /api/historique   : Ajouter un nouvel événement détecté (ou chat – mais chat exclu du GET)
- * - GET /api/historique    : Récupérer UNIQUEMENT les événements de détection (pas les conversations chat)
- * - GET /api/historique/:id : Récupérer un événement unique par son ID MongoDB
- * - DELETE /api/historique : Supprimer tous les événements ou filtrer par videoName
+ * GET /api/historique?filter=detection  → retourne uniquement les événements de détection (exclut les chats)
+ * GET /api/historique                    → retourne tous les événements (détection + chat) – utilisé par le backend Python
  */
 
 const express = require('express');
@@ -33,7 +30,6 @@ router.post('/', async (req, res) => {
     });
 
     const savedEvent = await newEvent.save();
-    
     res.status(201).json({
       status: 'success',
       data: savedEvent
@@ -47,25 +43,30 @@ router.post('/', async (req, res) => {
   }
 });
 
-// GET all events – EXCLUDE chat conversations (conversationType = "chat")
-// Also includes legacy events that have no conversationType field.
+// GET events – with optional filter for detection only
 router.get('/', async (req, res) => {
   try {
     const limitRaw = Number(req.query.limit);
     const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 99999) : 0;
     const videoName = typeof req.query.videoName === 'string' ? req.query.videoName.trim() : '';
+    const filterType = req.query.filter; // 'detection' or undefined
 
-    // Build filter: exclude documents where conversationType equals "chat"
-    // Include documents without conversationType (legacy detection events)
-    const filter = {
-      $or: [
-        { conversationType: { $ne: "chat" } },   // explicitly not chat
-        { conversationType: { $exists: false } } // old records (no type) → detection events
-      ]
-    };
+    let filter = {};
     if (videoName) {
       filter.videoName = videoName;
     }
+
+    // If filter=detection, exclude chat conversations
+    if (filterType === 'detection') {
+      filter = {
+        ...filter,
+        $or: [
+          { conversationType: { $ne: "chat" } },   // explicitly not chat
+          { conversationType: { $exists: false } } // legacy detection events (no type)
+        ]
+      };
+    }
+    // Otherwise, no filter on conversationType – return everything (for Python backend)
 
     let query = Historique.find(filter).sort({ timestamp: -1 });
     if (limit > 0) {

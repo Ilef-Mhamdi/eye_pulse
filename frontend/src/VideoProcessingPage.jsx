@@ -1744,7 +1744,8 @@ const VideoProcessingPage = () => {
     setHistoryLoading(true);
     setHistoryError(null);
     try {
-      const res = await axiosInstance.get("/api/historique");
+      const res = await axiosInstance.get("/api/historique?filter=detection");
+
       const sorted = res.data.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
       setHistoryEvents(sorted);
       try {
