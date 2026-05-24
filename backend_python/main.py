@@ -2228,6 +2228,7 @@ def get_chat_sessions():
         print(f"⚠️ Error fetching sessions: {str(e)}")
         return jsonify({"sessions": []}), 200
 
+
 def _runtime_status_payload():
     caption_provider = (
         "llava_openrouter"

@@ -17,7 +17,10 @@ import {
   FiTrendingUp,
   FiShield,
   FiMessageSquare,
-  FiInfo
+  FiInfo,
+  FiBell,
+  FiBellOff,
+  FiChevronLeft
 } from "react-icons/fi";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || "http://localhost:5000";
@@ -47,8 +50,14 @@ const pulse = keyframes`
 `;
 
 const progressGlow = keyframes`
-  0% { filter: drop-shadow(0 0 2px rgba(199, 168, 123, 0.3)); }
-  100% { filter: drop-shadow(0 0 6px rgba(199, 168, 123, 0.6)); }
+  0% { filter: drop-shadow(0 0 2px rgba(162, 139, 111, 0.3)); }
+  100% { filter: drop-shadow(0 0 6px rgba(162, 139, 111, 0.6)); }
+`;
+
+const badgePulse = keyframes`
+  0% { transform: scale(0.8); opacity: 0.8; }
+  50% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(0.8); opacity: 0.8; }
 `;
 
 // ======================
@@ -56,10 +65,10 @@ const progressGlow = keyframes`
 // ======================
 const ChatContainer = styled.div`
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   height: 100%;
   width: 100%;
-  background: #FEFCF9;
+  background: var(--cream, #FEFCF9);
   border-radius: 1.5rem;
   overflow: hidden;
 `;
@@ -69,9 +78,8 @@ const ChatContent = styled.div`
   display: flex;
   flex-direction: column;
   height: 100%;
-  width: 100%;
   min-width: 0;
-  background: #FEFCF9;
+  background: var(--cream, #FEFCF9);
   overflow-y: auto;
   overflow-x: hidden;
   
@@ -80,62 +88,91 @@ const ChatContent = styled.div`
   }
   
   &::-webkit-scrollbar-track {
-    background: rgba(217, 198, 176, 0.1);
+    background: rgba(162, 139, 111, 0.1);
     border-radius: 3px;
   }
   
   &::-webkit-scrollbar-thumb {
-    background: rgba(199, 168, 123, 0.4);
+    background: rgba(162, 139, 111, 0.4);
     border-radius: 3px;
     
     &:hover {
-      background: rgba(199, 168, 123, 0.6);
+      background: rgba(162, 139, 111, 0.6);
     }
   }
 `;
 
-const ChatHeader = styled.div`
-  padding: 20px 24px;
-  border-bottom: 1px solid rgba(217, 198, 176, 0.25);
-  background: linear-gradient(135deg, #FFFFFF 0%, #FEFCF9 100%);
+const HeaderRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px;
+  border-bottom: 1px solid rgba(162, 139, 111, 0.15);
+  background: var(--cream, #FEFCF9);
   position: sticky;
   top: 0;
   z-index: 10;
 `;
 
-const HeaderTitle = styled.div`
+const HeaderLeft = styled.div`
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  
-  h2 {
-    margin: 0;
-    font-size: 1.3rem;
-    font-weight: 500;
-    color: #2E241F;
+  gap: 12px;
+`;
+
+const HeaderRight = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+`;
+
+const NotificationToggleButton = styled.button`
+  padding: 6px 12px;
+  background: ${props => props.$isOpen ? 'linear-gradient(135deg, #E8DBC8, #D9C6B0)' : '#FFFFFF'};
+  border: 1px solid rgba(162, 139, 111, 0.3);
+  border-radius: 2rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: ${props => props.$isOpen ? '#2E241F' : '#A28B6F'};
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  &:hover {
+    background: ${props => props.$isOpen ? 'linear-gradient(135deg, #E8DBC8, #D9C6B0)' : 'rgba(199, 168, 123, 0.1)'};
+    transform: translateY(-1px);
   }
-  
-  p {
-    margin: 4px 0 0;
-    font-size: 0.75rem;
-    color: #A89B88;
+
+  svg {
+    transition: transform 0.2s;
   }
 `;
 
+const UnreadIndicator = styled.span`
+  background: #D92D20;
+  color: white;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 1rem;
+  min-width: 18px;
+  text-align: center;
+`;
+
 const LaunchAnalysisButton = styled.button`
-  padding: 10px 24px;
+  padding: 8px 20px;
   background: ${props => {
-    if (props.$completed) return 'linear-gradient(135deg, #8DAA7A, #067647)';
-    if (props.$analyzing) return 'linear-gradient(135deg, #B8A992, #9B8A74)';
-    return 'linear-gradient(135deg, #E8DBC8, #D9C6B0)';
+    if (props.$completed) return 'linear-gradient(135deg, #A28B6F, #7A6248)';
+    if (props.$analyzing) return 'linear-gradient(135deg, #C7BAA2, #A28B6F)';
+    return 'linear-gradient(135deg, #E8E0D5, #D4C4B0)';
   }};
   border: none;
   border-radius: 2rem;
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: ${props => props.$completed ? '#FFFFFF' : '#2E241F'};
+  color: ${props => props.$completed ? '#FFFFFF' : 'var(--ink, #2E241F)'};
   cursor: ${props => (props.$analyzing || props.$completed) ? 'default' : 'pointer'};
   transition: all 0.3s ease;
   display: flex;
@@ -145,7 +182,7 @@ const LaunchAnalysisButton = styled.button`
   
   &:hover {
     transform: ${props => (props.$analyzing || props.$completed) ? 'none' : 'translateY(-2px)'};
-    box-shadow: ${props => (props.$analyzing || props.$completed) ? 'none' : '0 4px 12px rgba(199, 168, 123, 0.3)'};
+    box-shadow: ${props => (props.$analyzing || props.$completed) ? 'none' : '0 4px 12px rgba(162, 139, 111, 0.3)'};
   }
   
   svg {
@@ -153,16 +190,13 @@ const LaunchAnalysisButton = styled.button`
   }
 `;
 
-// ======================
-// STEP-BY-STEP PROGRESS TRACKER
-// ======================
 const ProgressTracker = styled(motion.div)`
-  background: linear-gradient(135deg, #FFFFFF 0%, #FEFCF9 100%);
+  background: var(--white, #FFFFFF);
   border-radius: 1rem;
-  margin: 0 24px 20px 24px;
+  margin: 20px 24px;
   padding: 20px;
-  border: 1px solid rgba(199, 168, 123, 0.15);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+  border: 1px solid rgba(162, 139, 111, 0.2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
 `;
 
 const ProgressTitle = styled.div`
@@ -175,7 +209,7 @@ const ProgressTitle = styled.div`
     margin: 0;
     font-size: 0.9rem;
     font-weight: 600;
-    color: #2E241F;
+    color: var(--ink, #2E241F);
   }
   
   .status-badge {
@@ -183,14 +217,14 @@ const ProgressTitle = styled.div`
     padding: 2px 10px;
     border-radius: 20px;
     background: ${props => {
-      if (props.$status === 'running') return 'rgba(199, 168, 123, 0.15)';
-      if (props.$status === 'completed') return 'rgba(6, 118, 71, 0.1)';
+      if (props.$status === 'running') return 'rgba(162, 139, 111, 0.15)';
+      if (props.$status === 'completed') return 'rgba(122, 98, 72, 0.1)';
       if (props.$status === 'error') return 'rgba(217, 45, 32, 0.1)';
-      return 'rgba(168, 153, 136, 0.1)';
+      return 'rgba(162, 139, 111, 0.1)';
     }};
     color: ${props => {
-      if (props.$status === 'running') return '#C7A87B';
-      if (props.$status === 'completed') return '#067647';
+      if (props.$status === 'running') return '#A28B6F';
+      if (props.$status === 'completed') return '#7A6248';
       if (props.$status === 'error') return '#D92D20';
       return '#A89B88';
     }};
@@ -210,7 +244,7 @@ const StepsContainer = styled.div`
     left: 40px;
     right: 40px;
     height: 2px;
-    background: linear-gradient(90deg, #E8DBC8, #D9C6B0, #C7A87B, #D9C6B0, #E8DBC8);
+    background: linear-gradient(90deg, #E8E0D5, #D4C4B0, #A28B6F, #D4C4B0, #E8E0D5);
     z-index: 0;
   }
   
@@ -235,14 +269,14 @@ const StepIconWrapper = styled.div`
   width: 48px;
   height: 48px;
   background: ${props => {
-    if (props.$status === 'completed') return 'linear-gradient(135deg, #E8DBC8, #C7A87B)';
+    if (props.$status === 'completed') return 'linear-gradient(135deg, #E8E0D5, #A28B6F)';
     if (props.$status === 'active') return '#FFFFFF';
     return '#F5F0EB';
   }};
   border: 2px solid ${props => {
-    if (props.$status === 'completed') return '#C7A87B';
-    if (props.$status === 'active') return '#C7A87B';
-    return '#E8DBC8';
+    if (props.$status === 'completed') return '#A28B6F';
+    if (props.$status === 'active') return '#A28B6F';
+    return '#E8E0D5';
   }};
   border-radius: 50%;
   display: flex;
@@ -250,14 +284,14 @@ const StepIconWrapper = styled.div`
   justify-content: center;
   margin: 0 auto 12px;
   transition: all 0.3s ease;
-  box-shadow: ${props => props.$status === 'active' ? '0 0 0 4px rgba(199, 168, 123, 0.2)' : 'none'};
+  box-shadow: ${props => props.$status === 'active' ? '0 0 0 4px rgba(162, 139, 111, 0.2)' : 'none'};
   
   svg {
     width: 22px;
     height: 22px;
     color: ${props => {
       if (props.$status === 'completed') return '#2E241F';
-      if (props.$status === 'active') return '#C7A87B';
+      if (props.$status === 'active') return '#A28B6F';
       return '#B8A992';
     }};
   }
@@ -271,8 +305,8 @@ const StepLabel = styled.div`
   font-size: 0.75rem;
   font-weight: 600;
   color: ${props => {
-    if (props.$status === 'completed') return '#C7A87B';
-    if (props.$status === 'active') return '#C7A87B';
+    if (props.$status === 'completed') return '#A28B6F';
+    if (props.$status === 'active') return '#A28B6F';
     return '#A89B88';
   }};
   margin-bottom: 4px;
@@ -281,8 +315,8 @@ const StepLabel = styled.div`
 const StepStatus = styled.div`
   font-size: 0.65rem;
   color: ${props => {
-    if (props.$status === 'completed') return '#067647';
-    if (props.$status === 'active') return '#C7A87B';
+    if (props.$status === 'completed') return '#7A6248';
+    if (props.$status === 'active') return '#A28B6F';
     return '#B8A992';
   }};
   display: flex;
@@ -292,7 +326,7 @@ const StepStatus = styled.div`
 `;
 
 const ProgressBarContainer = styled.div`
-  background: rgba(217, 198, 176, 0.15);
+  background: rgba(162, 139, 111, 0.15);
   border-radius: 20px;
   height: 6px;
   overflow: hidden;
@@ -302,7 +336,7 @@ const ProgressBarContainer = styled.div`
 const ProgressFill = styled.div`
   width: ${props => props.$progress}%;
   height: 100%;
-  background: linear-gradient(90deg, #E8DBC8, #C7A87B, #D9C6B0);
+  background: linear-gradient(90deg, #E8E0D5, #A28B6F, #D4C4B0);
   border-radius: 20px;
   transition: width 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1);
   position: relative;
@@ -321,19 +355,19 @@ const ProgressFill = styled.div`
 `;
 
 const CurrentOperation = styled.div`
-  background: rgba(199, 168, 123, 0.05);
+  background: rgba(162, 139, 111, 0.05);
   border-radius: 0.75rem;
   padding: 12px 16px;
   display: flex;
   align-items: center;
   gap: 12px;
-  border-left: 3px solid #C7A87B;
+  border-left: 3px solid #A28B6F;
   margin-bottom: 16px;
   
   .pulse-dot {
     width: 8px;
     height: 8px;
-    background: #C7A87B;
+    background: #A28B6F;
     border-radius: 50%;
     animation: ${pulse} 1.5s ease-in-out infinite;
   }
@@ -344,7 +378,7 @@ const CurrentOperation = styled.div`
     color: #5E4B38;
     
     strong {
-      color: #C7A87B;
+      color: #A28B6F;
       font-weight: 600;
     }
   }
@@ -352,8 +386,8 @@ const CurrentOperation = styled.div`
   .spinner {
     width: 16px;
     height: 16px;
-    border: 2px solid rgba(199, 168, 123, 0.2);
-    border-top-color: #C7A87B;
+    border: 2px solid rgba(162, 139, 111, 0.2);
+    border-top-color: #A28B6F;
     border-radius: 50%;
     animation: ${spinAnimation} 0.8s linear infinite;
   }
@@ -371,16 +405,16 @@ const StatsGrid = styled.div`
 `;
 
 const StatCard = styled.div`
-  background: #FFFFFF;
+  background: var(--cream, #FEFCF9);
   border-radius: 0.75rem;
   padding: 12px;
   text-align: center;
-  border: 1px solid rgba(199, 168, 123, 0.1);
+  border: 1px solid rgba(162, 139, 111, 0.1);
   
   .stat-value {
     font-size: 1.4rem;
     font-weight: 700;
-    color: #C7A87B;
+    color: #A28B6F;
     line-height: 1.2;
   }
   
@@ -409,27 +443,24 @@ const ErrorMessage = styled.div`
   }
 `;
 
-// ======================
-// ENHANCED MESSAGES SECTION - MUCH MORE VISIBLE
-// ======================
 const MessagesSection = styled.div`
-  background: #FFFFFF;
+  background: var(--white, #FFFFFF);
   border-radius: 1rem;
   margin: 0 24px 20px 24px;
-  border: 1px solid rgba(199, 168, 123, 0.12);
+  border: 1px solid rgba(162, 139, 111, 0.15);
   overflow: hidden;
 `;
 
 const MessagesHeader = styled.div`
   padding: 12px 20px;
   background: linear-gradient(135deg, #FEFCF9 0%, #F9F5EF 100%);
-  border-bottom: 1px solid rgba(199, 168, 123, 0.12);
+  border-bottom: 1px solid rgba(162, 139, 111, 0.12);
   display: flex;
   align-items: center;
   gap: 8px;
   
   svg {
-    color: #C7A87B;
+    color: #A28B6F;
   }
   
   span {
@@ -443,7 +474,7 @@ const MessagesHeader = styled.div`
 
 const MessagesList = styled.div`
   padding: 16px 20px;
-  max-height: 300px;
+  max-height: 360px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -454,12 +485,12 @@ const MessagesList = styled.div`
   }
   
   &::-webkit-scrollbar-track {
-    background: rgba(217, 198, 176, 0.1);
+    background: rgba(162, 139, 111, 0.1);
     border-radius: 2px;
   }
   
   &::-webkit-scrollbar-thumb {
-    background: rgba(199, 168, 123, 0.3);
+    background: rgba(162, 139, 111, 0.3);
     border-radius: 2px;
   }
 `;
@@ -471,7 +502,7 @@ const SystemMessage = styled.div`
   padding: 10px 14px;
   background: #FEFCF9;
   border-radius: 0.75rem;
-  border-left: 3px solid #C7A87B;
+  border-left: 3px solid #A28B6F;
   font-size: 0.8rem;
   color: #5E4B38;
   line-height: 1.5;
@@ -479,7 +510,7 @@ const SystemMessage = styled.div`
   svg {
     flex-shrink: 0;
     margin-top: 2px;
-    color: #C7A87B;
+    color: #A28B6F;
   }
   
   .message-content {
@@ -499,7 +530,7 @@ const LogMessage = styled.div`
   align-items: flex-start;
   gap: 10px;
   padding: 8px 14px;
-  background: rgba(199, 168, 123, 0.04);
+  background: rgba(162, 139, 111, 0.04);
   border-radius: 0.75rem;
   font-size: 0.75rem;
   color: #8B765C;
@@ -522,7 +553,7 @@ const UserMessage = styled.div`
   align-items: flex-start;
   gap: 10px;
   padding: 10px 14px;
-  background: linear-gradient(135deg, #E8DBC8 0%, #D9C6B0 100%);
+  background: linear-gradient(135deg, #E8E0D5 0%, #D4C4B0 100%);
   border-radius: 0.75rem;
   font-size: 0.8rem;
   color: #2E241F;
@@ -538,68 +569,8 @@ const UserMessage = styled.div`
   }
 `;
 
-// ======================
-// OTHER STYLED COMPONENTS
-// ======================
-const OverviewGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-  padding: 20px 24px;
-  background: #FEFCF9;
-  border-bottom: 1px solid rgba(199, 168, 123, 0.1);
-`;
-
-const OverviewCard = styled.div`
-  background: #FFFFFF;
-  border-radius: 1rem;
-  padding: 16px 20px;
-  border: 1px solid rgba(199, 168, 123, 0.12);
-  transition: all 0.3s ease;
-  
-  &:hover {
-    border-color: rgba(199, 168, 123, 0.3);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
-  }
-`;
-
-const CardLabel = styled.div`
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: #A89B88;
-  margin-bottom: 8px;
-`;
-
-const CardValue = styled.div`
-  font-size: 1.6rem;
-  font-weight: 600;
-  color: #2E241F;
-  margin-bottom: 4px;
-`;
-
-const CardTrend = styled.div`
-  font-size: 0.7rem;
-  color: #8DAA7A;
-`;
-
 const VideoPlayerContainer = styled.div`
   padding: 0 24px 16px 24px;
-`;
-
-const SegmentHeader = styled.div`
-  text-align: center;
-  margin: 16px 0;
-  
-  span {
-    background: #F2E8DA;
-    color: #5E4B38;
-    padding: 8px 20px;
-    border-radius: 2rem;
-    font-size: 0.8rem;
-    font-weight: 500;
-    letter-spacing: 0.3px;
-  }
 `;
 
 const ClipCard = styled(motion.div)`
@@ -618,7 +589,7 @@ const ClipCard = styled(motion.div)`
   
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(199, 168, 123, 0.12);
+    box-shadow: 0 8px 20px rgba(162, 139, 111, 0.12);
   }
 `;
 
@@ -660,7 +631,7 @@ const ClipTime = styled.span`
 
 const InputArea = styled.div`
   padding: 16px 24px;
-  border-top: 1px solid rgba(199, 168, 123, 0.12);
+  border-top: 1px solid rgba(162, 139, 111, 0.12);
   background: #FFFFFF;
   position: sticky;
   bottom: 0;
@@ -679,7 +650,7 @@ const ClipModal = styled.div`
   padding: 16px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
   z-index: 1000;
-  border: 1px solid rgba(199, 168, 123, 0.25);
+  border: 1px solid rgba(162, 139, 111, 0.25);
   animation: ${slideUp} 0.3s ease;
 `;
 
@@ -701,16 +672,24 @@ const CloseButton = styled.button`
   color: #A89B88;
   
   &:hover {
-    color: #C7A87B;
+    color: #A28B6F;
   }
 `;
 
 const NotificationsPanel = styled.div`
-  display: none;
+  width: ${props => props.$isOpen ? '360px' : '0px'};
+  background: var(--cream, #FEFCF9);
+  border-left: 1px solid rgba(162, 139, 111, 0.2);
+  margin-left: 16px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 1rem;
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.02);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 `;
 
 // ======================
-// ANALYSIS STEPS DEFINITION
+// ANALYSIS STEPS
 // ======================
 const ANALYSIS_STEPS = [
   { id: "upload", label: "Upload", icon: FiUpload, description: "Uploading video" },
@@ -721,7 +700,7 @@ const ANALYSIS_STEPS = [
 ];
 
 // ======================
-// HELPER FUNCTIONS
+// HELPERS
 // ======================
 const readJsonStorage = (key, fallback) => {
   try {
@@ -778,7 +757,7 @@ const formatTime = (seconds) => {
 };
 
 // ======================
-// MAIN CHATWINDOW COMPONENT
+// MAIN COMPONENT
 // ======================
 const ChatWindow = forwardRef(({ 
   showLlmPanel = true, 
@@ -790,10 +769,10 @@ const ChatWindow = forwardRef(({
   hideInput = false
 }, ref) => {
   // ======================
-  // STATE VARIABLES
+  // STATE
   // ======================
   const [messages, setMessages] = useState([
-    { sender: "system", text: "Welcome to EyePulse - AI-Powered Video Intelligence", type: "system" },
+    { id: `msg-${Date.now()}`, sender: "system", text: "Welcome to EyePulse - AI-Powered Video Intelligence", type: "system" },
   ]);
   const playbackVideoRef = useRef(null);
   const [currentTime, setCurrentTime] = useState(0);
@@ -832,146 +811,60 @@ const ChatWindow = forwardRef(({
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisCompleted, setAnalysisCompleted] = useState(false);
   const [segmentClassification, setSegmentClassification] = useState(null);
+  const [notificationsPanelOpen, setNotificationsPanelOpen] = useState(false);
+  const [notificationFilter, setNotificationFilter] = useState('all');
+  const [readNotifications, setReadNotifications] = useState({});
   
   const topClipsRef = useRef([]);
   const messagesRef = useRef([]);
   const eventSourceRef = useRef(null);
+  let nextMessageId = useRef(1);
   
   useEffect(() => {
     messagesRef.current = messages;
   }, [messages]);
 
+  // Helper to generate unique IDs for messages
+  const addMessage = useCallback((msg) => {
+    const id = `msg-${Date.now()}-${nextMessageId.current++}`;
+    setMessages(prev => [...prev, { id, ...msg }]);
+    return id;
+  }, []);
+
   // ======================
-  // HELPER FUNCTIONS
+  // HELPER: step advancement
   // ======================
-  const getClipStartSec = (clip) => {
-    if (!clip || typeof clip !== "object") return 0;
-    const fps = toNumber(clip.fps, 0);
-    const startFrame = toNumber(clip.start_frame, NaN);
-    if (fps > 0 && Number.isFinite(startFrame)) {
-      return Math.max(0, startFrame / fps);
-    }
-    return Math.max(0, toNumber(clip.timestamp, 0));
-  };
-
-  const handleSeek = (time) => {
-    if (!playbackVideoRef.current) return;
-    const el = playbackVideoRef.current;
-    const maxDuration = Number.isFinite(el.duration) ? el.duration : null;
-    const nextTime = maxDuration != null ? Math.min(Math.max(0, time), maxDuration) : Math.max(0, time);
-    el.currentTime = nextTime;
-    setCurrentTime(nextTime);
-  };
-
-  const handlePlayPause = () => {
-    if (!playbackVideoRef.current) return;
-    const el = playbackVideoRef.current;
-    if (!el.paused && !el.ended) {
-      el.pause();
-    } else {
-      const playPromise = el.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {});
+  const advanceToStep = useCallback((stepId) => {
+    const stepIndex = ANALYSIS_STEPS.findIndex(s => s.id === stepId);
+    if (stepIndex === -1) return;
+    
+    setAnalysisProgress(prev => {
+      if (prev.currentStep >= stepIndex) return prev;
+      const newStepStatuses = [...prev.stepStatuses];
+      for (let i = 0; i < stepIndex; i++) {
+        if (newStepStatuses[i] !== "completed") newStepStatuses[i] = "completed";
       }
-    }
-  };
-
-  const handleClipClick = (clip) => {
-    const clipSeekTime = getClipStartSec(clip);
-    if (selectedClip && selectedClip.id === clip.id) {
-      setShowClipDetails(!showClipDetails);
-    } else {
-      setSelectedClip(clip);
-      setShowClipDetails(true);
-    }
-    if (playbackVideoRef.current) {
-      handleSeek(clipSeekTime);
-    }
-  };
-
-  const resetTimeline = () => {
-    setCurrentTime(0);
-    setDuration(0);
-    setRepresentativeClips([]);
-    setSelectedClip(null);
-    setShowClipDetails(false);
-    setSegmentClassification(null);
-    if (playbackVideoRef.current) {
-      playbackVideoRef.current.pause();
-      setIsPlaying(false);
-    }
-  };
-
-  const upsertRecentAnalysis = (entry) => {
-    if (!entry) return;
-    setRecentAnalyses((prev) => {
-      const key = String(entry.runId || entry.filename || entry.startedAt || Date.now());
-      const next = [...prev];
-      const idx = next.findIndex(
-        (item) =>
-          String(item.runId || item.filename || item.startedAt) === key ||
-          (item.filename && entry.filename && item.filename === entry.filename && item.status === "running")
-      );
-      if (idx >= 0) {
-        next[idx] = { ...next[idx], ...entry, runId: key };
-      } else {
-        next.unshift({ ...entry, runId: key });
+      if (newStepStatuses[stepIndex] !== "completed") {
+        newStepStatuses[stepIndex] = "active";
       }
-      return next.slice(0, 12);
+      return {
+        ...prev,
+        currentStep: stepIndex,
+        stepStatuses: newStepStatuses,
+        currentOperation: ANALYSIS_STEPS[stepIndex].description,
+      };
     });
-  };
-
-  const updateProgress = useCallback((data) => {
-    const progress = data.progressPercent || 0;
-    
-    let currentStepIndex = 0;
-    if (progress < 10) currentStepIndex = 0;
-    else if (progress < 30) currentStepIndex = 1;
-    else if (progress < 60) currentStepIndex = 2;
-    else if (progress < 85) currentStepIndex = 3;
-    else currentStepIndex = 4;
-    
-    const newStepStatuses = [...analysisProgress.stepStatuses];
-    for (let i = 0; i < currentStepIndex; i++) {
-      if (newStepStatuses[i] !== "completed") {
-        newStepStatuses[i] = "completed";
-      }
-    }
-    if (currentStepIndex < 5 && newStepStatuses[currentStepIndex] !== "completed") {
-      newStepStatuses[currentStepIndex] = "active";
-    }
-    
-    setAnalysisProgress(prev => ({
-      ...prev,
-      currentStep: currentStepIndex,
-      stepStatuses: newStepStatuses,
-      progressPercent: progress,
-      processedSegments: data.processed_segments || prev.processedSegments,
-      totalSegments: data.total_segments || prev.totalSegments,
-      processedClips: data.processed_clips || prev.processedClips,
-      anomalousClips: data.anomalous_clips || prev.anomalousClips,
-      currentOperation: data.current_step || ANALYSIS_STEPS[currentStepIndex]?.description || "Processing...",
-    }));
-    
-    window.dispatchEvent(new CustomEvent('analysis-progress', { 
-      detail: { 
-        type: "analysis_progress",
-        progressPercent: progress,
-        processed_segments: data.processed_segments,
-        total_segments: data.total_segments,
-        processed_clips: data.processed_clips,
-        anomalous_clips: data.anomalous_clips,
-        current_step: data.current_step || ANALYSIS_STEPS[currentStepIndex]?.description
-      } 
-    }));
-  }, [analysisProgress.stepStatuses]);
+  }, []);
 
   // ======================
-  // Process Clip Data
+  // PROCESS CLIP DATA
   // ======================
   const processClipData = useCallback((clipData, eventType) => {
     const sseType = clipData.type || eventType;
-    console.log(`Processing ${sseType} clip data:`, clipData);
+    
+    if (analysisProgress.currentStep < 2) {
+      advanceToStep("detect");
+    }
     
     let imageUrlResolved = null;
     let previewBase64 = null;
@@ -1097,11 +990,11 @@ const ChatWindow = forwardRef(({
       setSegmentClassification(clipData.segment_predicted_class);
     }
     
-    setMessages((prev) => [...prev, { 
+    addMessage({ 
       sender: "system", 
       type: "clip", 
       ...normalizedClip 
-    }]);
+    });
     
     const classificationSummary = sseType === "clip_result" && clipData.segment_summary_class != null ? {
       class: clipData.segment_summary_class,
@@ -1121,15 +1014,34 @@ const ChatWindow = forwardRef(({
         logs: messagesRef.current.filter(m => m.type === "log").map(m => m.text)
       });
     }
-  }, [analysisProgress.filename, onResultsUpdate, segmentClassification]);
+  }, [analysisProgress.currentStep, analysisProgress.filename, onResultsUpdate, segmentClassification, advanceToStep, addMessage]);
 
   // ======================
-  // handleSend FUNCTION
+  // UPDATE PROGRESS
+  // ======================
+  const updateProgressStats = useCallback((data) => {
+    setAnalysisProgress(prev => ({
+      ...prev,
+      progressPercent: clamp(data.progressPercent || prev.progressPercent, 0, 100),
+      processedSegments: data.processed_segments ?? prev.processedSegments,
+      totalSegments: data.total_segments ?? prev.totalSegments,
+      processedClips: data.processed_clips ?? prev.processedClips,
+      anomalousClips: data.anomalous_clips ?? prev.anomalousClips,
+      currentOperation: data.current_step || prev.currentOperation,
+    }));
+    
+    window.dispatchEvent(new CustomEvent('analysis-progress', { 
+      detail: { type: "analysis_progress", ...data } 
+    }));
+  }, []);
+
+  // ======================
+  // handleSend (central event handler)
   // ======================
   const handleSend = useCallback((textOrClip, type = "chat", sender = "system") => {
-    console.log("ChatWindow handleSend called:", { type, textOrClip });
-
     if (type === "analysis_run_started" && typeof textOrClip === "object") {
+      if (isAnalyzing) return;
+      
       const startedAt = textOrClip.startedAt || new Date().toISOString();
       setAnalysisProgress({
         status: "running",
@@ -1140,7 +1052,7 @@ const ChatWindow = forwardRef(({
         totalSegments: 0,
         processedClips: 0,
         anomalousClips: 0,
-        currentOperation: "Initializing video analysis...",
+        currentOperation: "Uploading video to server...",
         filename: textOrClip.filename || null,
         error: null,
         startedAt,
@@ -1152,10 +1064,7 @@ const ChatWindow = forwardRef(({
       setSegmentClassification(null);
       
       window.dispatchEvent(new CustomEvent('analysis-progress', { 
-        detail: { 
-          type: "analysis_run_started",
-          ...textOrClip 
-        } 
+        detail: { type: "analysis_run_started", ...textOrClip } 
       }));
       
       upsertRecentAnalysis({
@@ -1171,23 +1080,12 @@ const ChatWindow = forwardRef(({
       if (textOrClip.classification && textOrClip.classification !== "Unclassified") {
         setSegmentClassification(textOrClip.classification);
       }
-      
-      const progressPercent = clamp(toNumber(textOrClip.progress_percent, 0), 0, 100);
-      updateProgress({
-        progressPercent,
-        processed_segments: textOrClip.processed_segments,
-        total_segments: textOrClip.total_segments,
-        processed_clips: textOrClip.processed_clips,
-        anomalous_clips: textOrClip.anomalous_clips,
-        current_step: textOrClip.current_step,
-      });
-      
+      updateProgressStats(textOrClip);
       return;
     }
 
     if (type === "analysis_complete" && typeof textOrClip === "object") {
       const completedAt = new Date().toISOString();
-      
       setAnalysisProgress(prev => ({
         ...prev,
         status: "completed",
@@ -1198,15 +1096,11 @@ const ChatWindow = forwardRef(({
         currentOperation: "Analysis complete. Results ready.",
         error: textOrClip.error || null,
       }));
-      
       setIsAnalyzing(false);
       setAnalysisCompleted(true);
       
       window.dispatchEvent(new CustomEvent('analysis-progress', { 
-        detail: { 
-          type: "analysis_complete",
-          ...textOrClip
-        } 
+        detail: { type: "analysis_complete", ...textOrClip }
       }));
       
       if (onResultsUpdate) {
@@ -1235,14 +1129,9 @@ const ChatWindow = forwardRef(({
         currentOperation: `Error: ${textOrClip.error || "Analysis failed"}`,
       }));
       setIsAnalyzing(false);
-      
       window.dispatchEvent(new CustomEvent('analysis-progress', { 
-        detail: { 
-          type: "analysis_error",
-          error: textOrClip.error || "Unknown error"
-        } 
+        detail: { type: "analysis_error", error: textOrClip.error || "Unknown error" }
       }));
-      
       return;
     }
 
@@ -1252,16 +1141,16 @@ const ChatWindow = forwardRef(({
     }
 
     if (type === "segment_header" && typeof textOrClip === "object") {
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender,
-          type: "segment_header",
-          segmentNumber: textOrClip.segmentNumber,
-          startTime: textOrClip.startTime,
-          endTime: textOrClip.endTime,
-        },
-      ]);
+      if (analysisProgress.currentStep < 1) {
+        advanceToStep("extract");
+      }
+      addMessage({
+        sender,
+        type: "segment_header",
+        segmentNumber: textOrClip.segmentNumber,
+        startTime: textOrClip.startTime,
+        endTime: textOrClip.endTime,
+      });
       return;
     }
 
@@ -1270,32 +1159,28 @@ const ChatWindow = forwardRef(({
       topClipsRef.current = [];
       const videoUrlToSet = textOrClip.video_url || textOrClip.videoUrl;
       setLatestVideoUrl(videoUrlToSet);
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender,
-          type: "video",
-          videoUrl: videoUrlToSet,
-          filename: textOrClip.filename,
-          id: `video-${Date.now()}`,
-        },
-      ]);
+      addMessage({
+        sender,
+        type: "video",
+        videoUrl: videoUrlToSet,
+        filename: textOrClip.filename,
+        id: `video-${Date.now()}`,
+      });
       return;
     }
 
     if (type === "log" && typeof textOrClip === "string") {
-      setMessages((prev) => [...prev, { sender, type, text: textOrClip }]);
+      addMessage({ sender, type, text: textOrClip });
       return;
     }
 
-    setMessages((prev) => [...prev, { sender, type, text: textOrClip }]);
-  }, [analysisProgress.filename, onResultsUpdate, processClipData, segmentClassification, updateProgress]);
+    addMessage({ sender, type, text: textOrClip });
+  }, [isAnalyzing, analysisProgress.currentStep, analysisProgress.filename, onResultsUpdate, processClipData, segmentClassification, updateProgressStats, advanceToStep, addMessage]);
 
-  // ======================
-  // START ANALYSIS FUNCTION
-  // ======================
+  // START ANALYSIS (unchanged)
   const startAnalysis = useCallback(() => {
     if (!latestVideoUrl) return;
+    if (isAnalyzing || analysisProgress.status === "running") return;
     
     localStorage.removeItem('eyepulse_analysis_results_v1');
     if (onResultsUpdate) {
@@ -1338,8 +1223,6 @@ const ChatWindow = forwardRef(({
             eventSource.onmessage = (event) => {
               try {
                 const eventData = JSON.parse(event.data);
-                console.log("SSE Event received:", eventData.type, eventData);
-                
                 if (eventData.error && !eventData.type) {
                   handleSend(`Error: ${eventData.error}`, "log");
                 } else {
@@ -1360,14 +1243,8 @@ const ChatWindow = forwardRef(({
                       }
                       break;
                     case "clip_result":
-                      handleSend(eventData, "clip");
-                      break;
                     case "clip_processed":
-                      console.log("Received clip_processed with full data:", eventData);
-                      handleSend(eventData, "clip");
-                      break;
                     case "clip_scored":
-                      console.log("Received clip_scored:", eventData);
                       handleSend(eventData, "clip");
                       break;
                     case "analysis_complete":
@@ -1399,6 +1276,7 @@ const ChatWindow = forwardRef(({
             eventSource.onerror = (err) => {
               console.error("SSE connection error:", err);
               handleSend("SSE connection error. Check if backend is running.", "log");
+              handleSend({ error: "SSE connection lost" }, "analysis_error");
               eventSource.close();
               eventSourceRef.current = null;
             };
@@ -1406,18 +1284,17 @@ const ChatWindow = forwardRef(({
           .catch(error => {
             console.error("Upload error:", error);
             handleSend(`Failed to upload video: ${error.message}`, "log");
-            setIsAnalyzing(false);
-            setAnalysisProgress(prev => ({ ...prev, status: "error", error: error.message }));
+            handleSend({ error: error.message }, "analysis_error");
           });
       })
       .catch(error => {
         console.error("Fetch video error:", error);
         handleSend(`Failed to load video: ${error.message}`, "log");
-        setIsAnalyzing(false);
+        handleSend({ error: error.message }, "analysis_error");
       });
-  }, [latestVideoUrl, onResultsUpdate, handleSend]);
+  }, [latestVideoUrl, onResultsUpdate, handleSend, isAnalyzing, analysisProgress.status]);
 
-  // Cleanup EventSource on unmount
+  // Cleanup
   useEffect(() => {
     return () => {
       if (eventSourceRef.current) {
@@ -1426,9 +1303,83 @@ const ChatWindow = forwardRef(({
     };
   }, []);
 
-  // ======================
-  // EXPOSE METHODS TO PARENT
-  // ======================
+  const upsertRecentAnalysis = (entry) => {
+    if (!entry) return;
+    setRecentAnalyses((prev) => {
+      const key = String(entry.runId || entry.filename || entry.startedAt || Date.now());
+      const next = [...prev];
+      const idx = next.findIndex(
+        (item) =>
+          String(item.runId || item.filename || item.startedAt) === key ||
+          (item.filename && entry.filename && item.filename === entry.filename && item.status === "running")
+      );
+      if (idx >= 0) {
+        next[idx] = { ...next[idx], ...entry, runId: key };
+      } else {
+        next.unshift({ ...entry, runId: key });
+      }
+      return next.slice(0, 12);
+    });
+  };
+
+  const resetTimeline = () => {
+    setCurrentTime(0);
+    setDuration(0);
+    setRepresentativeClips([]);
+    setSelectedClip(null);
+    setShowClipDetails(false);
+    setSegmentClassification(null);
+    if (playbackVideoRef.current) {
+      playbackVideoRef.current.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  const getClipStartSec = (clip) => {
+    if (!clip || typeof clip !== "object") return 0;
+    const fps = toNumber(clip.fps, 0);
+    const startFrame = toNumber(clip.start_frame, NaN);
+    if (fps > 0 && Number.isFinite(startFrame)) {
+      return Math.max(0, startFrame / fps);
+    }
+    return Math.max(0, toNumber(clip.timestamp, 0));
+  };
+
+  const handleSeek = (time) => {
+    if (!playbackVideoRef.current) return;
+    const el = playbackVideoRef.current;
+    const maxDuration = Number.isFinite(el.duration) ? el.duration : null;
+    const nextTime = maxDuration != null ? Math.min(Math.max(0, time), maxDuration) : Math.max(0, time);
+    el.currentTime = nextTime;
+    setCurrentTime(nextTime);
+  };
+
+  const handlePlayPause = () => {
+    if (!playbackVideoRef.current) return;
+    const el = playbackVideoRef.current;
+    if (!el.paused && !el.ended) {
+      el.pause();
+    } else {
+      const playPromise = el.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    }
+  };
+
+  const handleClipClick = (clip) => {
+    const clipSeekTime = getClipStartSec(clip);
+    if (selectedClip && selectedClip.id === clip.id) {
+      setShowClipDetails(!showClipDetails);
+    } else {
+      setSelectedClip(clip);
+      setShowClipDetails(true);
+    }
+    if (playbackVideoRef.current) {
+      handleSeek(clipSeekTime);
+    }
+  };
+
   useImperativeHandle(ref, () => ({
     handleSend: (textOrClip, type = "chat", sender = "system") => {
       handleSend(textOrClip, type, sender);
@@ -1438,9 +1389,6 @@ const ChatWindow = forwardRef(({
     }
   }));
 
-  // ======================
-  // EFFECT HOOKS
-  // ======================
   useEffect(() => {
     writeJsonStorage(RECENT_ANALYSES_STORAGE_KEY, recentAnalyses.slice(0, 12));
   }, [recentAnalyses]);
@@ -1461,38 +1409,15 @@ const ChatWindow = forwardRef(({
     }
   }, [uploadedVideoUrl]);
 
-  // ======================
-  // COMPUTED VALUES
-  // ======================
-  const anomalousClips = representativeClips.filter(c => c.score > 0.5);
-  const totalClips = anomalousClips.length;
-  const highRiskClips = anomalousClips.filter(c => c.score > 0.7).length;
-  const avgScore = totalClips > 0 
-    ? anomalousClips.reduce((sum, c) => sum + (c.score || 0), 0) / totalClips 
-    : 0;
-
   const hasVideo = latestVideoUrl && !latestLiveStream;
   const canAnalyze = hasVideo && analysisProgress.status === "idle" && !isAnalyzing && !analysisCompleted;
+  const unreadCount = messages.filter(m => (m.type === "clip" || m.type === "log") && !readNotifications[m.id]).length;
 
-  const getStatusText = () => {
-    if (analysisProgress.status === "running") return "● Running";
-    if (analysisProgress.status === "completed") return "✓ Complete";
-    if (analysisProgress.status === "error") return "✕ Error";
-    return "○ Idle";
-  };
-
-  // ======================
-  // RENDER PROGRESS TRACKER
-  // ======================
+  // Render progress tracker (unchanged)
   const renderProgressTracker = () => {
     const trackerStatus = analysisProgress.status;
-    
     return (
-      <ProgressTracker
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-      >
+      <ProgressTracker initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
         <ProgressTitle $status={trackerStatus}>
           <h4>Analysis Pipeline</h4>
           <span className="status-badge">
@@ -1501,14 +1426,11 @@ const ChatWindow = forwardRef(({
             {trackerStatus === "error" && "ERROR"}
           </span>
         </ProgressTitle>
-        
         <StepsContainer>
           {ANALYSIS_STEPS.map((step, idx) => {
             const status = analysisProgress.stepStatuses[idx];
-            const isActive = status === "active";
             const isCompleted = status === "completed";
             const Icon = step.icon;
-            
             return (
               <StepItem key={step.id}>
                 <StepIconWrapper $status={status}>
@@ -1517,21 +1439,19 @@ const ChatWindow = forwardRef(({
                 <StepLabel $status={status}>{step.label}</StepLabel>
                 <StepStatus $status={status}>
                   {isCompleted && <FiCheckCircle size={10} />}
-                  {isActive && <FiLoader size={10} />}
+                  {status === "active" && <FiLoader size={10} />}
                   {status === "pending" && <FiClock size={10} />}
                   <span>
-                    {isCompleted ? "Done" : isActive ? "Processing" : "Pending"}
+                    {isCompleted ? "Done" : status === "active" ? "Processing" : "Pending"}
                   </span>
                 </StepStatus>
               </StepItem>
             );
           })}
         </StepsContainer>
-        
         <ProgressBarContainer>
           <ProgressFill $progress={analysisProgress.progressPercent} />
         </ProgressBarContainer>
-        
         <CurrentOperation>
           <div className="pulse-dot" />
           <div className="operation-text">
@@ -1539,193 +1459,70 @@ const ChatWindow = forwardRef(({
           </div>
           {analysisProgress.status === "running" && <div className="spinner" />}
         </CurrentOperation>
-        
         <StatsGrid>
-          <StatCard>
-            <div className="stat-value">
-              {analysisProgress.processedSegments}/{analysisProgress.totalSegments || '?'}
-            </div>
-            <div className="stat-label">Segments</div>
-          </StatCard>
-          <StatCard>
-            <div className="stat-value">{analysisProgress.processedClips}</div>
-            <div className="stat-label">Clips</div>
-          </StatCard>
-          <StatCard>
-            <div className="stat-value" style={{ color: analysisProgress.anomalousClips > 0 ? '#D92D20' : '#C7A87B' }}>
-              {analysisProgress.anomalousClips}
-            </div>
-            <div className="stat-label">Anomalies</div>
-          </StatCard>
-          <StatCard>
-            <div className="stat-value">{Math.round(analysisProgress.progressPercent)}%</div>
-            <div className="stat-label">Complete</div>
-          </StatCard>
+          <StatCard><div className="stat-value">{analysisProgress.processedSegments}/{analysisProgress.totalSegments || '?'}</div><div className="stat-label">Segments</div></StatCard>
+          <StatCard><div className="stat-value">{analysisProgress.processedClips}</div><div className="stat-label">Clips</div></StatCard>
+          <StatCard><div className="stat-value" style={{ color: analysisProgress.anomalousClips > 0 ? '#D92D20' : '#A28B6F' }}>{analysisProgress.anomalousClips}</div><div className="stat-label">Anomalies</div></StatCard>
+          <StatCard><div className="stat-value">{Math.round(analysisProgress.progressPercent)}%</div><div className="stat-label">Complete</div></StatCard>
         </StatsGrid>
-        
-        {analysisProgress.error && (
-          <ErrorMessage>
-            <FiAlertCircle size={16} />
-            {analysisProgress.error}
-          </ErrorMessage>
-        )}
+        {analysisProgress.error && <ErrorMessage><FiAlertCircle size={16} />{analysisProgress.error}</ErrorMessage>}
       </ProgressTracker>
     );
   };
 
-  // ======================
-  // RENDER ENHANCED MESSAGES SECTION
-  // ======================
   const renderMessages = () => {
-    // Filter out clip messages for the main feed, show only system messages, logs, and user messages
-    const displayMessages = messages.filter(msg => 
-      msg.type !== "clip" && msg.type !== "video" && msg.type !== "segment_header"
-    );
-    
+    const displayMessages = messages.filter(msg => msg.type !== "clip" && msg.type !== "video" && msg.type !== "segment_header");
     if (displayMessages.length === 0) return null;
-    
     return (
       <MessagesSection>
-        <MessagesHeader>
-          <FiMessageSquare size={14} />
-          <span>Activity Log</span>
-        </MessagesHeader>
+        <MessagesHeader><FiMessageSquare size={14} /><span>Activity Log</span></MessagesHeader>
         <MessagesList ref={messagesContainerRef}>
           {displayMessages.map((msg, idx) => {
             const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            
             if (msg.type === "log") {
-              return (
-                <LogMessage key={idx}>
-                  <FiInfo size={12} />
-                  <div className="message-content">{msg.text}</div>
-                  <div className="message-time">{time}</div>
-                </LogMessage>
-              );
+              return <LogMessage key={idx}><FiInfo size={12} /><div className="message-content">{msg.text}</div><div className="message-time">{time}</div></LogMessage>;
             }
-            
             if (msg.sender?.toLowerCase() === "utilisateur") {
-              return (
-                <UserMessage key={idx}>
-                  <FiMessageSquare size={12} />
-                  <div className="message-content">{msg.text}</div>
-                  <div className="message-time">{time}</div>
-                </UserMessage>
-              );
+              return <UserMessage key={idx}><FiMessageSquare size={12} /><div className="message-content">{msg.text}</div><div className="message-time">{time}</div></UserMessage>;
             }
-            
-            return (
-              <SystemMessage key={idx}>
-                <FiActivity size={12} />
-                <div className="message-content">{msg.text}</div>
-                <div className="message-time">{time}</div>
-              </SystemMessage>
-            );
+            return <SystemMessage key={idx}><FiActivity size={12} /><div className="message-content">{msg.text}</div><div className="message-time">{time}</div></SystemMessage>;
           })}
         </MessagesList>
       </MessagesSection>
     );
   };
 
-  // ======================
-  // RENDER CLIP CARDS (separate section)
-  // ======================
   const renderClipCards = () => {
     const clipMessages = messages.filter(msg => msg.type === "clip" && (msg.imageUrlResolved || msg.preview_base64));
-    
     if (clipMessages.length === 0) return null;
-    
     return (
       <MessagesSection>
-        <MessagesHeader>
-          <FiTarget size={14} />
-          <span>Detected Clips</span>
-        </MessagesHeader>
-        <MessagesList>
+        <MessagesHeader><FiTarget size={14} /><span>Detected Clips</span></MessagesHeader>
+        <MessagesList style={{ maxHeight: "400px" }}>
           {clipMessages.map((msg, idx) => {
             const imageToShow = msg.preview_base64 || msg.imageUrlResolved;
             const trackIds = msg.trackIds || [];
             const objectClasses = msg.objectDetectionSummary?.classes || {};
             const score = msg.score || 0;
-            
             return (
-              <ClipCard
-                key={idx}
-                $score={score}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                onClick={() => handleClipClick(msg)}
-              >
-                <ClipPreview 
-                  src={imageToShow} 
-                  alt="clip" 
-                  onError={(e) => {
-                    console.error("Failed to load clip image:", imageToShow);
-                    e.target.style.display = 'none';
-                  }}
-                />
-                
+              <ClipCard key={idx} $score={score} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} onClick={() => handleClipClick(msg)}>
+                <ClipPreview src={imageToShow} alt="clip" onError={(e) => { e.target.style.display = 'none'; }} />
                 {trackIds.length > 0 && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px', marginBottom: '6px' }}>
-                    {trackIds.slice(0, 3).map(trackId => (
-                      <span key={trackId} style={{
-                        background: 'rgba(199, 168, 123, 0.2)',
-                        padding: '2px 8px',
-                        borderRadius: '20px',
-                        fontSize: '10px',
-                        fontFamily: 'monospace',
-                      }}>
-                        ID {trackId}
-                      </span>
-                    ))}
+                    {trackIds.slice(0, 3).map(trackId => <span key={trackId} style={{ background: 'rgba(162, 139, 111, 0.2)', padding: '2px 8px', borderRadius: '20px', fontSize: '10px', fontFamily: 'monospace' }}>ID {trackId}</span>)}
                     {trackIds.length > 3 && <span style={{ fontSize: '10px', color: '#8B765C' }}>+{trackIds.length - 3}</span>}
                   </div>
                 )}
-                
                 {Object.keys(objectClasses).length > 0 && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px', marginBottom: '6px' }}>
-                    {Object.entries(objectClasses).slice(0, 3).map(([className, count]) => (
-                      <span key={className} style={{
-                        background: '#F0EAE2',
-                        padding: '2px 8px',
-                        borderRadius: '20px',
-                        fontSize: '10px',
-                      }}>
-                        {className}: {count}
-                      </span>
-                    ))}
-                    {Object.keys(objectClasses).length > 3 && (
-                      <span style={{ fontSize: '10px', color: '#8B765C' }}>
-                        +{Object.keys(objectClasses).length - 3}
-                      </span>
-                    )}
+                    {Object.entries(objectClasses).slice(0, 3).map(([className, count]) => <span key={className} style={{ background: '#F0EAE2', padding: '2px 8px', borderRadius: '20px', fontSize: '10px' }}>{className}: {count}</span>)}
+                    {Object.keys(objectClasses).length > 3 && <span style={{ fontSize: '10px', color: '#8B765C' }}>+{Object.keys(objectClasses).length - 3}</span>}
                   </div>
                 )}
-                
-                <ClipInfoContainer>
-                  <ClipScore $score={score}>
-                    Score: {Math.round((score || 0) * 100)}%
-                  </ClipScore>
-                  <ClipTime>{formatTime(msg.timestamp)}</ClipTime>
-                </ClipInfoContainer>
-                
-                {msg.classification && msg.classification !== "Unclassified" && (
-                  <div style={{ fontSize: "0.75rem", color: "#D92D20", marginTop: "6px", fontWeight: 600 }}>
-                    {msg.classification}
-                  </div>
-                )}
-                
-                {msg.caption && (
-                  <div style={{ fontSize: "0.7rem", color: "#8B765C", marginTop: "4px" }}>
-                    {msg.caption.length > 60 ? `${msg.caption.substring(0, 60)}...` : msg.caption}
-                  </div>
-                )}
-                
-                {msg.description && (
-                  <div style={{ fontSize: "0.65rem", color: "#9B8A74", marginTop: "4px" }}>
-                    {msg.description.length > 80 ? `${msg.description.substring(0, 80)}...` : msg.description}
-                  </div>
-                )}
+                <ClipInfoContainer><ClipScore $score={score}>Score: {Math.round((score || 0) * 100)}%</ClipScore><ClipTime>{formatTime(msg.timestamp)}</ClipTime></ClipInfoContainer>
+                {msg.classification && msg.classification !== "Unclassified" && <div style={{ fontSize: "0.75rem", color: "#D92D20", marginTop: "6px", fontWeight: 600 }}>{msg.classification}</div>}
+                {msg.caption && <div style={{ fontSize: "0.7rem", color: "#8B765C", marginTop: "4px" }}>{msg.caption.length > 60 ? `${msg.caption.substring(0, 60)}...` : msg.caption}</div>}
+                {msg.description && <div style={{ fontSize: "0.65rem", color: "#9B8A74", marginTop: "4px" }}>{msg.description.length > 80 ? `${msg.description.substring(0, 80)}...` : msg.description}</div>}
               </ClipCard>
             );
           })}
@@ -1734,194 +1531,71 @@ const ChatWindow = forwardRef(({
     );
   };
 
-  // ======================
-  // RENDER
-  // ======================
+  // Main render
   return (
     <ChatContainer>
       <ChatContent>
-        <ChatHeader>
-          <HeaderTitle>
-            <div>
-              <h2>Video Analysis Dashboard</h2>
-              <p>Real-time anomaly detection and monitoring</p>
-            </div>
-            <div style={{ display: 'flex', gap: '12px' }}>
-              {canAnalyze && (
-                <LaunchAnalysisButton onClick={startAnalysis}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <path d="M5 3L19 12L5 21V3Z" fill="currentColor" stroke="currentColor" strokeWidth="1.5"/>
-                  </svg>
-                  Launch Analysis
-                </LaunchAnalysisButton>
+        <HeaderRow>
+          <HeaderLeft>
+            <NotificationToggleButton 
+              $isOpen={notificationsPanelOpen}
+              onClick={() => setNotificationsPanelOpen(!notificationsPanelOpen)}
+            >
+              {notificationsPanelOpen ? <FiBellOff size={14} /> : <FiBell size={14} />}
+              Notifications
+              {unreadCount > 0 && !notificationsPanelOpen && (
+                <UnreadIndicator>{unreadCount}</UnreadIndicator>
               )}
-              {isAnalyzing && (
-                <LaunchAnalysisButton $analyzing={true} disabled>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" fill="none"/>
-                    <path d="M12 2L12 6" stroke="currentColor" strokeWidth="2"/>
-                  </svg>
-                  Analyzing...
-                </LaunchAnalysisButton>
-              )}
-              {analysisCompleted && analysisProgress.status === "completed" && (
-                <LaunchAnalysisButton $completed={true} disabled>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                  </svg>
-                  Analysis Complete
-                </LaunchAnalysisButton>
-              )}
-            </div>
-          </HeaderTitle>
-        </ChatHeader>
-
-        {/* STEP-BY-STEP PROGRESS TRACKER */}
-        {(analysisProgress.status === "running" || analysisProgress.status === "completed" || analysisProgress.status === "error") && 
-          renderProgressTracker()
-        }
-
-        <OverviewGrid>
-          <OverviewCard>
-            <CardLabel>Analysis Status</CardLabel>
-            <CardValue>{getStatusText()}</CardValue>
-            {analysisProgress.progressPercent > 0 && analysisProgress.status === "running" && (
-              <CardTrend>{Math.round(analysisProgress.progressPercent)}% processed</CardTrend>
-            )}
-          </OverviewCard>
-          
-          <OverviewCard>
-            <CardLabel>Detected Anomalies</CardLabel>
-            <CardValue>{totalClips}</CardValue>
-            {highRiskClips > 0 && <CardTrend>{highRiskClips} high risk</CardTrend>}
-          </OverviewCard>
-          
-          <OverviewCard>
-            <CardLabel>Average Confidence</CardLabel>
-            <CardValue>{Math.round(avgScore * 100)}%</CardValue>
-            <CardTrend>Based on AI scoring</CardTrend>
-          </OverviewCard>
-        </OverviewGrid>
-
+            </NotificationToggleButton>
+          </HeaderLeft>
+          <HeaderRight>
+            {canAnalyze && <LaunchAnalysisButton onClick={startAnalysis}><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 3L19 12L5 21V3Z" fill="currentColor" stroke="currentColor" strokeWidth="1.5"/></svg>Launch Analysis</LaunchAnalysisButton>}
+            {isAnalyzing && <LaunchAnalysisButton $analyzing={true} disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" fill="none"/><path d="M12 2L12 6" stroke="currentColor" strokeWidth="2"/></svg>Analyzing...</LaunchAnalysisButton>}
+            {analysisCompleted && analysisProgress.status === "completed" && <LaunchAnalysisButton $completed={true} disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>Analysis Complete</LaunchAnalysisButton>}
+          </HeaderRight>
+        </HeaderRow>
+        {(analysisProgress.status === "running" || analysisProgress.status === "completed" || analysisProgress.status === "error") && renderProgressTracker()}
+        {renderMessages()}
         {hasVideo && (
           <VideoPlayerContainer>
-            <video
-              ref={playbackVideoRef}
-              src={latestVideoUrl}
-              controls
-              onTimeUpdate={() => {
-                if (playbackVideoRef.current) {
-                  setCurrentTime(playbackVideoRef.current.currentTime);
-                  setDuration(playbackVideoRef.current.duration);
-                  setIsPlaying(!playbackVideoRef.current.paused);
-                }
-              }}
-              style={{ width: "100%", borderRadius: "1rem", maxHeight: "200px", objectFit: "contain", background: "#0A0812" }}
-            />
+            <video ref={playbackVideoRef} src={latestVideoUrl} controls onTimeUpdate={() => { if (playbackVideoRef.current) { setCurrentTime(playbackVideoRef.current.currentTime); setDuration(playbackVideoRef.current.duration); setIsPlaying(!playbackVideoRef.current.paused); } }} style={{ width: "100%", borderRadius: "1rem", maxHeight: "200px", objectFit: "contain", background: "#0A0812" }} />
             <div style={{ display: "flex", gap: "12px", alignItems: "center", marginTop: "12px" }}>
-              <button onClick={handlePlayPause} style={{ padding: "6px 16px", background: "linear-gradient(135deg, #E8DBC8, #D9C6B0)", border: "none", borderRadius: "2rem", fontSize: "0.8rem", fontWeight: 600, color: "#2E241F", cursor: "pointer" }}>
-                {isPlaying ? "Pause" : "Play"}
-              </button>
+              <button onClick={handlePlayPause} style={{ padding: "6px 16px", background: "linear-gradient(135deg, #E8E0D5, #D4C4B0)", border: "none", borderRadius: "2rem", fontSize: "0.8rem", fontWeight: 600, color: "#2E241F", cursor: "pointer" }}>{isPlaying ? "Pause" : "Play"}</button>
               <span style={{ fontSize: "0.8rem", color: "#8B765C" }}>{formatTime(currentTime)} / {formatTime(duration)}</span>
             </div>
           </VideoPlayerContainer>
         )}
-
-        {/* ENHANCED MESSAGES SECTION - MUCH MORE VISIBLE */}
-        {renderMessages()}
-        
-        {/* CLIP CARDS SECTION */}
         {renderClipCards()}
-
-        <InputArea $hidden={hideInput}>
-          <MessageInput onSend={handleSend} />
-        </InputArea>
-
+        <InputArea $hidden={hideInput}><MessageInput onSend={handleSend} /></InputArea>
         {showClipDetails && selectedClip && (
           <ClipModal>
-            <ModalHeader>
-              <ModalTitle>Clip Details</ModalTitle>
-              <CloseButton onClick={() => setShowClipDetails(false)}>✕</CloseButton>
-            </ModalHeader>
-            {(selectedClip.preview_base64 || selectedClip.imageUrlResolved) && (
-              <img 
-                src={selectedClip.preview_base64 || selectedClip.imageUrlResolved} 
-                alt="clip" 
-                style={{ width: "100%", borderRadius: "0.75rem", marginBottom: "12px" }} 
-              />
-            )}
-            
-            {selectedClip.classification && selectedClip.classification !== "Unclassified" && (
-              <div style={{ marginBottom: "12px", padding: "8px 12px", background: "#FEF2F2", borderRadius: "0.5rem", borderLeft: "3px solid #D92D20" }}>
-                <strong style={{ color: "#D92D20" }}>Classification:</strong>
-                <div style={{ fontSize: "1rem", fontWeight: 600, marginTop: "4px", color: "#2E241F" }}>
-                  {selectedClip.classification}
-                </div>
-              </div>
-            )}
-            
-            {selectedClip.trackIds && selectedClip.trackIds.length > 0 && (
-              <div style={{ marginBottom: "12px" }}>
-                <strong>Track IDs:</strong>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
-                  {selectedClip.trackIds.map(trackId => (
-                    <span key={trackId} style={{
-                      background: 'rgba(199, 168, 123, 0.2)',
-                      padding: '4px 12px',
-                      borderRadius: '20px',
-                      fontSize: '12px',
-                      fontFamily: 'monospace',
-                    }}>
-                      ID {trackId}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-            
-            {selectedClip.objectDetectionSummary?.classes && Object.keys(selectedClip.objectDetectionSummary.classes).length > 0 && (
-              <div style={{ marginBottom: "12px" }}>
-                <strong>Objects Detected:</strong>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
-                  {Object.entries(selectedClip.objectDetectionSummary.classes).map(([className, count]) => (
-                    <span key={className} style={{
-                      background: '#F0EAE2',
-                      padding: '4px 12px',
-                      borderRadius: '20px',
-                      fontSize: '12px',
-                    }}>
-                      {className}: {count}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-            
-            <div style={{ fontSize: "0.85rem", color: "#5E4B38", marginBottom: "8px" }}>
-              <strong>Score:</strong> {Math.round((selectedClip.score || 0) * 100)}%
-            </div>
-            
-            {selectedClip.caption && (
-              <div style={{ fontSize: "0.8rem", color: "#8B765C", marginBottom: "8px" }}>
-                <strong>Caption:</strong> {selectedClip.caption}
-              </div>
-            )}
-            
-            {selectedClip.description && (
-              <div style={{ fontSize: "0.8rem", color: "#8B765C", marginBottom: "8px" }}>
-                <strong>Description:</strong> {selectedClip.description}
-              </div>
-            )}
-            
-            <div style={{ fontSize: "0.75rem", color: "#A89B88" }}>
-              Time: {formatTime(selectedClip.timestamp)}
-            </div>
+            <ModalHeader><ModalTitle>Clip Details</ModalTitle><CloseButton onClick={() => setShowClipDetails(false)}>✕</CloseButton></ModalHeader>
+            {(selectedClip.preview_base64 || selectedClip.imageUrlResolved) && <img src={selectedClip.preview_base64 || selectedClip.imageUrlResolved} alt="clip" style={{ width: "100%", borderRadius: "0.75rem", marginBottom: "12px" }} />}
+            {selectedClip.classification && selectedClip.classification !== "Unclassified" && <div style={{ marginBottom: "12px", padding: "8px 12px", background: "#FEF2F2", borderRadius: "0.5rem", borderLeft: "3px solid #D92D20" }}><strong style={{ color: "#D92D20" }}>Classification:</strong><div style={{ fontSize: "1rem", fontWeight: 600, marginTop: "4px", color: "#2E241F" }}>{selectedClip.classification}</div></div>}
+            {selectedClip.trackIds && selectedClip.trackIds.length > 0 && <div style={{ marginBottom: "12px" }}><strong>Track IDs:</strong><div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>{selectedClip.trackIds.map(trackId => <span key={trackId} style={{ background: 'rgba(162, 139, 111, 0.2)', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontFamily: 'monospace' }}>ID {trackId}</span>)}</div></div>}
+            {selectedClip.objectDetectionSummary?.classes && Object.keys(selectedClip.objectDetectionSummary.classes).length > 0 && <div style={{ marginBottom: "12px" }}><strong>Objects Detected:</strong><div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>{Object.entries(selectedClip.objectDetectionSummary.classes).map(([className, count]) => <span key={className} style={{ background: '#F0EAE2', padding: '4px 12px', borderRadius: '20px', fontSize: '12px' }}>{className}: {count}</span>)}</div></div>}
+            <div style={{ fontSize: "0.85rem", color: "#5E4B38", marginBottom: "8px" }}><strong>Score:</strong> {Math.round((selectedClip.score || 0) * 100)}%</div>
+            {selectedClip.caption && <div style={{ fontSize: "0.8rem", color: "#8B765C", marginBottom: "8px" }}><strong>Caption:</strong> {selectedClip.caption}</div>}
+            {selectedClip.description && <div style={{ fontSize: "0.8rem", color: "#8B765C", marginBottom: "8px" }}><strong>Description:</strong> {selectedClip.description}</div>}
+            <div style={{ fontSize: "0.75rem", color: "#A89B88" }}>Time: {formatTime(selectedClip.timestamp)}</div>
           </ClipModal>
         )}
       </ChatContent>
 
-      <NotificationsPanel>
-        <Notifications notifications={messages.filter(m => m.type === "clip")} />
+      {/* Notifications Panel - slides from right */}
+      <NotificationsPanel $isOpen={notificationsPanelOpen}>
+        <Notifications 
+          notifications={messages.filter(m => m.type === "clip" || m.type === "log")}
+          filter={notificationFilter}
+          onFilterChange={setNotificationFilter}
+          readStatus={readNotifications}
+          onMarkRead={(id) => setReadNotifications(prev => ({ ...prev, [id]: true }))}
+          onClearAll={() => {
+            setReadNotifications({});
+            // Optionally clear all notifications from messages
+          }}
+          onClose={() => setNotificationsPanelOpen(false)}
+        />
       </NotificationsPanel>
     </ChatContainer>
   );
