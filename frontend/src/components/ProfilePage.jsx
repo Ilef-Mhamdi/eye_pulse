@@ -4,9 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import styled, { keyframes, createGlobalStyle } from 'styled-components';
 import { motion, AnimatePresence } from 'framer-motion';
 import withAuth from "../utils/withauth";
+import logoImage from "./logo_eyepulse (1).png";
 import useAuthAxios from "../utils/axiostoken";
 import { jwtDecode } from "jwt-decode";
-import logoImage from "./logo_eyepulse (1).png";
 import SecuritySettings from './SecuritySettings';
 
 // 🔽 YOUR REAL VIDEO – adjust path if needed

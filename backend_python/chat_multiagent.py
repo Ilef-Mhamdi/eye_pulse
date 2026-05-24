@@ -24,7 +24,7 @@ class ChatAgentConfig:
     timeout_sec: int = 45
     http_referer: str = "http://localhost:5000"
     app_title: str = "Anomalens Backend"
-
+    fallback_providers: list = None  
 
 @dataclass
 class ChatAgentDeps:
@@ -424,7 +424,127 @@ class LLMRunResult:
     payload: Optional[JsonDict]
     last_error: Optional[str]
     attempted_models: List[str]
+class MultiProviderChatAgent(BaseAgent):
+    """Essaie OpenRouter, puis Groq, puis Gemini dans l'ordre."""
+    name = "multi_provider_chat"
 
+    def __init__(self, config: ChatAgentConfig, deps: ChatAgentDeps):
+        self.config = config
+        self.deps = deps
+
+    def _build_providers(self) -> list:
+        providers = []
+        if self.config.openrouter_api_key:
+            providers.append({
+                "name": "openrouter",
+                "base_url": self.config.openrouter_base_url,
+                "api_key": self.config.openrouter_api_key,
+                "models": self.config.openrouter_models,
+                "headers_extra": {
+                    "HTTP-Referer": self.config.http_referer,
+                    "X-Title": self.config.app_title,
+                },
+            })
+        for p in (self.config.fallback_providers or []):
+            if p.get("api_key") and p.get("base_url") and p.get("models"):
+                providers.append(p)
+        return providers
+
+    def _try_provider(self, provider: dict, state, messages: list) -> LLMRunResult:
+        base_url = provider["base_url"].rstrip("/")
+        headers = {
+            "Authorization": f"Bearer {provider['api_key']}",
+            "Content-Type": "application/json",
+            **provider.get("headers_extra", {}),
+        }
+        last_error = None
+        attempted = []
+
+        for model_name in provider["models"]:
+            attempted.append(model_name)
+            payload_messages = messages
+
+            if state.want_multimodal and not self.deps.model_supports_images(model_name):
+                if state.explicit_image_query:
+                    last_error = f"Model {model_name} ne supporte pas les images"
+                    continue
+                payload_messages = [
+                    m for m in messages
+                    if not (m.get("role") == "user" and isinstance(m.get("content"), list))
+                ]
+                payload_messages.append({
+                    "role": "user",
+                    "content": f"{state.user_message}\n\nUtilise le contexte pour décrire les scènes.",
+                })
+
+            payload = {
+                "model": model_name,
+                "messages": payload_messages,
+                "temperature": self.config.temperature,
+            }
+
+            try:
+                response = requests.post(
+                    f"{base_url}/chat/completions",
+                    headers=headers,
+                    json=payload,
+                    timeout=self.config.timeout_sec,
+                )
+            except Exception as e:
+                last_error = str(e)
+                print(f"⚠️ [{provider['name']}] {model_name}: {e}")
+                continue
+
+            try:
+                resp_data = response.json()
+            except ValueError:
+                resp_data = {"raw": response.text}
+
+            if 200 <= response.status_code < 300:
+                choices = resp_data.get("choices") if isinstance(resp_data, dict) else None
+                if choices:
+                    content = choices[0].get("message", {}).get("content", "").strip()
+                    if content:
+                        return LLMRunResult(
+                            ok=True,
+                            payload={
+                                "response": content,
+                                "model": f"{provider['name']}/{model_name}",
+                                "evidence_frames": state.evidence_frames,
+                                "used_multimodal": any(
+                                    m.get("role") == "user" and isinstance(m.get("content"), list)
+                                    for m in payload_messages
+                                ),
+                            },
+                            last_error=None,
+                            attempted_models=attempted,
+                        )
+                last_error = "Format de réponse inattendu"
+                continue
+
+            error_msg = (resp_data.get("error", {}).get("message") if isinstance(resp_data, dict) else None)
+            last_error = f"{response.status_code} {error_msg or str(resp_data)[:200]}"
+            if response.status_code in {400, 404, 408, 429, 500, 502, 503, 504}:
+                continue
+            break
+
+        return LLMRunResult(ok=False, payload=None, last_error=last_error, attempted_models=attempted)
+
+    def run(self, state, messages: list) -> LLMRunResult:
+        all_attempted = []
+        last_error = "Aucun provider configuré"
+
+        for provider in self._build_providers():
+            print(f"🔄 Essai provider: {provider['name']}")
+            result = self._try_provider(provider, state, messages)
+            all_attempted.extend(result.attempted_models)
+            if result.ok:
+                print(f"✅ Succès: {provider['name']}")
+                return result
+            last_error = result.last_error
+            print(f"⚠️ {provider['name']} échoué: {last_error}")
+
+        return LLMRunResult(ok=False, payload=None, last_error=last_error, attempted_models=all_attempted)
 
 class OpenRouterChatAgent(BaseAgent):
     name = "openrouter_chat"
@@ -665,7 +785,7 @@ class ChatOrchestrator:
         self.deps = deps
         self.preparation_agent = ChatPreparationAgent(config, deps)
         self.prompt_builder_agent = ChatPromptBuilderAgent(config, deps)
-        self.openrouter_chat_agent = OpenRouterChatAgent(config, deps)
+        self.llm_agent = MultiProviderChatAgent(config, deps)
         self.fallback_agent = ChatFallbackAgent(deps)
 
     def handle_request(self, data):
@@ -689,19 +809,18 @@ class ChatOrchestrator:
 
         messages = self.prompt_builder_agent.run(state)
 
-        if self.config.openrouter_api_key:
-            llm_result = self.openrouter_chat_agent.run(state, messages)
-            if llm_result.ok and llm_result.payload is not None:
-                return llm_result.payload, 200
-            print(f"⚠️ OpenRouter failed: {llm_result.last_error}")
-            attempted = llm_result.attempted_models
-            last_err = llm_result.last_error
-        else:
-            attempted = []
-            last_err = "No OpenRouter API key configured"
+        llm_result = self.llm_agent.run(state, messages)  # ✅ essaie tous les providers
+        if llm_result.ok and llm_result.payload is not None:
+            return llm_result.payload, 200
+        print(f"⚠️ Tous les providers échoués: {llm_result.last_error}")
+        attempted = llm_result.attempted_models
+        last_err = llm_result.last_error
 
         # Smart structured fallback — works without any LLM
         fallback_payload = self.fallback_agent.run(
             state, last_error=last_err, attempted_models=attempted
         )
         return fallback_payload, 200
+    
+
+   

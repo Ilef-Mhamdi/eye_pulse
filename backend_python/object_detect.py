@@ -134,4 +134,8 @@ class ObjectDetector:
     @staticmethod
     def _color(track_id):
         digest = hashlib.md5(str(track_id).encode()).digest()
+
         return (digest[0], digest[1], digest[2])
+
+      
+

@@ -35,8 +35,8 @@ import subprocess
 from paramsController import insert_clip_parameters, initialize_database, fetch_clip_parameters
 from datetime import datetime, timezone
 
-FFMPEG = r"C:\Users\ilefm\Downloads\ffmpeg\ffmpeg\bin\ffmpeg.exe"
-FFPROBE = r"C:\Users\ilefm\Downloads\ffmpeg\ffmpeg\bin\ffprobe.exe"
+FFMPEG =r"C:\ffmpeg\bin\ffmpeg.exe" if os.name == "nt" else "ffmpeg"
+FFPROBE = r"C:\ffmpeg\bin\ffprobe.exe" if os.name == "nt" else "ffprobe"
 
 # ====== Initialisation de l'application Flask ======
 app = Flask(__name__)
