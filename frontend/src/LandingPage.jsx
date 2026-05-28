@@ -1,12 +1,12 @@
-// LandingPage.jsx - BIG CAMERA, LEFT POSITION, NO DISAPPEARING
+// LandingPage.jsx - COMPLETE FIX: Clickable buttons, professional modal, no black video bars
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import styled, { keyframes, createGlobalStyle } from "styled-components";
 import {
-  FiShield, FiZap, FiEye, FiCpu, FiLock, FiCloud, 
+  FiShield, FiZap, FiEye, FiCpu, FiLock, FiCloud,
   FiBell, FiTrendingUp, FiCheckCircle, FiMonitor,
-  FiAlertCircle, FiClock, FiDollarSign, FiArrowRight
+  FiAlertCircle, FiClock, FiDollarSign, FiArrowRight, FiX
 } from "react-icons/fi";
 import RealCamera3D from "./components/RealCamera3D";
 
@@ -49,6 +49,11 @@ const GlobalStyle = createGlobalStyle`
   ::-webkit-scrollbar-thumb {
     background: #C7A87B;
     border-radius: 2px;
+  }
+
+  /* CRITICAL: 3D canvas should never block clicks */
+  canvas {
+    pointer-events: none !important;
   }
 `;
 
@@ -222,7 +227,8 @@ const HeroSection = styled.section`
 
 const HeroLeft = styled.div`
   flex: 1.2;
-  z-index: 2;
+  position: relative;
+  z-index: 20;
   padding-top: 40px;
 
   @media (max-width: 968px) {
@@ -321,13 +327,14 @@ const HeroRight = styled.div`
   align-items: flex-start;
   justify-content: flex-start;
   margin-top: -60px;
+  pointer-events: none;   /* Pass all clicks to the left side */
   
   @media (max-width: 968px) {
     display: none;
   }
 `;
 
-// Camera container - BIGGER and left-aligned
+// Camera container - visual only, no interaction
 const CameraContainer = styled.div`
   width: 100%;
   height: 600px;
@@ -733,17 +740,105 @@ const FooterBottom = styled.div`
 `;
 
 // ======================
+// MODAL - Professional version with perfect video fit
+// ======================
+const ModalOverlay = styled(motion.div)`
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(12px);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+`;
+
+const ModalContent = styled(motion.div)`
+  position: relative;
+  width: 85vw;
+  max-width: 1300px;
+  background: transparent;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
+  cursor: default;
+  
+  video {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: cover;    /* 🔥 Ensures video fills the box without black bars */
+    max-height: 85vh;     /* Prevents overflow on very tall videos */
+  }
+`;
+
+const CloseButton = styled(motion.button)`
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: white;
+  font-size: 1.2rem;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  z-index: 2001;
+  font-weight: 300;
+  
+  &:hover {
+    background: #C7A87B;
+    transform: scale(1.08);
+    border-color: transparent;
+  }
+`;
+
+// ======================
 // MAIN COMPONENT
 // ======================
 const LandingPage = () => {
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
-  
+  const [demoModalOpen, setDemoModalOpen] = useState(false);
+
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // ESC key to close modal
+  useEffect(() => {
+    const handleEsc = (e) => {
+      if (e.key === 'Escape' && demoModalOpen) {
+        setDemoModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [demoModalOpen]);
+
+  // Prevent body scroll when modal is open
+  useEffect(() => {
+    if (demoModalOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [demoModalOpen]);
 
   const features = [
     { icon: <FiZap />, title: "Real-time Detection", desc: "Sub-100ms with 99.9% precision" },
@@ -772,7 +867,6 @@ const LandingPage = () => {
               <NavLink>PLATFORM</NavLink>
               <NavLink>INSIGHTS</NavLink>
               <NavLink onClick={() => navigate('/contact')}>CONTACT</NavLink>
-
             </NavLinks>
             <NavButtons>
               <SignInButton onClick={() => navigate('/signin')}>SIGN IN</SignInButton>
@@ -796,7 +890,7 @@ const LandingPage = () => {
               <PrimaryButton whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => navigate('/signup')}>
                 DEPLOY AI →
               </PrimaryButton>
-              <SecondaryButton whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <SecondaryButton whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => setDemoModalOpen(true)}>
                 WATCH DEMO
               </SecondaryButton>
             </HeroButtons>
@@ -925,6 +1019,40 @@ const LandingPage = () => {
           <FooterBottom>© 2024 EYEPULSE — THE FUTURE OF SECURITY INTELLIGENCE</FooterBottom>
         </Footer>
       </PageContainer>
+
+      {/* Professional Demo Modal with slower, elegant animation */}
+      <AnimatePresence>
+        {demoModalOpen && (
+          <ModalOverlay
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4, ease: "easeOut" }}
+            onClick={() => setDemoModalOpen(false)}
+          >
+            <ModalContent
+              initial={{ scale: 0.92, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.96, opacity: 0, y: 10 }}
+              transition={{ 
+                duration: 0.5, 
+                ease: [0.25, 0.1, 0.25, 1],  // custom smooth cubic-bezier
+                delay: 0.05
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <CloseButton
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setDemoModalOpen(false)}
+              >
+                <FiX />
+              </CloseButton>
+              <video src={heroVideo} autoPlay loop muted playsInline />
+            </ModalContent>
+          </ModalOverlay>
+        )}
+      </AnimatePresence>
     </>
   );
 };
