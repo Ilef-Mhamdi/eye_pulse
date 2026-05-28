@@ -2,6 +2,7 @@
 // Real data, no mock numbers. Enhanced with elegant layout, full CRUD, live charts, and classy aesthetics.
 // No white gap at top, harmonious spacing, animated background pattern.
 // Updated: all analytics now show last 7 days (rolling week). No user creation, only active cameras.
+// FIX: cameras now fetched from backend (/api/cameras) with live preview modal.
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import styled, { keyframes, createGlobalStyle } from 'styled-components';
@@ -18,7 +19,7 @@ import {
   FiClock, FiVideo, FiEye, FiBell, FiSearch, FiEdit2,
   FiTrash2, FiBarChart2, FiPieChart,
   FiArrowUp, FiArrowDown, FiLock, FiRefreshCw, FiCalendar, FiAlertTriangle,
-  FiCpu, FiUpload, FiKey, FiShield as FiShieldSolid, FiMapPin
+  FiCpu, FiUpload, FiKey, FiShield as FiShieldSolid, FiMapPin, FiX
 } from 'react-icons/fi';
 import { FaChartLine, FaRegClock, FaCamera, FaShieldAlt, FaVideo } from 'react-icons/fa';
 import logoImage from "./logo_eyepulse (1).png";
@@ -62,7 +63,7 @@ const GlobalStyle = createGlobalStyle`
   }
 
   html {
-    scroll-padding-top: 80px; /* prevents content from hiding under fixed navbar */
+    scroll-padding-top: 80px;
   }
 
   ::selection { background: rgba(199,168,123,0.25); color: var(--ink); }
@@ -234,8 +235,8 @@ const HeroSection = styled.section`
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  margin-top: 0; /* removed margin-top, gap fixed */
-  padding-top: 70px; /* compensates for fixed navbar */
+  margin-top: 0;
+  padding-top: 70px;
 `;
 
 const HeroCarousel = styled.div`
@@ -935,6 +936,18 @@ const ModalContainer = styled(motion.div)`
   }
 `;
 
+// View Modal for Camera Preview
+const ViewModal = styled(ModalContainer)`
+  max-width: 720px;
+  .video-container {
+    video, img {
+      width: 100%;
+      border-radius: 0.8rem;
+      background: #000;
+    }
+  }
+`;
+
 const FormGroup = styled.div`
   margin-bottom: 1rem;
 `;
@@ -1080,6 +1093,14 @@ const AdminDashboard = () => {
   const [isAnalyticsLoading, setIsAnalyticsLoading] = useState(true);
   const axiosInstance = useAuthAxios();
 
+  // Camera state
+  const [cameras, setCameras] = useState([]);
+  const [loadingCameras, setLoadingCameras] = useState(true);
+  const [showViewCameraModal, setShowViewCameraModal] = useState(false);
+  const [selectedCamera, setSelectedCamera] = useState(null);
+  const viewVideoRef = useRef(null);
+  const [viewStream, setViewStream] = useState(null);
+
   // Chart data states (last 7 days / weekly)
   const [userGrowthData, setUserGrowthData] = useState([]);
   const [activityTypeData, setActivityTypeData] = useState([]);
@@ -1098,16 +1119,6 @@ const AdminDashboard = () => {
   // Ref to prevent multiple simultaneous fetches
   const fetchingRef = useRef(false);
 
-  // Active cameras only
-  const allCameras = [
-    { id: 1, name: 'Main Entrance', location: 'Front Door', online: true },
-    { id: 2, name: 'Executive Wing', location: 'East Corridor', online: true },
-    { id: 3, name: 'Server Room', location: 'Data Center', online: false },
-    { id: 4, name: 'Parking Structure', location: 'Level B2', online: true },
-    { id: 5, name: 'Loading Dock', location: 'North Exit', online: true },
-  ];
-  const activeCameras = allCameras.filter(cam => cam.online === true);
-
   // Background pattern icons (animated grid)
   const patternIcons = useMemo(() => {
     const icons = [<FiShieldSolid />, <FiLock />, <FiKey />, <FaCamera />, <FiEye />, <FiActivity />];
@@ -1122,6 +1133,11 @@ const AdminDashboard = () => {
       user.email?.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [users, searchTerm]);
+
+  // Compute active cameras count from backend
+  const activeCamerasCount = useMemo(() => {
+    return cameras.filter(cam => cam.status === 'online').length;
+  }, [cameras]);
 
   const formatDateKey = (date) => {
     const d = new Date(date);
@@ -1145,7 +1161,6 @@ const AdminDashboard = () => {
     }
 
     // --- User growth (cumulative over last 7 days) ---
-    // For each day, count users created up to that day (within last 7 days)
     const userCountByDay = {};
     last7Days.forEach(day => { userCountByDay[day] = 0; });
     usersList.forEach(user => {
@@ -1306,6 +1321,20 @@ const AdminDashboard = () => {
     }
   }, [axiosInstance]);
 
+  // Fetch cameras from backend
+  const fetchCameras = useCallback(async () => {
+    setLoadingCameras(true);
+    try {
+      const res = await axiosInstance.get('/api/cameras');
+      setCameras(res.data || []);
+    } catch (err) {
+      console.log('Failed to fetch cameras:', err);
+      setCameras([]);
+    } finally {
+      setLoadingCameras(false);
+    }
+  }, [axiosInstance]);
+
   const fetchUsers = useCallback(async () => {
     if (fetchingRef.current) return;
     fetchingRef.current = true;
@@ -1359,6 +1388,7 @@ const AdminDashboard = () => {
 
   useEffect(() => {
     fetchUsers();
+    fetchCameras();
     const scrollHandler = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', scrollHandler);
     const clockInterval = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -1371,7 +1401,7 @@ const AdminDashboard = () => {
       clearInterval(carouselInterval);
       clearInterval(analyticsInterval);
     };
-  }, [fetchUsers, refreshAnalyticsOnly]);
+  }, [fetchUsers, refreshAnalyticsOnly, fetchCameras]);
 
   // CRUD Handlers (only edit, block, delete - no create)
   const handleInputChange = (e) => {
@@ -1380,7 +1410,7 @@ const AdminDashboard = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!editingUser) return; // should never happen, but safeguard
+    if (!editingUser) return;
     try {
       const updateData = { name: formData.name, email: formData.email, role: formData.role };
       if (formData.password?.trim()) updateData.password = formData.password;
@@ -1440,13 +1470,48 @@ const AdminDashboard = () => {
     setFormData({ name: '', email: '', password: '', role: 'user' });
   };
 
-  const connectCamera = (camera) => {
-    if (camera.online) {
-      alert(`Connecting to "${camera.name}"\nRTSP stream configuration ready.`);
-    } else {
+  // Camera interaction: open live view modal
+  const handleViewCamera = (camera) => {
+    if (camera.status !== 'online') {
       alert(`Camera "${camera.name}" is offline. Please check network connection.`);
+      return;
     }
+    setSelectedCamera(camera);
+    setShowViewCameraModal(true);
   };
+
+  // Clean up stream when modal closes
+  useEffect(() => {
+    return () => {
+      if (viewStream) {
+        viewStream.getTracks().forEach(track => track.stop());
+        setViewStream(null);
+      }
+    };
+  }, [viewStream]);
+
+  useEffect(() => {
+    if (showViewCameraModal && selectedCamera) {
+      if (selectedCamera.type === 'webcam' || selectedCamera.url === 'webcam://live') {
+        navigator.mediaDevices.getUserMedia({ video: true })
+          .then(stream => {
+            setViewStream(stream);
+            if (viewVideoRef.current) viewVideoRef.current.srcObject = stream;
+          })
+          .catch(err => alert('Cannot access webcam: ' + err.message));
+      } else {
+        // IP or phone camera - just set src
+        if (viewVideoRef.current) viewVideoRef.current.src = selectedCamera.url;
+      }
+    }
+    return () => {
+      if (viewStream) {
+        viewStream.getTracks().forEach(track => track.stop());
+        setViewStream(null);
+      }
+      if (viewVideoRef.current) viewVideoRef.current.src = '';
+    };
+  }, [showViewCameraModal, selectedCamera, viewStream]);
 
   const scrollToSection = (sectionId) => {
     const section = document.getElementById(sectionId);
@@ -1792,7 +1857,6 @@ const AdminDashboard = () => {
         <Section id="personnel">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
             <SectionTitle>Personnel <span>Management</span></SectionTitle>
-            {/* Removed "Enlist Operator" button */}
           </div>
 
           <div style={{ marginBottom: '1.5rem', maxWidth: 320 }}>
@@ -1843,48 +1907,64 @@ const AdminDashboard = () => {
           )}
         </Section>
 
-        {/* ENHANCED CAMERA SECTION - Glassmorphic Grid with Blur Effects */}
+        {/* ENHANCED CAMERA SECTION - Glassmorphic Grid with Real Cameras */}
         <div style={{ marginBottom: '2rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '1.2rem', flexWrap: 'wrap' }}>
             <div>
               <SectionTitle>Active <span>Surveillance Network</span></SectionTitle>
               <SectionSubtitle>Real-time camera status • Glass matrix interface</SectionSubtitle>
             </div>
-            <div style={{ fontSize: '0.7rem', background: 'rgba(199,168,123,0.1)', padding: '0.2rem 0.7rem', borderRadius: '40px', color: 'var(--gold-dark)' }}>
-              {activeCameras.length} / {allCameras.length} active
+            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+              <div style={{ fontSize: '0.7rem', background: 'rgba(199,168,123,0.1)', padding: '0.2rem 0.7rem', borderRadius: '40px', color: 'var(--gold-dark)' }}>
+                {activeCamerasCount} / {cameras.length} active
+              </div>
+              <button onClick={fetchCameras} style={{ background: 'transparent', border: 'none', color: 'var(--gold)', cursor: 'pointer' }} title="Refresh cameras">
+                <FiRefreshCw size={14} />
+              </button>
             </div>
           </div>
           
-          <CamerasGrid>
-            {allCameras.map(camera => (
-              <CameraGlassCard
-                key={camera.id}
-                $active={camera.online}
-                onClick={() => connectCamera(camera)}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
-                whileHover={{ scale: 1.01 }}
-              >
-                <div className="cam-header">
-                  {camera.online ? <FaVideo /> : <FaCamera style={{ opacity: 0.5 }} />}
-                  <div className="status-badge">
-                    <div className="dot" />
-                    {camera.online ? 'ACTIVE' : 'INACTIVE'}
+          {loadingCameras ? (
+            <div style={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
+              <LoadingSpinner />
+            </div>
+          ) : cameras.length === 0 ? (
+            <div style={{ textAlign: 'center', color: 'var(--ink-4)', padding: '2rem', background: 'rgba(255,255,255,0.5)', borderRadius: '28px' }}>
+              <FaCamera size={32} style={{ opacity: 0.5, marginBottom: '1rem' }} />
+              <div>No cameras connected. Go to Profile → Connected Cameras to add surveillance nodes.</div>
+            </div>
+          ) : (
+            <CamerasGrid>
+              {cameras.map(camera => (
+                <CameraGlassCard
+                  key={camera._id}
+                  $active={camera.status === 'online'}
+                  onClick={() => handleViewCamera(camera)}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3 }}
+                  whileHover={{ scale: 1.01 }}
+                >
+                  <div className="cam-header">
+                    {camera.status === 'online' ? <FaVideo /> : <FaCamera style={{ opacity: 0.5 }} />}
+                    <div className="status-badge">
+                      <div className="dot" />
+                      {camera.status === 'online' ? 'ACTIVE' : 'INACTIVE'}
+                    </div>
                   </div>
-                </div>
-                <div className="cam-name">{camera.name}</div>
-                <div className="cam-location">
-                  <FiMapPin size={10} /> {camera.location}
-                </div>
-                {!camera.online && (
-                  <div style={{ fontSize: '0.6rem', color: 'var(--ink-4)', marginTop: '0.5rem', borderTop: '1px dashed rgba(0,0,0,0.05)', paddingTop: '0.5rem' }}>
-                    Offline • Check connection
+                  <div className="cam-name">{camera.name}</div>
+                  <div className="cam-location">
+                    <FiMapPin size={10} /> {camera.location || 'No location set'}
                   </div>
-                )}
-              </CameraGlassCard>
-            ))}
-          </CamerasGrid>
+                  {camera.status !== 'online' && (
+                    <div style={{ fontSize: '0.6rem', color: 'var(--ink-4)', marginTop: '0.5rem', borderTop: '1px dashed rgba(0,0,0,0.05)', paddingTop: '0.5rem' }}>
+                      Offline • Check connection
+                    </div>
+                  )}
+                </CameraGlassCard>
+              ))}
+            </CamerasGrid>
+          )}
         </div>
 
         {/* ALERTS & ACTIVITY FEED */}
@@ -2000,6 +2080,37 @@ const AdminDashboard = () => {
                 <button type="button" onClick={handleDeleteUser} style={{ background: '#ef4444', color: 'white' }}>Delete</button>
               </div>
             </ModalContainer>
+          </ModalOverlay>
+        )}
+      </AnimatePresence>
+
+      {/* Camera Live View Modal */}
+      <AnimatePresence>
+        {showViewCameraModal && selectedCamera && (
+          <ModalOverlay onClick={() => { setShowViewCameraModal(false); if (viewStream) viewStream.getTracks().forEach(t => t.stop()); setViewStream(null); }}>
+            <ViewModal
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="head">
+                <h3>{selectedCamera.name} • Live Feed</h3>
+                <button onClick={() => { setShowViewCameraModal(false); if (viewStream) viewStream.getTracks().forEach(t => t.stop()); setViewStream(null); }}>
+                  <FiX size={18} />
+                </button>
+              </div>
+              <div className="video-container">
+                {(selectedCamera.type === 'webcam' || selectedCamera.url === 'webcam://live') ? (
+                  <video ref={viewVideoRef} autoPlay playsInline muted style={{ width: '100%', borderRadius: '0.8rem' }} />
+                ) : (
+                  <video ref={viewVideoRef} controls style={{ width: '100%', borderRadius: '0.8rem' }} />
+                )}
+              </div>
+              <div style={{ padding: '0.8rem 1.2rem 1.2rem', fontSize: '0.65rem', color: 'var(--ink-4)', textAlign: 'center' }}>
+                Encrypted stream • {selectedCamera.location || 'No location data'}
+              </div>
+            </ViewModal>
           </ModalOverlay>
         )}
       </AnimatePresence>
