@@ -154,7 +154,7 @@ const TopBar = styled.div`
 `;
 
 // ======================
-// NAVBAR (fixed, with blur)
+// NAVBAR (fixed, with blur) - UPDATED LINKS
 // ======================
 const NavBar = styled.nav`
   position: fixed;
@@ -1518,6 +1518,12 @@ const AdminDashboard = () => {
     if (section) section.scrollIntoView({ behavior: 'smooth' });
   };
 
+  // Logout handler
+  const handleLogout = () => {
+    localStorage.removeItem('authToken');
+    navigate('/login');
+  };
+
   const recentActivity = useMemo(() => {
     return historyEvents
       .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
@@ -1570,11 +1576,11 @@ const AdminDashboard = () => {
             <span>EYEPULSE</span>
           </Logo>
           <NavLinks>
-            <NavLink onClick={() => scrollToSection('hero')}>COMMAND</NavLink>
-            <NavLink onClick={() => scrollToSection('analytics')}>ANALYTICS</NavLink>
-            <NavLink onClick={() => scrollToSection('personnel')}>PERSONNEL</NavLink>
-            <NavLink onClick={() => navigate('/video-processing')}>ANALYSIS</NavLink>
+            <NavLink onClick={() => navigate('/analysis')}>HOME</NavLink>
+            <NavLink onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>DASHBOARD</NavLink>
             <NavLink onClick={() => navigate('/profile')}>PROFILE</NavLink>
+            <NavLink onClick={() => navigate('/chatpage')}>AI CHAT</NavLink>
+            <NavLink as="button" onClick={handleLogout} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>LOGOUT</NavLink>
           </NavLinks>
         </NavContent>
       </NavBar>

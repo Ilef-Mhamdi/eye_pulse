@@ -2039,6 +2039,12 @@ const VideoProcessingPage = () => {
     }
   };
 
+  // Logout handler
+  const handleLogout = () => {
+    localStorage.removeItem('authToken');
+    navigate('/login');
+  };
+
   // ─── CLIP CARD RENDER (unchanged) ───
   const renderClipCard = (clip, idx) => {
     let clipId = clip.id || clip.clip_id || `segment_0_clip_${idx}`;
@@ -2197,13 +2203,10 @@ const VideoProcessingPage = () => {
             </Logo>
             <NavLinks>
               <NavLink onClick={() => scrollToSection("hero")}>HOME</NavLink>
-              <NavLink onClick={() => scrollToSection("features")}>FEATURES</NavLink>
-              <NavLink onClick={() => scrollToSection("upload")}>ANALYSIS</NavLink>
-              {userRole === 'admin' && (
-                <NavLink onClick={() => navigate("/admin")}>DASHBOARD</NavLink>
-              )}
+              <NavLink onClick={() => navigate("/admin")}>DASHBOARD</NavLink>
               <NavLink onClick={() => navigate("/profile")}>PROFILE</NavLink>
               <NavLink onClick={() => navigate("/chatpage")}>AI CHAT</NavLink>
+              <NavLink as="button" onClick={handleLogout} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>LOGOUT</NavLink>
             </NavLinks>
           </NavContent>
         </NavBar>

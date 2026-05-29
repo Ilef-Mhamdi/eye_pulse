@@ -408,29 +408,6 @@ const NavLink = styled.a`
   &:hover { color: #D6C5A9; letter-spacing: 2px; }
 `;
 
-const ThemeToggle = styled.button`
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(214, 197, 169, 0.4);
-  border-radius: 2rem;
-  padding: 0.3rem 1rem;
-  cursor: pointer;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 0.65rem;
-  font-weight: 500;
-  letter-spacing: 0.5px;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  backdrop-filter: blur(4px);
-  &:hover {
-    background: rgba(214, 197, 169, 0.25);
-    color: #EFE5D5;
-    border-color: rgba(214, 197, 169, 0.8);
-    transform: translateY(-1px);
-  }
-`;
-
 const LiveClock = styled.div`
   font-family: 'Inter', monospace;
   font-size: 0.7rem;
@@ -1170,6 +1147,11 @@ const ProfilePage = () => {
     dashboardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const scrollToHero = () => {
+    const heroSection = document.getElementById('hero-section');
+    if (heroSection) heroSection.scrollIntoView({ behavior: 'smooth' });
+  };
+
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 30);
     window.addEventListener('scroll', handleScroll);
@@ -1655,7 +1637,7 @@ const ProfilePage = () => {
       </FixedVideoBackground>
 
       {/* ✅ Hero section — transparent, z-index 1, min-height 100vh, scrolls away to reveal dashboard */}
-      <HeroSection>
+      <HeroSection id="hero-section">
         {/* ✅ Overlay — z-index 2, absolute inset 0, pointer-events none */}
         <HeroOverlay />
 
@@ -1732,14 +1714,11 @@ const ProfilePage = () => {
                 {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
               </LiveClock>
               <NavLinks>
-                <NavLink onClick={() => navigate('/dashboard')}>Insights</NavLink>
-                <NavLink onClick={() => navigate('/dashboard')}>Monitor</NavLink>
-                <NavLink onClick={() => navigate('/chatpage')}>AI Core</NavLink>
-                <ThemeToggle onClick={() => setThemeMode(themeMode === 'champagne' ? 'taupe' : 'champagne')}>
-                  {themeMode === 'champagne' ? <FiMoon size={12} /> : <FiSun size={12} />}
-                  {themeMode === 'champagne' ? 'Taupe Mode' : 'Champagne Mode'}
-                </ThemeToggle>
-                <NavLink onClick={handleLogout} style={{ color: 'rgba(214,197,169,0.8)' }}>Exit</NavLink>
+                <NavLink onClick={() => navigate('/analysis')}>HOME</NavLink>
+                <NavLink onClick={() => navigate('/admin')}>DASHBOARD</NavLink>
+                <NavLink onClick={() => navigate('/profile')}>PROFILE</NavLink>
+                <NavLink onClick={() => navigate('/chatpage')}>AI CHAT</NavLink>
+                <NavLink onClick={handleLogout} style={{ color: 'rgba(214,197,169,0.8)' }}>LOGOUT</NavLink>
               </NavLinks>
             </div>
           </NavContent>
